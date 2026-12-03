@@ -49,7 +49,7 @@ describe('answerFromPush', () => {
     })
 
     it('names the coworker of the push in the receipt, keeps its portrait and drops the state it announced', async () => {
-        const sender = { name: 'Scout', image: 'https://app.rerun.build/og/coworker/a', state: 'Needs approval' }
+        const sender = { name: 'Scout', image: 'https://app.crewcubed.com/og/coworker/a', state: 'Needs approval' }
         await answerFromPush(response('approve', { ...approval, sender }, 'n7'))
         expect(mockScheduled[0].content).toMatchObject({ title: 'Scout', body: 'Approved. Scout is on it.', data: { sender: { ...sender, state: '' } } })
     })
@@ -70,7 +70,7 @@ describe('answerFromPush', () => {
         mockSession = null
         await answerFromPush(response('reply', { ...approval, kind: 'question' }, 'n4', 'Yes'))
         expect(mockReply).not.toHaveBeenCalled()
-        expect(mockScheduled[0].content.body).toBe('Not sent: Open Rerun to sign in again.')
+        expect(mockScheduled[0].content.body).toBe('Not sent: Open Crew Cubed to sign in again.')
     })
 
     it('leaves a tap on the push and Open to the routing', async () => {

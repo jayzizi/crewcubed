@@ -37,7 +37,7 @@ jest.mock('@/components/ui/NativeMenu', () => {
 const CLAUDE = 'cnx-claude'
 const models = (pinned: AgentModels['pinned']): AgentModels => ({
     groups: [
-        { connectionId: 'rerun', label: 'Rerun', provider: 'rerun', defaultModel: 'rerun-smart', models: [{ id: 'rerun-smart', label: 'Rerun' }] },
+        { connectionId: 'rerun', label: 'Crew Cubed', provider: 'rerun', defaultModel: 'rerun-smart', models: [{ id: 'rerun-smart', label: 'Crew Cubed' }] },
         {
             connectionId: CLAUDE,
             label: 'Claude',

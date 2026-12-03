@@ -81,7 +81,7 @@ class PasteMenuTrackerTest {
   }
 
   private fun imagePayload(): ContentInfoCompat {
-    val clip = ClipData("image", arrayOf("image/png"), ClipData.Item(android.net.Uri.parse("content://build.rerun.test.none/image.png")))
+    val clip = ClipData("image", arrayOf("image/png"), ClipData.Item(android.net.Uri.parse("content://com.crewcubed.test.none/image.png")))
     return ContentInfoCompat.Builder(clip, ContentInfoCompat.SOURCE_CLIPBOARD).build()
   }
 

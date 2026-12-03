@@ -37,7 +37,7 @@ jest.mock('expo-file-system', () => ({
     },
 }))
 
-const member = (state: CrewWidgetMember['state'], id: string = state): CrewWidgetMember => ({ id, name: id, state, line: '', badge: '', face: '', url: 'rerun://', since: null })
+const member = (state: CrewWidgetMember['state'], id: string = state): CrewWidgetMember => ({ id, name: id, state, line: '', badge: '', face: '', url: 'crewcubed://', since: null })
 const crew = (...states: CrewWidgetMember['state'][]): CrewWidgetProps => ({ ...EMPTY_CREW_WIDGET, members: states.map(state => member(state)) })
 
 describe('activityStepOf', () => {
@@ -95,9 +95,9 @@ describe('the Live Update on Android', () => {
     onAndroid('keeps whoever waits on top, with the chip, and opens its conversation', async () => {
         mockLiveUpdate.isShowing.mockResolvedValueOnce(true)
         const props = { ...crew('waiting', 'working'), asksLine: 'Closer asks', needsYouLabel: 'Needs you', othersLine: '+1 at work' }
-        props.members[0] = { ...props.members[0], line: 'Approve 12 emails', url: 'rerun://chat/conv-1?to=closer' }
+        props.members[0] = { ...props.members[0], line: 'Approve 12 emails', url: 'crewcubed://chat/conv-1?to=closer' }
         await syncCrewActivity(props)
-        expect(mockLiveUpdate.show).toHaveBeenCalledWith({ title: 'Closer asks', text: 'Approve 12 emails · +1 at work', chip: 'Needs you', url: 'rerun://chat/conv-1?to=closer' }, 'Crew at work')
+        expect(mockLiveUpdate.show).toHaveBeenCalledWith({ title: 'Closer asks', text: 'Approve 12 emails · +1 at work', chip: 'Needs you', url: 'crewcubed://chat/conv-1?to=closer' }, 'Crew at work')
     })
 
     onAndroid('takes it down once nobody works nor waits', async () => {

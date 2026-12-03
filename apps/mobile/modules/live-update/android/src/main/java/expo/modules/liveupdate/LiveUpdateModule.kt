@@ -20,7 +20,7 @@ class CrewUpdate : Record {
   @Field var text: String = ""
   // The few characters Android 16 shows in the status bar chip, only while someone waits.
   @Field var chip: String? = null
-  @Field var url: String = "rerun://"
+  @Field var url: String = "crewcubed://"
 }
 
 // Android 16's Live Update: one ongoing notification the system promotes to the top of the shade, the

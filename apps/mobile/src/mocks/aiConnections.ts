@@ -4,14 +4,14 @@ import type { AiConnectionView, AiConnectionsView, ConnectionUsage } from '@reru
 
 const RERUN: AiConnectionView = {
     id: 'rerun',
-    name: 'Rerun',
+    name: 'Crew Cubed',
     provider: 'rerun',
     kind: 'included',
     status: 'connected',
     credentialOnFile: true,
     summary: "20% of this month's credits used",
     isDefault: true,
-    models: [{ id: 'rerun-max', label: 'Rerun', enabled: true, locked: false }],
+    models: [{ id: 'rerun-max', label: 'Crew Cubed', enabled: true, locked: false }],
     baseUrl: '',
     extraModels: [],
     planWindows: [],
@@ -162,7 +162,7 @@ const ADDABLE: AiConnectionsView['addable'] = [
         suggestedName: 'Anthropic',
         guide: {
             title: 'How to get your Anthropic key',
-            steps: '1. Open the [Anthropic Console](https://console.anthropic.com/settings/keys) and sign in.\n2. Click **Create Key** and name it, for example "Rerun".\n3. Copy the key (it starts with `sk-ant-`) and paste it above. It is shown only once.',
+            steps: '1. Open the [Anthropic Console](https://console.anthropic.com/settings/keys) and sign in.\n2. Click **Create Key** and name it, for example "Crew Cubed".\n3. Copy the key (it starts with `sk-ant-`) and paste it above. It is shown only once.',
         },
     },
     {
@@ -173,7 +173,7 @@ const ADDABLE: AiConnectionsView['addable'] = [
         suggestedName: 'OpenAI',
         guide: {
             title: 'How to get your OpenAI key',
-            steps: '1. Open [OpenAI API keys](https://platform.openai.com/api-keys) and sign in.\n2. Click **Create new secret key** and name it, for example "Rerun".\n3. Copy the key (it starts with `sk-`) and paste it above. It is shown only once.',
+            steps: '1. Open [OpenAI API keys](https://platform.openai.com/api-keys) and sign in.\n2. Click **Create new secret key** and name it, for example "Crew Cubed".\n3. Copy the key (it starts with `sk-`) and paste it above. It is shown only once.',
         },
     },
     {
@@ -204,7 +204,7 @@ const CREDIT = { percent: 20, usedUp: false, backOn: 'on Nov 1' }
 
 export const AI_CONNECTIONS_RERUN_ONLY: AiConnectionsView = {
     connections: [RERUN],
-    default: { connectionId: 'rerun', model: 'rerun-max', label: 'Rerun' },
+    default: { connectionId: 'rerun', model: 'rerun-max', label: 'Crew Cubed' },
     credit: CREDIT,
     addable: ADDABLE,
 }

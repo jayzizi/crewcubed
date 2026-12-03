@@ -62,8 +62,8 @@ const SCREENS: { label: string; href: Href }[] = [
     { label: 'Home, nothing pinned', href: '/lab-home?pins=0' },
     { label: 'Machine banner', href: '/lab-machine' },
     { label: 'Machine banner, dark', href: '/lab-machine?scheme=dark' },
-    { label: 'Rerun, last conversation', href: '/chat/last' },
-    { label: 'Rerun, new conversation', href: '/chat/new' },
+    { label: 'Crew Cubed, last conversation', href: '/chat/last' },
+    { label: 'Crew Cubed, new conversation', href: '/chat/new' },
     { label: 'New coworker', href: '/new-coworker' },
     { label: 'Notifications', href: '/inbox' },
     { label: 'Widgets', href: '/lab-widgets' },
@@ -103,13 +103,13 @@ const SCREENS: { label: string; href: Href }[] = [
     { label: 'Icons, 24 pt', href: '/lab-icons?size=24' },
     { label: 'Controls: menus, picker, pills', href: '/lab-controls' },
     { label: 'Controls, dark', href: '/lab-controls?scheme=dark' },
-    { label: 'Rerun on the Home', href: '/lab-foreman' },
-    { label: 'Rerun chat, conversation', href: '/lab-chat?coworker=foreman&tabs=1&state=conversation' },
-    { label: 'Rerun chat, running', href: '/lab-chat?coworker=foreman&tabs=1&state=running' },
-    { label: 'Rerun chat, question', href: '/lab-chat?coworker=foreman&tabs=1&state=question' },
-    { label: 'Rerun chat, empty', href: '/lab-chat?coworker=foreman&tabs=0' },
-    { label: 'Rerun chat, streaming', href: '/lab-chat?coworker=foreman&tabs=1&state=streaming' },
-    { label: 'Rerun chat, loading', href: '/lab-chat?coworker=foreman&tabs=1&state=loading' },
+    { label: 'Crew Cubed on the Home', href: '/lab-foreman' },
+    { label: 'Crew Cubed chat, conversation', href: '/lab-chat?coworker=foreman&tabs=1&state=conversation' },
+    { label: 'Crew Cubed chat, running', href: '/lab-chat?coworker=foreman&tabs=1&state=running' },
+    { label: 'Crew Cubed chat, question', href: '/lab-chat?coworker=foreman&tabs=1&state=question' },
+    { label: 'Crew Cubed chat, empty', href: '/lab-chat?coworker=foreman&tabs=0' },
+    { label: 'Crew Cubed chat, streaming', href: '/lab-chat?coworker=foreman&tabs=1&state=streaming' },
+    { label: 'Crew Cubed chat, loading', href: '/lab-chat?coworker=foreman&tabs=1&state=loading' },
     { label: 'Perf, 200 messages', href: '/lab-perf' },
     { label: 'Chat, 1 tab', href: '/lab-chat?tabs=1' },
     { label: 'Chat, 3 tabs, first active', href: '/lab-chat?tabs=3&active=0' },
@@ -165,7 +165,7 @@ const SCREENS: { label: string; href: Href }[] = [
     { label: 'Coworker notifications, muted', href: '/lab-notifications?screen=coworker&state=muted' },
     { label: 'Coworker notifications, no tasks', href: '/lab-notifications?screen=coworker&state=no-tasks' },
     { label: 'Coworker notifications, tasks failed', href: '/lab-notifications?screen=coworker&state=failed' },
-    { label: 'AI providers, Rerun only', href: '/lab-providers?state=rerun-only' },
+    { label: 'AI providers, Crew Cubed only', href: '/lab-providers?state=rerun-only' },
     { label: 'AI providers, full', href: '/lab-providers?state=full' },
     { label: 'AI providers, API keys only', href: '/lab-providers?state=keys' },
     { label: 'AI providers, to reconnect', href: '/lab-providers?state=reconnect' },
@@ -173,7 +173,7 @@ const SCREENS: { label: string; href: Href }[] = [
     { label: 'AI providers, loading', href: '/lab-providers?state=loading' },
     { label: 'AI providers, member', href: '/lab-providers?state=full&role=member' },
     { label: 'AI providers, member, to reconnect', href: '/lab-providers?state=reconnect&role=member' },
-    { label: 'AI providers, member, Rerun only', href: '/lab-providers?state=rerun-only&role=member' },
+    { label: 'AI providers, member, Crew Cubed only', href: '/lab-providers?state=rerun-only&role=member' },
     { label: 'Model sheet, reasoning effort', href: '/lab-providers?screen=model' },
     { label: 'Model sheet, member', href: '/lab-providers?screen=model&role=member' },
     { label: 'Add a provider', href: '/lab-providers?screen=add' },
@@ -194,8 +194,8 @@ const SCREENS: { label: string; href: Href }[] = [
     { label: 'Provider, OpenRouter', href: '/lab-providers?screen=detail&id=cnx-openrouter' },
     { label: 'Provider, OpenRouter key rejected', href: '/lab-providers?screen=detail&id=cnx-openrouter&state=reconnect' },
     { label: 'Provider, OpenCode key rejected', href: '/lab-providers?screen=detail&id=cnx-opencode&state=reconnect' },
-    { label: 'Provider, Rerun', href: '/lab-providers?screen=detail&id=rerun' },
-    { label: 'Provider, Rerun credits used up', href: '/lab-providers?screen=detail&id=rerun&state=credit' },
+    { label: 'Provider, Crew Cubed', href: '/lab-providers?screen=detail&id=rerun' },
+    { label: 'Provider, Crew Cubed credits used up', href: '/lab-providers?screen=detail&id=rerun&state=credit' },
     { label: 'Provider, OpenRouter, member', href: '/lab-providers?screen=detail&id=cnx-openrouter&role=member' },
     { label: 'Provider, OpenRouter key rejected, member', href: '/lab-providers?screen=detail&id=cnx-openrouter&state=reconnect&role=member' },
     { label: 'Add a provider, member', href: '/lab-providers?screen=add&role=member' },
@@ -230,7 +230,7 @@ const LAB_WORKSPACES: WorkspaceSummary[] = [
     { id: 3, name: 'Northwind', iconUrl: null, plan: 'solo', subscribed: true, role: 'admin' },
     { id: 4, name: 'Broken logo', iconUrl: 'https://example.invalid/logo.png', plan: 'solo', subscribed: false, role: 'admin' },
 ]
-const hitlProps = (toolCallId: string, input: Record<string, unknown>, kind: 'question' | 'approval' | 'secret' | 'takeover' = 'question', output?: unknown) => ({ pending: { kind, toolCallId, input, output }, agentId: 'agent-scout', coworkerName: 'Scout', webUrl: 'https://app.rerun.build', onAnswer: noop, onDismiss: noop })
+const hitlProps = (toolCallId: string, input: Record<string, unknown>, kind: 'question' | 'approval' | 'secret' | 'takeover' = 'question', output?: unknown) => ({ pending: { kind, toolCallId, input, output }, agentId: 'agent-scout', coworkerName: 'Scout', webUrl: 'https://app.crewcubed.com', onAnswer: noop, onDismiss: noop })
 
 // The microphone records for real; the upload and the transcription take a beat, then nothing is sent.
 const LAB_VOICE: VoiceSender = {
@@ -551,7 +551,7 @@ export default function Lab() {
                         <ThemeScope key={scheme} scheme={scheme}>
                             <View style={{ gap: spacing.md, padding: spacing.md, borderRadius: radius.lg, backgroundColor: palette[scheme].background, borderWidth: 1, borderColor: palette[scheme].border }}>
                                 <HitlBlock {...hitlProps('lab-1', { ...LAB_QUESTION, v: 9 })} />
-                                <UnknownCallBlock call={{ toolCallId: 'lab-2', toolName: 'request_signature', input: { reason: 'Sign the NDA with Acme before I send the proposal.' } }} coworkerName="Scout" webUrl="https://app.rerun.build" />
+                                <UnknownCallBlock call={{ toolCallId: 'lab-2', toolName: 'request_signature', input: { reason: 'Sign the NDA with Acme before I send the proposal.' } }} coworkerName="Scout" webUrl="https://app.crewcubed.com" />
                             </View>
                         </ThemeScope>
                     ))}

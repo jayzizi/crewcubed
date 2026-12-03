@@ -180,7 +180,7 @@ class ComposerPasteReceiverTest {
     override fun update(uri: Uri, values: ContentValues?, selection: String?, selectionArgs: Array<out String>?) = 0
 
     companion object {
-      const val AUTHORITY = "build.rerun.test.images"
+      const val AUTHORITY = "com.crewcubed.test.images"
     }
   }
 

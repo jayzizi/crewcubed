@@ -15,7 +15,7 @@ const CrewWidget = (props: CrewWidgetProps, environment: WidgetEnvironment) => {
     const secondary = dark ? '#8e8e93' : '#6c6c70'
     const fill = dark ? '#2c2c2e' : '#f2f2f7'
     const first = props.members[0]
-    const home = 'rerun://'
+    const home = 'crewcubed://'
 
     const chip = (label: string) => (
         <Text modifiers={[font({ size: 9, weight: 'bold' }), textCase('uppercase'), foregroundStyle('#ffffff'), padding({ horizontal: 6, vertical: 3 }), background(BRAND), clipShape('roundedRectangle', 5)]}>{label}</Text>

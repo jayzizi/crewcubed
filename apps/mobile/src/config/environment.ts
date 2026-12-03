@@ -1,10 +1,11 @@
 import * as Updates from 'expo-updates'
 
 import { readCustomServer, type CustomServer } from '@/config/custom-server'
-import { PRODUCTION, STAGING } from '@rerun/cloud-mobile/environments'
+import { WEB_HOST } from '@/config/brand'
+import { PREVIEW, PRODUCTION, STAGING } from '@rerun/cloud-mobile/environments'
 
 export type Environment = {
-    name: 'production' | 'staging' | 'local' | 'custom'
+    name: 'production' | 'preview' | 'staging' | 'local' | 'custom'
     apiUrl: string
     supabaseUrl: string
     supabasePublishableKey: string
@@ -15,6 +16,7 @@ export type Environment = {
 // laptop on the production profile would otherwise point a staging build at production.
 export function environmentForChannel(channel: string | null): Environment {
     if (channel === 'production') return PRODUCTION
+    if (channel === 'preview') return PREVIEW
     if (channel === 'staging') return STAGING
 
     return {
@@ -25,7 +27,7 @@ export function environmentForChannel(channel: string | null): Environment {
     }
 }
 
-// A server the person picked in the app, their own Rerun, comes before the one the build was made for.
+// A server the person picked in the app comes before the one the build was made for.
 export function environmentAtLaunch(channel: string | null, custom: CustomServer | null): Environment {
     if (custom) return { name: 'custom', ...custom }
     return environmentForChannel(channel)
@@ -35,5 +37,5 @@ export const environment = environmentAtLaunch(Updates.channel, readCustomServer
 
 export const onCustomServer = environment.name === 'custom'
 
-// Where a person is sent to do what the app does not: rerun.build, or their own server.
-export const webHost = onCustomServer ? new URL(environment.apiUrl).host : 'rerun.build'
+// Where a person is sent to do what the app does not: the Crew Cubed hub, or a server they picked.
+export const webHost = onCustomServer ? new URL(environment.apiUrl).host : WEB_HOST

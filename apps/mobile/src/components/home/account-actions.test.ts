@@ -18,16 +18,25 @@ describe('initialsOf', () => {
 })
 
 describe('contactSupport', () => {
-    it('opens the conversation of the account, the one it has on the web', () => {
+    const original = process.env.EXPO_PUBLIC_CRISP_WEBSITE_ID
+
+    afterEach(() => {
+        if (original === undefined) delete process.env.EXPO_PUBLIC_CRISP_WEBSITE_ID
+        else process.env.EXPO_PUBLIC_CRISP_WEBSITE_ID = original
+    })
+
+    it('opens the hub when this install has no support chat of its own', () => {
+        delete process.env.EXPO_PUBLIC_CRISP_WEBSITE_ID
         contactSupport({ id: 'u', email: 'ada@example.com', name: null, avatarUrl: null, supportChatToken: '0b6c1f3e-5a2d-4c8e-9f17-3d2a6b8e4c51' })
+        expect(openedUrl().origin).toBe('https://app.crewcubed.com')
+    })
+
+    it('opens the conversation of the account when a Crisp website is configured', () => {
+        process.env.EXPO_PUBLIC_CRISP_WEBSITE_ID = 'crisp-website'
+        contactSupport({ id: 'u', email: 'ada@example.com', name: null, avatarUrl: null, supportChatToken: '0b6c1f3e-5a2d-4c8e-9f17-3d2a6b8e4c51' })
+        expect(openedUrl().searchParams.get('website_id')).toBe('crisp-website')
         expect(openedUrl().searchParams.get('token_id')).toBe('0b6c1f3e-5a2d-4c8e-9f17-3d2a6b8e4c51')
         expect(openedUrl().searchParams.get('user_email')).toBe('ada@example.com')
         expect(openedUrl().searchParams.has('session_merge')).toBe(false)
-    })
-
-    it('opens the chat as before on a hub that sends no key', () => {
-        contactSupport({ id: 'u', email: 'ada@example.com', name: null, avatarUrl: null })
-        expect(openedUrl().searchParams.has('token_id')).toBe(false)
-        expect(openedUrl().searchParams.get('website_id')).toBe('fa9be3a1-b3f1-4813-840f-d6e235a05179')
     })
 })

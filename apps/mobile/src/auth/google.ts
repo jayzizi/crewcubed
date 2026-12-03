@@ -4,19 +4,24 @@ import { Platform } from 'react-native'
 import { SignInError } from '@/auth/sign-in'
 import { supabase } from '@/auth/supabase'
 
-// The clients of the Google project the web signs in with. Supabase lists them among the client ids it
-// accepts, and skips the nonce check, which the native sheet does not carry. Android asks for a token
-// minted for the web client; Google only answers if an Android client of the same project carries the
-// app's package and signing certificate.
-const IOS_CLIENT_ID = '530380179314-likpnhr06isv0ucqs86c4bgpt0oi91c5.apps.googleusercontent.com'
-const WEB_CLIENT_ID = '530380179314-b1vb2v1gkvvm2tes84ni2kd3s7u5k48a.apps.googleusercontent.com'
-
-GoogleSignin.configure(Platform.OS === 'android' ? { webClientId: WEB_CLIENT_ID } : { iosClientId: IOS_CLIENT_ID })
-
+// This install's Google clients. Supabase lists them among the client ids it accepts, and skips the
+// nonce check, which the native sheet does not carry. Android asks for a token minted for the web
+// client; Google only answers if an Android client of the same project carries the app's package and
+// signing certificate. Unset, Google sign-in stays off rather than using another product's clients.
 const FAILED = 'We could not sign you in with Google. Try again.'
+
+function googleClientId(): string {
+    const ios = process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID?.trim() ?? ''
+    const web = process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID?.trim() ?? ''
+    const id = Platform.OS === 'android' ? web : ios
+    if (!id) return ''
+    GoogleSignin.configure(Platform.OS === 'android' ? { webClientId: web } : { iosClientId: ios })
+    return id
+}
 
 // Resolves false when the person closed the Google sheet: nothing to show then.
 export async function signInWithGoogle(): Promise<boolean> {
+    if (!googleClientId()) throw new SignInError(FAILED, 'google')
     let idToken: string | null
     try {
         const response = await GoogleSignin.signIn()

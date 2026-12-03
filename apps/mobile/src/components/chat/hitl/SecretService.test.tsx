@@ -44,7 +44,7 @@ describe('a key request the app cannot draw', () => {
     it('sends it to the web, never to the chat', async () => {
         const secret = props('secret', { v: 2, secrets: [{ key: 'API_KEY', label: 'API key' }], vault: { name: 'API key' } })
         await render(<HitlBlock {...secret} />)
-        expect(screen.getByText('Type it from Rerun on the web, never in this chat.')).toBeTruthy()
+        expect(screen.getByText('Type it from Crew Cubed on the web, never in this chat.')).toBeTruthy()
         expect(screen.queryByText('Reply below, or')).toBeNull()
         await fireEvent.press(screen.getByLabelText('Dismiss credential request'))
         expect(secret.onDismiss).toHaveBeenCalledTimes(1)

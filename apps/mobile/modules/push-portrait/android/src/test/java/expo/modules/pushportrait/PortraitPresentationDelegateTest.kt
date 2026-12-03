@@ -74,7 +74,7 @@ class PortraitPresentationDelegateTest {
     assertEquals("coworker-7-agent-1", NotificationCompat.getShortcutId(notification))
     val shortcut = shortcuts().single()
     assertEquals("Scout", shortcut.shortLabel)
-    assertEquals("rerun://chat/general?to=agent-1&workspace=7", shortcut.intent.dataString)
+    assertEquals("crewcubed://chat/general?to=agent-1&workspace=7", shortcut.intent.dataString)
   }
 
   @Test
@@ -132,11 +132,11 @@ class PortraitPresentationDelegateTest {
   @Test
   fun replacesAShortcutPublishedWithoutItsWorkspace() {
     download("agent-1")
-    val older = PushSender("coworker-7-agent-1", "Scout", imageOf("agent-1"), "Question", "rerun://chat/general?to=agent-1")
+    val older = PushSender("coworker-7-agent-1", "Scout", imageOf("agent-1"), "Question", "crewcubed://chat/general?to=agent-1")
     CoworkerShortcuts.publish(context, older, Person.Builder().setName("Scout").build(), IconCompat.createWithAdaptiveBitmap(Portraits.cached(context, older.image)!!))
     assertEquals(older.url, shortcuts().single().intent.dataString)
 
     draw("agent-1")
-    assertEquals("rerun://chat/general?to=agent-1&workspace=7", shortcuts().single().intent.dataString)
+    assertEquals("crewcubed://chat/general?to=agent-1&workspace=7", shortcuts().single().intent.dataString)
   }
 }

@@ -11,7 +11,7 @@ function clientAnswering(response: Response) {
         calls.push({ url, init })
         return response
     }) as unknown as typeof globalThis.fetch
-    return { request: createApiClient({ baseUrl: 'https://staging.rerun.build', clientHeader: 'ios/1.0.0 (6)', fetch }), calls }
+    return { request: createApiClient({ baseUrl: 'https://staging.crewcubed.com', clientHeader: 'ios/1.0.0 (6)', fetch }), calls }
 }
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
@@ -20,7 +20,7 @@ describe('createApiClient', () => {
     it('names the build on every call, signed in or not', async () => {
         const { request, calls } = clientAnswering(json({ minBuild: 0 }))
         await request('/api/v1/client')
-        expect(calls[0].url).toBe('https://staging.rerun.build/api/v1/client')
+        expect(calls[0].url).toBe('https://staging.crewcubed.com/api/v1/client')
         expect(calls[0].init.headers).toEqual({ Accept: 'application/json', 'x-rerun-client': 'ios/1.0.0 (6)' })
     })
 
@@ -93,7 +93,7 @@ describe('createHubClient', () => {
     it('sends the method and the path of the registry, its parameters encoded', async () => {
         const { hub, calls } = hubAnswering(json({ supported: true }))
         await hub(mobileApi.setAgentRoutineEnabled, { params: { id: 'agent 1', kind: 'schedule', slug: 'daily/brief' }, body: { enabled: false }, accessToken: 'jwt', workspaceId: 7 })
-        expect(calls[0].url).toBe('https://staging.rerun.build/api/v1/agents/agent%201/routines/schedule/daily%2Fbrief')
+        expect(calls[0].url).toBe('https://staging.crewcubed.com/api/v1/agents/agent%201/routines/schedule/daily%2Fbrief')
         expect(calls[0].init).toMatchObject({ method: 'PATCH', body: '{"enabled":false}' })
     })
 
@@ -104,7 +104,7 @@ describe('createHubClient', () => {
             await hub(mobileApi.finishTakeover, { params: { id: 'a-1' }, query })
             urls.push(calls[0].url)
         }
-        expect(urls).toEqual(['https://staging.rerun.build/api/v1/agents/a-1/desktop/takeover', 'https://staging.rerun.build/api/v1/agents/a-1/desktop/takeover?keepOpen=1'])
+        expect(urls).toEqual(['https://staging.crewcubed.com/api/v1/agents/a-1/desktop/takeover', 'https://staging.crewcubed.com/api/v1/agents/a-1/desktop/takeover?keepOpen=1'])
     })
 
     it('reads the answer with the schema the hub promised', async () => {

@@ -3,13 +3,14 @@ import type { Href } from 'expo-router'
 import { useSyncExternalStore } from 'react'
 
 import { generalHref } from '@/components/chat/conversation-pages'
+import { APP_SCHEME } from '@/config/brand'
 
 // A coworker's shortcut on the app's icon (Android), as push-portrait writes its link: the only links into
 // a chat that name their workspace. The router opens a link where the phone is, so they wait here for the
 // phone to be in that workspace.
 export type ShortcutTarget = { id: string; workspaceId: number; href: Href }
 
-const SHORTCUT_LINK = /^(?:rerun:\/)?\/chat\/(general|last)\?(.+)$/
+const SHORTCUT_LINK = new RegExp(`^(?:${APP_SCHEME}:\\/)?\\/chat\\/(general|last)\\?(.+)$`)
 
 function readLink(path: string): Omit<ShortcutTarget, 'id'> | null {
     const [, page, query] = SHORTCUT_LINK.exec(path) ?? []

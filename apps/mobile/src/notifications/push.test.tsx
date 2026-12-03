@@ -302,7 +302,7 @@ describe('a tapped push from another workspace', () => {
 
 describe('a tapped shortcut of a coworker', () => {
     const GENERAL = { pathname: '/chat/[id]', params: { id: 'general', to: 'a1' } }
-    const tap = (workspaceId: number) => act(async () => void holdShortcut(`rerun://chat/general?to=a1&workspace=${workspaceId}`))
+    const tap = (workspaceId: number) => act(async () => void holdShortcut(`crewcubed://chat/general?to=a1&workspace=${workspaceId}`))
 
     beforeEach(() => {
         mockLastResponse = null

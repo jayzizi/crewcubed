@@ -20,10 +20,10 @@ describeOnAndroid('signInWithApple on Android', () => {
     })
 
     it('runs Apple on the web and opens the session with the PKCE code that comes back', async () => {
-        mockOpenAuthSession.mockResolvedValue({ type: 'success', url: 'rerun://auth/callback?code=the-code' })
+        mockOpenAuthSession.mockResolvedValue({ type: 'success', url: 'crewcubed://auth/callback?code=the-code' })
         await expect(signInWithApple()).resolves.toBe(true)
-        expect(mockSignInWithOAuth).toHaveBeenCalledWith({ provider: 'apple', options: { redirectTo: 'rerun://auth/callback', skipBrowserRedirect: true } })
-        expect(mockOpenAuthSession).toHaveBeenCalledWith('https://supabase.example/authorize?provider=apple', 'rerun://auth/callback')
+        expect(mockSignInWithOAuth).toHaveBeenCalledWith({ provider: 'apple', options: { redirectTo: 'crewcubed://auth/callback', skipBrowserRedirect: true } })
+        expect(mockOpenAuthSession).toHaveBeenCalledWith('https://supabase.example/authorize?provider=apple', 'crewcubed://auth/callback')
         expect(mockExchange).toHaveBeenCalledWith('the-code')
     })
 
@@ -34,12 +34,12 @@ describeOnAndroid('signInWithApple on Android', () => {
     })
 
     it('fails with one message when Apple sends no code back', async () => {
-        mockOpenAuthSession.mockResolvedValue({ type: 'success', url: 'rerun://auth/callback?error=access_denied' })
+        mockOpenAuthSession.mockResolvedValue({ type: 'success', url: 'crewcubed://auth/callback?error=access_denied' })
         await expect(signInWithApple()).rejects.toBeInstanceOf(SignInError)
     })
 
     it('fails with one message when Supabase refuses the code', async () => {
-        mockOpenAuthSession.mockResolvedValue({ type: 'success', url: 'rerun://auth/callback?code=stale' })
+        mockOpenAuthSession.mockResolvedValue({ type: 'success', url: 'crewcubed://auth/callback?code=stale' })
         mockExchange.mockResolvedValue({ error: new Error('invalid grant') })
         await expect(signInWithApple()).rejects.toBeInstanceOf(SignInError)
     })

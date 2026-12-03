@@ -20,7 +20,7 @@ const text = (id: string, role: 'user' | 'assistant', body: string): UIMessage =
 
 const PROSE = `## Weekly report
 
-The **pipeline** grew by *12 leads* this week, ~~9~~ 11 of them from LinkedIn. The full list is in [leads.csv](/data/agents/agent-scout/workspace/reports/leads.csv), and the method is on [our blog](https://rerun.build/blog).
+The **pipeline** grew by *12 leads* this week, ~~9~~ 11 of them from LinkedIn. The full list is in [leads.csv](/data/agents/agent-scout/workspace/reports/leads.csv), and the method is on [our blog](https://crewcubed.com/blog).
 
 Three things stand out:
 

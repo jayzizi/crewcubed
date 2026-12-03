@@ -31,7 +31,7 @@ internal data class PushSender(
         name = name,
         image = image,
         state = sender.text("state").orEmpty(),
-        url = "rerun://chat/$page" + if (query.isEmpty()) "" else "?$query"
+        url = "crewcubed://chat/$page" + if (query.isEmpty()) "" else "?$query"
       )
     }
 

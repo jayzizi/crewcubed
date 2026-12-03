@@ -12,7 +12,7 @@ import { MOCK_APPS, MOCK_APPS_TO_CONNECT, MOCK_FILES, MOCK_ROUTINES, mockFileUrl
 import { coworkers } from '@/mocks/data'
 
 // Dev only: the coworker details and the pages they open, on mock data, in each state.
-// `rerun://lab-coworker?screen=details&state=normal`.
+// `crewcubed://lab-coworker?screen=details&state=normal`.
 
 // `use`: the caller only uses the coworker's Box, so what changes the coworker is greyed. `error` and
 // `limit`: its latest conversation failed on a dead sign-in, or on a used-up plan.

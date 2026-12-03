@@ -17,9 +17,15 @@ describe('native launch screen', () => {
         expect(LAUNCH_LAYOUT.sidebar).toEqual(SIDEBAR)
     })
 
-    it('paints the background expo-splash-screen is given', () => {
+    it('paints the Crew Cubed splash on black', () => {
         const splash = appJson.expo.plugins.find((plugin: unknown) => Array.isArray(plugin) && plugin[0] === 'expo-splash-screen')[1]
-        expect(splash).toEqual({ backgroundColor: LAUNCH_LAYOUT.background.light, dark: { backgroundColor: LAUNCH_LAYOUT.background.dark } })
+        expect(splash).toEqual({
+            backgroundColor: '#000000',
+            image: './assets/images/splash.png',
+            resizeMode: 'contain',
+            imageWidth: 280,
+            dark: { backgroundColor: '#000000', image: './assets/images/splash.png' },
+        })
     })
 
     it('draws the skeleton rows of HomeSkeleton', () => {
