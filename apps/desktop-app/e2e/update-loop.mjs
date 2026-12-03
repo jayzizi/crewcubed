@@ -66,14 +66,14 @@ build('0.0.1')
 build('0.0.2')
 
 const applications = mkdtempSync(join(tmpdir(), 'rerun-update-loop-'))
-const installed = join(applications, 'Rerun Dev.app')
+const installed = join(applications, 'Crew Cubed Dev.app')
 // electron-builder unpacks x64 in mac/ and every other architecture in mac-<arch>/.
-cpSync(join(feedRoot, 'v1', ARCH === 'x64' ? 'mac' : `mac-${ARCH}`, 'Rerun Dev.app'), installed, { recursive: true, verbatimSymlinks: true })
+cpSync(join(feedRoot, 'v1', ARCH === 'x64' ? 'mac' : `mac-${ARCH}`, 'Crew Cubed Dev.app'), installed, { recursive: true, verbatimSymlinks: true })
 const plistVersion = () => execFileSync('/usr/libexec/PlistBuddy', ['-c', 'Print :CFBundleShortVersionString', join(installed, 'Contents/Info.plist')], { encoding: 'utf8' }).trim()
 log(`installed ${plistVersion()} in ${applications}`)
 
 const app = await electron.launch({
-    executablePath: join(installed, 'Contents/MacOS/Rerun Dev'),
+    executablePath: join(installed, 'Contents/MacOS/Crew Cubed Dev'),
     env: { ...process.env, RERUN_DESKTOP_UPDATE_TEST: '1', RERUN_DESKTOP_URL: HUB, RERUN_DESKTOP_USER_DATA: join(applications, 'user-data') },
 })
 const page = await app.firstWindow()

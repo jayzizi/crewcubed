@@ -1,8 +1,7 @@
 import { app } from 'electron'
-import { CHANNEL_IDENTITIES } from '../shared/channels'
+import { CHANNEL_IDENTITIES, channelSchemes } from '../shared/channels'
 import {
     DESKTOP_SHELL_API_VERSION,
-    desktopShellScheme,
     desktopShellUserAgentToken,
     type DesktopShellCapability,
     type DesktopShellIdentity,
@@ -11,7 +10,9 @@ import {
 
 export const CHANNEL = __RERUN_CHANNEL__
 
-export const SCHEME = desktopShellScheme(CHANNEL)
+export const SCHEMES = channelSchemes(CHANNEL)
+
+export const SCHEME = SCHEMES[0]
 
 export const PRODUCT_NAME = CHANNEL_IDENTITIES[CHANNEL].productName
 
@@ -35,7 +36,8 @@ export function bootstrapPayload(extra: readonly DesktopShellCapability[]) {
 
 // Chrome's own User-Agent with the shell's token at the end. Electron's default also names the app
 // and Electron: dropped, so sites the app opens in a child window (a sign-in popup, a captcha) see
-// the Chrome they support, and the Rerun server sees the token it renders the desktop chrome for.
+// the Chrome they support, and the hub sees the token it renders the desktop chrome for. The token
+// stays `RerunDesktop`: app.crewcubed.com matches that string before it paints the desktop frame.
 export function shellUserAgent(defaultUserAgent: string): string {
     return `${chromeUserAgent(defaultUserAgent)} ${desktopShellUserAgentToken(shellIdentity())}`
 }

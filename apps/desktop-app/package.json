@@ -1,16 +1,16 @@
 {
     "name": "rerun-desktop",
-    "productName": "Rerun",
-    "description": "Rerun for macOS, Windows and Linux",
+    "productName": "Crew Cubed",
+    "description": "Crew Cubed for macOS, Windows and Linux",
     "license": "AGPL-3.0-only",
     "version": "0.9.0",
     "private": true,
     "type": "module",
     "author": {
-        "name": "Rerun",
-        "email": "help@rerun.build"
+        "name": "Crew Cubed"
     },
-    "homepage": "https://rerun.build",
+    "homepage": "https://crewcubed.com",
+    "desktopName": "crew-cubed",
     "main": "./out/main/index.js",
     "scripts": {
         "dev": "node scripts/build-native.mjs && electron-vite dev",

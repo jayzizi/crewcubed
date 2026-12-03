@@ -13,7 +13,7 @@ import { RemoteFailure } from './failure'
 export type FileScope = { roots: string[] | null; sensitiveOk: boolean }
 
 const MAX_LISTED = 500
-const PART_SUFFIX = '.rerun-part'
+const PART_SUFFIX = '.crew-cubed-part'
 
 const isMissing = (err: unknown) => (err as NodeJS.ErrnoException).code === 'ENOENT'
 

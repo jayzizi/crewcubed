@@ -58,6 +58,6 @@ export default async function selfHostedScenario({ app, page, step, base }) {
     const pickerAgain = await waitUntil(() => currentPage(app, 'rerun-shell://app/server.html'), Boolean, 'Change Server… opens the picker')
     await pickerAgain.waitForSelector('#server-address')
     check((await pickerAgain.inputValue('#server-address')) === second, 'the picker shows the current server')
-    await pickerAgain.getByRole('button', { name: 'Use Rerun Cloud' }).click()
+    await pickerAgain.getByRole('button', { name: 'Use Crew Cubed' }).click()
     await waitUntil(() => mainUrl(app), (url) => url?.startsWith(base), 'the app goes back to its default server')
 }

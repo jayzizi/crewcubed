@@ -5,7 +5,7 @@ import { join } from 'node:path'
 import { createInterface } from 'node:readline'
 
 // The native helper that moves the mouse, types and watches the person (`native/mac/screen-helper.swift`).
-// It runs as a child of the app, so macOS asks Rerun, not the helper, for its permissions.
+// It runs as a child of the app, so macOS asks Crew Cubed, not the helper, for its permissions.
 
 export type HelperWindow = { id: string; pid: number; app: string; title: string; x: number; y: number; width: number; height: number }
 
@@ -14,7 +14,7 @@ export type HelperState = { locked: boolean; displayAsleep: boolean; accessibili
 type Pending = { resolve: (value: Record<string, unknown>) => void; reject: (err: Error) => void; timer: NodeJS.Timeout }
 
 const REQUEST_TIMEOUT_MS = 15_000
-const BINARY = 'rerun-screen-helper'
+const BINARY = 'crew-cubed-screen-helper'
 
 // Packaged, next to the app's resources; from the sources, where `scripts/build-native.mjs` built it.
 export function helperPath(): string {

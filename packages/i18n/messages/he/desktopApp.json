@@ -48,13 +48,13 @@
         }
     },
     "offline": {
-        "title": "אין חיבור ל-Rerun",
+        "title": "אין חיבור ל-{brand}",
         "body": "כדאי לבדוק את החיבור. האפליקציה תתחבר מחדש ל-{host} בעצמה.",
         "unavailable": "{host} לא עונה כרגע. האפליקציה תנסה שוב בעצמה.",
         "retry": "לנסות שוב"
     },
     "incompatible": {
-        "title": "צריך לעדכן את Rerun כדי להמשיך",
+        "title": "צריך לעדכן את {brand} כדי להמשיך",
         "body": "הגרסה הזו של האפליקציה ישנה מדי עבור {host}.",
         "download": "להוריד את הגרסה האחרונה",
         "downloading": "העדכון בהורדה… {percent}%",
@@ -76,22 +76,22 @@
     },
     "server": {
         "title": "התחברות לשרת שלך",
-        "description": "יש להזין את הכתובת של שרת Rerun שבו אתה משתמש.",
+        "description": "יש להזין את הכתובת של שרת {brand} שבו אתה משתמש.",
         "label": "כתובת השרת",
         "connect": "להתחבר",
-        "invalid": "יש להזין כתובת כמו rerun.example.com.",
+        "invalid": "יש להזין כתובת כמו app.crewcubed.com.",
         "unreachable": "אף אחד לא ענה בכתובת הזו.",
-        "notRerun": "הכתובת הזו אינה שרת Rerun.",
+        "notRerun": "הכתובת הזו אינה שרת {brand}.",
         "tooOld": "השרת הזה דורש את גרסה {version} של האפליקציה או גרסה חדשה יותר.",
         "insecure": "הכתובת הזו אינה מוצפנת. כדאי להשתמש ב-https:// אלא אם השרת פועל במחשב הזה.",
-        "useRerunCloud": "להשתמש ב-Rerun Cloud",
+        "useRerunCloud": "להשתמש ב-{brand}",
         "cancel": "ביטול"
     },
     "updates": {
         "upToDate": "הגרסה שלך עדכנית",
-        "upToDateDetail": "Rerun {version} היא הגרסה האחרונה.",
+        "upToDateDetail": "{brand} {version} היא הגרסה האחרונה.",
         "failed": "לא ניתן לבדוק אם יש עדכונים",
-        "readyToInstall": "Rerun {version} מוכנה להתקנה",
+        "readyToInstall": "{brand} {version} מוכנה להתקנה",
         "readyDetail": "האפליקציה תופעל מחדש כדי לסיים את העדכון.",
         "restartNow": "להפעיל מחדש עכשיו",
         "later": "אחר כך"
@@ -122,7 +122,7 @@
         "pause": "השהיית העמיתים במחשב הזה",
         "resume": "חידוש העמיתים במחשב הזה",
         "quitWithJobs": "{count, plural, one {משימה של עמית פועלת במחשב הזה} two {שתי משימות של עמיתים פועלות במחשב הזה} other {# משימות של עמיתים פועלות במחשב הזה}}",
-        "quitWithJobsDetail": "יציאה מ-Rerun תעצור אותן. כדי שימשיכו לפעול, עדיף לסגור את החלון.",
+        "quitWithJobsDetail": "יציאה מ-{brand} תעצור אותן. כדי שימשיכו לפעול, עדיף לסגור את החלון.",
         "quitAnyway": "לצאת בכל זאת",
         "keepRunning": "להמשיך לפעול"
     },

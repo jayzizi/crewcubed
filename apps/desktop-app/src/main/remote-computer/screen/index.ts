@@ -4,7 +4,10 @@ import { mkdtemp, readFile, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import type { DesktopScreenPermission, RemoteScreenEndReason } from '@rerun/contracts'
+import { CHANNEL_IDENTITIES } from '../../../shared/channels'
 import { ScreenController, ScreenFailure, type ScreenPermissions } from './controller'
+
+const PRODUCT_NAME = CHANNEL_IDENTITIES[__RERUN_CHANNEL__].productName
 import { helperAvailable, ScreenHelper } from './helper'
 import { hideOverlay, passThroughIds, showOverlay } from './overlay'
 
@@ -26,7 +29,7 @@ export function screenPermissions(): ScreenPermissions {
     return { screenRecording: systemPreferences.getMediaAccessStatus('screen') === 'granted', accessibility: systemPreferences.isTrustedAccessibilityClient(false) }
 }
 
-// macOS shows its own prompt the first time, and lists Rerun in System Settings: a capture for Screen
+// macOS shows its own prompt the first time, and lists Crew Cubed in System Settings: a capture for Screen
 // Recording, the trusted-client question for Accessibility.
 export function askScreenPermissions(): void {
     if (process.platform !== 'darwin') return
@@ -48,7 +51,7 @@ async function captureWindow(windowId: string, maxWidth: number): Promise<{ jpeg
     try {
         await new Promise<void>((resolve, reject) => execFile('/usr/sbin/screencapture', ['-x', '-o', `-l${windowId}`, '-t', 'png', file], err => (err ? reject(err) : resolve())))
         const image = nativeImage.createFromBuffer(await readFile(file))
-        if (image.isEmpty()) throw new ScreenFailure('permission', 'Screen Recording is off for Rerun on this Mac.')
+        if (image.isEmpty()) throw new ScreenFailure('permission', `Screen Recording is off for ${PRODUCT_NAME} on this Mac.`)
         const size = image.getSize()
         const scaled = size.width > maxWidth ? image.resize({ width: maxWidth, quality: 'good' }) : image
         const { width, height } = scaled.getSize()

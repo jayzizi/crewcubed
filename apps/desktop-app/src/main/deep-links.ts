@@ -8,9 +8,13 @@ export type DeepLink = { kind: 'auth-callback'; code: string; state: string } | 
 
 const TOKEN = /^[A-Za-z0-9_-]{16,128}$/
 
-export function parseDeepLink(raw: string, scheme: string): DeepLink | null {
+function schemeList(scheme: string | readonly string[]): readonly string[] {
+    return typeof scheme === 'string' ? [scheme] : scheme
+}
+
+export function parseDeepLink(raw: string, scheme: string | readonly string[]): DeepLink | null {
     const url = parseUrl(raw)
-    if (!url || url.protocol !== `${scheme}:`) return null
+    if (!url || !schemeList(scheme).some((item) => url.protocol === `${item}:`)) return null
     if (url.host === DESKTOP_AUTH_CALLBACK_HOST && url.pathname === DESKTOP_AUTH_CALLBACK_PATH) {
         const code = url.searchParams.get('code') ?? ''
         const state = url.searchParams.get('state') ?? ''
@@ -34,6 +38,7 @@ export function parseDeepLink(raw: string, scheme: string): DeepLink | null {
 }
 
 // Windows and Linux hand a link over as a command line argument, among Chromium's own.
-export function deepLinkInArgv(argv: readonly string[], scheme: string): string | null {
-    return argv.find((argument) => argument.toLowerCase().startsWith(`${scheme}://`)) ?? null
+export function deepLinkInArgv(argv: readonly string[], scheme: string | readonly string[]): string | null {
+    const schemes = schemeList(scheme)
+    return argv.find((argument) => schemes.some((item) => argument.toLowerCase().startsWith(`${item}://`))) ?? null
 }

@@ -29,7 +29,7 @@ const listeners = new Set<() => void>()
 
 function localSettings(): WorkerLocalSettings {
     const saved = readSettings().remoteComputer
-    return { paused: saved?.paused ?? false, workDir: saved?.workDir ?? join(homedir(), 'Rerun'), capabilities: screenEnabled() ? [...LOCAL_CAPABILITIES, 'screen'] : LOCAL_CAPABILITIES }
+    return { paused: saved?.paused ?? false, workDir: saved?.workDir ?? join(homedir(), 'Crew Cubed'), capabilities: screenEnabled() ? [...LOCAL_CAPABILITIES, 'screen'] : LOCAL_CAPABILITIES }
 }
 
 const host = new WorkerHost(

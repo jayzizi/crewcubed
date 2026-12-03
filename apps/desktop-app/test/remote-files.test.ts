@@ -60,7 +60,7 @@ describe('the files of a linked computer', () => {
         const written = await files.write('Exports/2026/list.txt', 'a\nb\n', 'utf8', inWorkDir)
         expect(written.size).toBe(4)
         expect(readFileSync(join(workDir, 'Exports', '2026', 'list.txt'), 'utf8')).toBe('a\nb\n')
-        expect(existsSync(join(workDir, 'Exports', '2026', 'list.txt.rerun-part'))).toBe(false)
+        expect(existsSync(join(workDir, 'Exports', '2026', 'list.txt.crew-cubed-part'))).toBe(false)
     })
 
     it('says what is missing, and refuses a folder where a file is expected', async () => {
@@ -99,7 +99,7 @@ describe('the files of a linked computer', () => {
         await expect(files.push({ path: 'in/teaser.mp4', offset: 0, data: 'eA==', final: true, overwrite: false }, inWorkDir)).rejects.toMatchObject({ code: 'busy' })
         await expect(files.push({ path: 'in/bad.mp4', offset: 0, data: data.toString('base64'), final: true, sha256: sha(Buffer.from('other')), overwrite: false }, inWorkDir)).rejects.toMatchObject({ code: 'invalid' })
         expect(existsSync(join(workDir, 'in', 'bad.mp4'))).toBe(false)
-        expect(existsSync(join(workDir, 'in', 'bad.mp4.rerun-part'))).toBe(false)
+        expect(existsSync(join(workDir, 'in', 'bad.mp4.crew-cubed-part'))).toBe(false)
         await expect(files.push({ path: 'in/lost.mp4', offset: 7, data: 'eA==', final: false, overwrite: false }, inWorkDir)).rejects.toMatchObject({ code: 'invalid' })
     })
 })

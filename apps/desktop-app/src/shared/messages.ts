@@ -1,5 +1,6 @@
-import { mergeMessages, matchLocale, DEFAULT_LOCALE, type Locale, type MessageTree } from '@rerun/i18n'
+import { fillBrand, mergeMessages, matchLocale, DEFAULT_LOCALE, type Locale, type MessageTree } from '@rerun/i18n'
 import english from '@rerun/i18n/messages/en/desktopApp.json'
+import { BRAND_NAME } from './channels'
 
 // The shell's strings, for its native menus and dialogs and for its own pages: the `desktopApp`
 // namespace of every language pack, over English so a missing key still reads.
@@ -10,7 +11,7 @@ export type DesktopAppMessages = Omit<typeof english, '_context'>
 export function desktopAppMessages(locale: Locale): DesktopAppMessages {
     const pack = Object.entries(packs).find(([path]) => path.endsWith(`/${locale}/desktopApp.json`))?.[1].default
     // An empty base: `mergeMessages` leaves the translators' `_context` notes of every overlay out.
-    return mergeMessages({}, english as MessageTree, pack) as DesktopAppMessages
+    return fillBrand(mergeMessages({}, english as MessageTree, pack) as MessageTree, BRAND_NAME) as DesktopAppMessages
 }
 
 export function resolveShellLocale(...candidates: (string | null | undefined)[]): Locale {
