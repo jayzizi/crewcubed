@@ -52,6 +52,14 @@ function withEasProject(config: ConfigContext['config']): ConfigContext['config'
     }
 }
 
+// The build number EAS keeps (appVersionSource "remote") reaches the iOS app only through the config:
+// without this an iOS build ships as build 1, which the hub refuses. Android takes it on its own.
+function withEasBuildNumber(config: ConfigContext['config']): ConfigContext['config'] {
+    const buildNumber = process.env.EAS_BUILD_IOS_BUILD_NUMBER?.trim()
+    if (!buildNumber) return config
+    return { ...config, ios: { ...config.ios, buildNumber } }
+}
+
 const STORE_PROFILES = ['production', 'preview']
 const REQUIRED_HUB_VARIABLES = ['EXPO_PUBLIC_API_URL', 'EXPO_PUBLIC_SUPABASE_URL', 'EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY'] as const
 
@@ -178,7 +186,7 @@ const PERSONAL_TEAM_DROPS: ReadonlySet<string | undefined> = new Set(['expo-noti
 export default ({ config: base }: ConfigContext): ExpoConfig => {
     applyHubDefaults()
     assertStoreBuildHasHub()
-    const config = withGoogleSignIn(withPasskeyDomains(withGoogleServices(withAndroidDevClient(withBrand(withLanguages(withEasProject(base)))))))
+    const config = withGoogleSignIn(withPasskeyDomains(withGoogleServices(withAndroidDevClient(withBrand(withLanguages(withEasBuildNumber(withEasProject(base))))))))
     if (!personalTeam) return config as ExpoConfig
 
     return {
