@@ -1,0 +1,58 @@
+# Keeping Crew Cubed in step with Rerun
+
+Crew Cubed is Rerun with another name, icon and server. Nothing else differs, on purpose: every
+other difference is one more file to reconcile each time Rerun moves. Rerun's changes reach Crew
+Cubed only when someone merges them here and ships the result.
+
+## Run a sync
+
+From a clean checkout:
+
+```bash
+node scripts/crew-cubed-sync.mjs
+```
+
+It fetches Rerun's `master` (the released code, which is what `app.crewcubed.com` runs) and Crew
+Cubed's `dev`, and merges the first into the second on a branch named `sync/rerun-<commit>`. It
+never pushes, and it sets the push address of the `upstream` remote to one that cannot work.
+`--from dev` merges Rerun's development branch instead.
+
+Then one of three things happens:
+
+| Outcome | What the script did | What is left |
+| --- | --- | --- |
+| Nothing new | Nothing | Nothing |
+| Merged | Committed the merge on the sync branch and printed what to ship | Run the tests, push the branch, open a pull request into `dev` |
+| Stopped | Left the merge open and listed the files | Resolve them, `git add`, `git commit`, then `--check` |
+
+A JSON file both sides changed (a language pack, `app.json`, the i18n lock) is merged key by key. A
+key both sides changed differently is left for a person, as is any other file. The rule for those:
+keep Rerun's change, keep the Crew Cubed name.
+
+The merge is committed only if the tree is still Crew Cubed: the name, the bundle ids, the server,
+the update feed, and no Rerun project id come back. `node scripts/crew-cubed-sync.mjs --check` runs
+those checks alone. They are a first net, not the tests: `apps/desktop-app/test/brand.test.ts` and
+`apps/mobile/src/config/brand.test.ts` still have to pass.
+
+## What to ship afterwards
+
+The script says which of these a sync needs.
+
+- **Desktop.** Only when files of `apps/desktop-app` changed. Tag `desktop-v<version>`: the release
+  workflow builds the installers, and installed apps update themselves. Everything inside the window
+  is served by `app.crewcubed.com` and needs no release.
+- **Mobile, over the air.** When no native file changed: `eas update --channel production`. EAS
+  refuses an update whose fingerprint differs from the installed build's.
+- **Mobile, new build.** When a native file changed (a module, a plugin, `app.json`, a dependency):
+  a new build through TestFlight and the stores. Set its number first, see below.
+
+## Build numbers
+
+The hub answers a mobile build according to its number, so a Crew Cubed build takes the number of
+the Rerun build its code comes from. The script prints Rerun's newest shipped builds and says when
+one moved. `apps/mobile/CREW_CUBED_SETUP.md` has the commands and the reason.
+
+## How often
+
+Rerun raises the minimum mobile build once nobody runs the older ones. A Crew Cubed build left
+behind then shows "update required" to everyone who has it. A sync every week keeps a wide margin.
