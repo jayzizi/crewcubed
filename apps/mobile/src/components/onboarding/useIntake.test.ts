@@ -9,16 +9,16 @@ describe('useIntake', () => {
         const submit = jest.fn(async () => {})
         const { result } = await renderHook(() => useIntake({ knownFirstName: null, decideIndustry, submit }))
 
-        await act(async () => result.current.set({ companyUrl: 'rerun.build' }))
+        await act(async () => result.current.set({ companyUrl: 'crewcubed.com' }))
         await act(async () => result.current.next())
-        expect(decideIndustry).toHaveBeenCalledWith('rerun.build')
+        expect(decideIndustry).toHaveBeenCalledWith('crewcubed.com')
         await act(async () => {})
         expect(result.current.step).toBe('role')
 
         await act(async () => result.current.choose({ position: 'Founder / CEO' }))
         await act(async () => result.current.set({ firstName: 'Clement' }))
         await act(async () => result.current.next())
-        expect(submit).toHaveBeenCalledWith(expect.objectContaining({ companyUrl: 'rerun.build', position: 'Founder / CEO', firstName: 'Clement', decidedIndustry: 'saas' }))
+        expect(submit).toHaveBeenCalledWith(expect.objectContaining({ companyUrl: 'crewcubed.com', position: 'Founder / CEO', firstName: 'Clement', decidedIndustry: 'saas' }))
     })
 
     it('keeps a platform from answering the site question, and asks the industry once it is skipped', async () => {
@@ -50,7 +50,7 @@ describe('useIntake', () => {
         const { result } = await renderHook(() => useIntake({ knownFirstName: null, decideIndustry: async () => 'saas' as const, submit: async () => {} }))
         expect(pressBack()).toBe(false)
 
-        await act(async () => result.current.set({ companyUrl: 'rerun.build' }))
+        await act(async () => result.current.set({ companyUrl: 'crewcubed.com' }))
         await act(async () => result.current.next())
         await act(async () => {})
         expect(result.current.step).toBe('role')

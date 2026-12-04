@@ -20,7 +20,7 @@ import { AI_CONNECTIONS_CREDIT_USED_UP, AI_CONNECTIONS_FULL, AI_CONNECTIONS_KEYS
 import { spacing } from '@/theme/tokens'
 
 // Dev only: every AI providers screen in each of its states, on mock data, in the form sheet they
-// open in. `rerun://lab-providers?screen=list&state=full`, `&role=member` for the read-only copy.
+// open in. `crewcubed://lab-providers?screen=list&state=full`, `&role=member` for the read-only copy.
 
 const VIEWS: Record<string, AiConnectionsView> = { 'rerun-only': AI_CONNECTIONS_RERUN_ONLY, full: AI_CONNECTIONS_FULL, keys: AI_CONNECTIONS_KEYS, reconnect: AI_CONNECTIONS_RECONNECT, credit: AI_CONNECTIONS_CREDIT_USED_UP, trial: AI_CONNECTIONS_TRIAL }
 
@@ -70,7 +70,7 @@ function DetailLab({ id, state, readOnlyReason }: { id?: string; state?: string;
 
 const CLAUDE_MODELS: AgentModels = {
     groups: [
-        { connectionId: 'rerun', label: 'Rerun', provider: 'rerun', defaultModel: 'rerun-smart', models: [{ id: 'rerun-smart', label: 'Rerun' }], planWindows: [] },
+        { connectionId: 'rerun', label: 'Crew Cubed', provider: 'rerun', defaultModel: 'rerun-smart', models: [{ id: 'rerun-smart', label: 'Crew Cubed' }], planWindows: [] },
         {
             connectionId: 'cnx-claude',
             label: 'Claude',

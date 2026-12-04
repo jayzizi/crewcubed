@@ -1,3 +1,4 @@
+import { BRAND_NAME } from '@/config/brand'
 import { DEFAULT_LOCALE, fillBrand, mergeMessages, type Locale } from '@rerun/i18n'
 
 import enChatErrors from '@rerun/i18n/messages/en/chatErrors.json'
@@ -211,8 +212,17 @@ import ukMobileSteps from '@rerun/i18n/messages/uk/mobileSteps.json'
 import ukSubRuns from '@rerun/i18n/messages/uk/subRuns.json'
 import ukTools from '@rerun/i18n/messages/uk/tools.json'
 
+// `{brand}` and any leftover product name in a pack become Crew Cubed when the pack loads. The
+// source strings stay in @rerun/i18n, shared with the web app.
+function brandTree<T>(value: T): T {
+    if (typeof value === 'string') return value.replaceAll('Rerun', BRAND_NAME) as T
+    if (Array.isArray(value)) return value.map(item => brandTree(item)) as T
+    if (value !== null && typeof value === 'object') return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, brandTree(item)])) as T
+    return value
+}
+
 // Only the app's own namespaces ship in the bundle: the web's strings would weigh on every launch.
-const english = fillBrand({ chatErrors: enChatErrors, errors: enErrors, mobileAuth: enMobileAuth, mobileCards: enMobileCards, mobileChat: enMobileChat, mobileCommon: enMobileCommon, mobileCoworker: enMobileCoworker, mobileHitl: enMobileHitl, mobileHome: enMobileHome, mobileOnboarding: enMobileOnboarding, mobileProviders: enMobileProviders, mobileSettings: enMobileSettings, mobileSteps: enMobileSteps, subRuns: enSubRuns, tools: enTools })
+const english = brandTree(fillBrand({ chatErrors: enChatErrors, errors: enErrors, mobileAuth: enMobileAuth, mobileCards: enMobileCards, mobileChat: enMobileChat, mobileCommon: enMobileCommon, mobileCoworker: enMobileCoworker, mobileHitl: enMobileHitl, mobileHome: enMobileHome, mobileOnboarding: enMobileOnboarding, mobileProviders: enMobileProviders, mobileSettings: enMobileSettings, mobileSteps: enMobileSteps, subRuns: enSubRuns, tools: enTools }, BRAND_NAME))
 const french = { chatErrors: frChatErrors, errors: frErrors, mobileAuth: frMobileAuth, mobileCards: frMobileCards, mobileChat: frMobileChat, mobileCommon: frMobileCommon, mobileCoworker: frMobileCoworker, mobileHitl: frMobileHitl, mobileHome: frMobileHome, mobileOnboarding: frMobileOnboarding, mobileProviders: frMobileProviders, mobileSettings: frMobileSettings, mobileSteps: frMobileSteps, subRuns: frSubRuns, tools: frTools }
 const spanish = { chatErrors: esChatErrors, errors: esErrors, mobileAuth: esMobileAuth, mobileCards: esMobileCards, mobileChat: esMobileChat, mobileCommon: esMobileCommon, mobileCoworker: esMobileCoworker, mobileHitl: esMobileHitl, mobileHome: esMobileHome, mobileOnboarding: esMobileOnboarding, mobileProviders: esMobileProviders, mobileSettings: esMobileSettings, mobileSteps: esMobileSteps, subRuns: esSubRuns, tools: esTools }
 const portuguese = { chatErrors: ptChatErrors, errors: ptErrors, mobileAuth: ptMobileAuth, mobileCards: ptMobileCards, mobileChat: ptMobileChat, mobileCommon: ptMobileCommon, mobileCoworker: ptMobileCoworker, mobileHitl: ptMobileHitl, mobileHome: ptMobileHome, mobileOnboarding: ptMobileOnboarding, mobileProviders: ptMobileProviders, mobileSettings: ptMobileSettings, mobileSteps: ptMobileSteps, subRuns: ptSubRuns, tools: ptTools }
@@ -238,7 +248,7 @@ export function messagesFor(locale: Locale): MobileMessages {
     if (locale === DEFAULT_LOCALE) return english
     let messages = merged.get(locale)
     if (!messages) {
-        messages = fillBrand(mergeMessages(english, PACKS[locale] as Record<string, never>))
+        messages = brandTree(fillBrand(mergeMessages(english, PACKS[locale] as Record<string, never>), BRAND_NAME))
         merged.set(locale, messages)
     }
     return messages

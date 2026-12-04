@@ -2,6 +2,7 @@ import { mobileApi, signInRefusalSchema, type Me, type PhoneChannel, type PhoneC
 
 import { ApiError, hub } from '@/api/client'
 import { supabase } from '@/auth/supabase'
+import { BRAND_NAME } from '@/config/brand'
 
 export const CODE_LENGTH = 6
 
@@ -21,7 +22,7 @@ export class SignInError extends Error {
     }
 }
 
-const OFFLINE = new SignInError('We could not reach Rerun. Check your connection and try again.', 'network')
+const OFFLINE = new SignInError(`We could not reach ${BRAND_NAME}. Check your connection and try again.`, 'network')
 
 const UNREADABLE_INPUT: Record<CodeMethod, SignInError> = {
     phone: new SignInError('Enter a valid mobile number.', 'invalid_number', undefined, 'phone'),

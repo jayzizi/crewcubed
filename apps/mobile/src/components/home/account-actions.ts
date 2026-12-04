@@ -4,12 +4,15 @@ import { Alert } from 'react-native'
 
 import { deleteAccount, fetchDeletionBlockers } from '@/api/account'
 import { ApiError } from '@/api/client'
+import { PHONE_ALIAS_SUFFIX, WEB_ORIGIN } from '@/config/brand'
 import { translatorFor } from '@/i18n/translator'
 import { switchServer } from '@/config/custom-server'
 import { webHost } from '@/config/environment'
 
-// The web opens the same Crisp chat; the app has no widget of its own, so it opens the chat page.
-const CRISP_WEBSITE_ID = 'fa9be3a1-b3f1-4813-840f-d6e235a05179'
+// Optional. Set EXPO_PUBLIC_CRISP_WEBSITE_ID to open that Crisp chat; otherwise support opens the hub.
+function crispWebsiteId(): string {
+    return process.env.EXPO_PUBLIC_CRISP_WEBSITE_ID?.trim() ?? ''
+}
 
 export function initialsOf(user: Me['user'] | undefined): string | null {
     const words = user?.name?.trim().split(/\s+/).filter(Boolean) ?? []
@@ -18,11 +21,13 @@ export function initialsOf(user: Me['user'] | undefined): string | null {
 }
 
 export function contactSupport(user: Me['user'] | undefined) {
-    const email = user?.email && !user.email.endsWith('@phone.rerun.build') ? `&user_email=${encodeURIComponent(user.email)}` : ''
+    const websiteId = crispWebsiteId()
+    if (!websiteId) return WebBrowser.openBrowserAsync(WEB_ORIGIN)
+    const email = user?.email && !user.email.endsWith(PHONE_ALIAS_SUFFIX) ? `&user_email=${encodeURIComponent(user.email)}` : ''
     // The account's key opens the conversation it has on the web. No session_merge here: the in-app
     // browser keeps its cookies past a sign-out, and the next account would inherit that conversation.
     const token = user?.supportChatToken ? `&token_id=${encodeURIComponent(user.supportChatToken)}` : ''
-    return WebBrowser.openBrowserAsync(`https://go.crisp.chat/chat/embed/?website_id=${CRISP_WEBSITE_ID}${email}${token}`)
+    return WebBrowser.openBrowserAsync(`https://go.crisp.chat/chat/embed/?website_id=${websiteId}${email}${token}`)
 }
 
 const confirm = (title: string, message: string, action: string, cancel: string) =>

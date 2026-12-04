@@ -28,7 +28,7 @@ jest.mock('expo-file-system', () => ({
 
 const t = translatorFor('mobileHome')
 
-const member = (id: string, state: CrewWidgetMember['state']): CrewWidgetMember => ({ id, name: id, state, line: `${id} task`, badge: state, face: `file:///group/widgets/buddy-${id}-${state}-64.png`, url: `rerun://chat/conv-${id}?to=${id}`, since: '2026-12-02T09:00:00Z' })
+const member = (id: string, state: CrewWidgetMember['state']): CrewWidgetMember => ({ id, name: id, state, line: `${id} task`, badge: state, face: `file:///group/widgets/buddy-${id}-${state}-64.png`, url: `crewcubed://chat/conv-${id}?to=${id}`, since: '2026-12-02T09:00:00Z' })
 const crew = (...members: CrewWidgetMember[]): CrewWidgetProps => ({ ...EMPTY_CREW_WIDGET, members })
 
 describe('rosterOf', () => {
@@ -90,7 +90,7 @@ describe('withDrawnFaces', () => {
 
     it('leaves out a face or a logo not on disk yet', () => {
         mockOnDisk.add('file:///group/widgets/buddy-scout-done-64.png')
-        const props = withDrawnFaces({ ...crew(member('scout', 'done'), member('closer', 'done')), logo: 'file:///group/widgets/rerun-logo-48.png' })
+        const props = withDrawnFaces({ ...crew(member('scout', 'done'), member('closer', 'done')), logo: 'file:///group/widgets/crew-cubed-logo-48.png' })
         expect(props.logo).toBe('')
         expect(props.members.map(entry => entry.face)).toEqual(['file:///group/widgets/buddy-scout-done-64.png', ''])
     })

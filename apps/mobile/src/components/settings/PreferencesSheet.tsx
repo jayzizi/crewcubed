@@ -15,6 +15,7 @@ import { AppText } from '@/components/ui/AppText'
 import { GlassButton, GLASS_BUTTON_SIZE } from '@/components/ui/GlassButton'
 import { Card, Section, SectionTitle, Separator, SettingsRow } from '@/components/ui/GroupedList'
 import { SegmentedControl } from '@/components/ui/SegmentedControl'
+import { PHONE_ALIAS_SUFFIX, PRIVACY_URL, TERMS_URL } from '@/config/brand'
 import { environment, onCustomServer, webHost } from '@/config/environment'
 import { track } from '@/lib/analytics'
 import { useLinkTarget, type LinkTarget } from '@/lib/link-target'
@@ -44,7 +45,7 @@ const LANGUAGE_NAMES: Record<Locale, string> = { en: 'English', fr: 'Français',
 
 const AVATAR_SIZE = 44
 
-const isPhoneAlias = (email: string) => email.endsWith('@phone.rerun.build')
+const isPhoneAlias = (email: string) => email.endsWith(PHONE_ALIAS_SUFFIX)
 
 export function PreferencesSheet() {
     const theme = useTheme()
@@ -131,9 +132,9 @@ export function PreferencesSheet() {
                         <Separator />
                     </>
                 )}
-                <SettingsRow label={t('privacy')} accessory="external" onPress={() => WebBrowser.openBrowserAsync('https://rerun.build/privacy')} />
+                <SettingsRow label={t('privacy')} accessory="external" onPress={() => WebBrowser.openBrowserAsync(PRIVACY_URL)} />
                 <Separator />
-                <SettingsRow label={t('terms')} accessory="external" onPress={() => WebBrowser.openBrowserAsync('https://rerun.build/terms')} />
+                <SettingsRow label={t('terms')} accessory="external" onPress={() => WebBrowser.openBrowserAsync(TERMS_URL)} />
             </Section>
 
             <Section title={t('about')}>

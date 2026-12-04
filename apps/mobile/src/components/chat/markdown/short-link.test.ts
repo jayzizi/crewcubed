@@ -6,8 +6,8 @@ describe('shortenUrl', () => {
     })
 
     it('drops the scheme and www of a short URL and nothing else', () => {
-        expect(shortenUrl('https://www.rerun.build')).toBe('rerun.build')
-        expect(shortenUrl('https://rerun.build/pricing')).toBe('rerun.build/pricing')
+        expect(shortenUrl('https://www.crewcubed.com')).toBe('crewcubed.com')
+        expect(shortenUrl('https://crewcubed.com/pricing')).toBe('crewcubed.com/pricing')
     })
 
     it('cuts a very long last segment in the middle, with hyphens that do not break', () => {
@@ -15,6 +15,6 @@ describe('shortenUrl', () => {
     })
 
     it('leaves anything but a web address alone', () => {
-        expect(shortenUrl('mailto:hello@rerun.build')).toBe('mailto:hello@rerun.build')
+        expect(shortenUrl('mailto:hello@crewcubed.com')).toBe('mailto:hello@crewcubed.com')
     })
 })

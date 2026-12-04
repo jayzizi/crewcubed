@@ -18,7 +18,7 @@
 // Metro serves it through a public tunnel (`cloudflared tunnel --url http://127.0.0.1:8081`), started
 // with `EXPO_PACKAGER_PROXY_URL=<tunnel>` so its manifest points there. Then, from apps/mobile:
 // `eas simulator:start --platform ios --device "iPhone Duo" --application-archive-url <development build>
-// --open-url "exp+rerun://expo-development-client/?url=<tunnel, URL-encoded>"`, and turn the dev menu's
+// --open-url "exp+crew-cubed://expo-development-client/?url=<tunnel, URL-encoded>"`, and turn the dev menu's
 // "Tools button" off by hand before the run.
 //
 //   pnpm dev:mobile --android                         first, so the app runs in this workspace's AVD
@@ -26,11 +26,11 @@
 //
 // On Android the status bar goes into demo mode (9:41, full battery and wifi, no notification icons)
 // for the run and comes back after. The lab routes only open signed out, and the dev menu's button and
-// onboarding must be off: `adb shell run-as build.rerun.app.dev` and set `showFab` false and
+// onboarding must be off: `adb shell run-as com.crewcubed.app.dev` and set `showFab` false and
 // `isOnboardingFinished` true in shared_prefs/expo.modules.devmenu.sharedpreferences.xml.
 //
 // The Expo dev menu's floating button and its launch onboarding must be off, or they land in every
-// shot: `xcrun simctl spawn <udid> defaults write build.rerun.app.dev EXDevMenuShowFloatingActionButton
+// shot: `xcrun simctl spawn <udid> defaults write com.crewcubed.app.dev EXDevMenuShowFloatingActionButton
 // -bool NO`, same with `EXDevMenuIsOnboardingFinished -bool YES`, then relaunch the app. The status
 // bar reads 9:41 only with a 12-hour locale (`defaults write -g AppleLocale en_US`, then reboot the
 // simulator).
@@ -48,8 +48,8 @@ const onIpad = process.argv.includes('--ipad')
 const SIMULATOR_NAME = onIpad ? `Rerun · ${WORKSPACE_NAME} · iPad` : `Rerun · ${WORKSPACE_NAME}`
 const IOS_OUT_DIR = onIpad ? join(OUT_DIR, 'ipad') : OUT_DIR
 const APPEARANCES = ['light', 'dark']
-const DEV_BUNDLE_ID = 'build.rerun.app.dev'
-// An EAS development build keeps the store bundle ID: RERUN_IOS_BUNDLE_ID=build.rerun.app.
+const DEV_BUNDLE_ID = 'com.crewcubed.app.dev'
+// An EAS development build keeps the store bundle ID: RERUN_IOS_BUNDLE_ID=com.crewcubed.app.
 const IOS_BUNDLE_ID = process.env.RERUN_IOS_BUNDLE_ID ?? DEV_BUNDLE_ID
 const METRO_URL = `http://localhost:${Number(process.env.CONDUCTOR_PORT ?? 3050) + 2}`
 // A fresh launch per shot: a deep link pushes on top of the previous screen, sheets included.
@@ -58,12 +58,12 @@ const LAUNCH_MS = 9000
 const SETTLE_MS = 5000
 
 const CAPTURES = [
-    { id: 'home', url: 'rerun://lab-foreman?state=conversation' },
-    { id: 'manager', over: 'rerun://lab-foreman?state=conversation', url: 'rerun://lab-chat?coworker=foreman&tabs=1&state=conversation' },
-    { id: 'working', url: 'rerun://lab-chat?tabs=3&active=0&state=running' },
-    { id: 'approval', url: 'rerun://lab-chat?tabs=3&active=1&state=approval' },
+    { id: 'home', url: 'crewcubed://lab-foreman?state=conversation' },
+    { id: 'manager', over: 'crewcubed://lab-foreman?state=conversation', url: 'crewcubed://lab-chat?coworker=foreman&tabs=1&state=conversation' },
+    { id: 'working', url: 'crewcubed://lab-chat?tabs=3&active=0&state=running' },
+    { id: 'approval', url: 'crewcubed://lab-chat?tabs=3&active=1&state=approval' },
     // A sheet, opened over the home as in the app rather than over the launch screen.
-    { id: 'providers', over: 'rerun://lab-foreman?state=conversation', url: 'rerun://lab-providers?state=keys' },
+    { id: 'providers', over: 'crewcubed://lab-foreman?state=conversation', url: 'crewcubed://lab-providers?state=keys' },
 ]
 
 function simctl(...args) {
@@ -161,7 +161,7 @@ async function waitForAppStart() {
 const openAndroidUrl = url => adb('shell', 'am', 'start', '-W', '-a', 'android.intent.action.VIEW', '-d', `'${url}'`, DEV_BUNDLE_ID)
 
 async function captureAndroid(captures) {
-    const devClientUrl = `exp+rerun://expo-development-client/?url=${encodeURIComponent(METRO_URL)}`
+    const devClientUrl = `exp+crew-cubed://expo-development-client/?url=${encodeURIComponent(METRO_URL)}`
     enterDemoMode()
     try {
         for (const appearance of APPEARANCES) {

@@ -1,9 +1,10 @@
 import { environmentAtLaunch, environmentForChannel } from '@/config/environment'
-import { PRODUCTION, STAGING } from '@rerun/cloud-mobile/environments'
+import { PREVIEW, PRODUCTION, STAGING } from '@rerun/cloud-mobile/environments'
 
 describe('environmentForChannel', () => {
     it('binds a store build to the environment of its update channel', () => {
         expect(environmentForChannel('production')).toBe(PRODUCTION)
+        expect(environmentForChannel('preview')).toBe(PREVIEW)
         expect(environmentForChannel('staging')).toBe(STAGING)
     })
 

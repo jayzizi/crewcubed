@@ -66,7 +66,7 @@ export const faceFileName = (agentId: string, state: CrewWidgetState, look?: Fac
 export const facePathOf = (facesDirectory: string | null, agentId: string, state: CrewWidgetState, look?: FaceLook) => (facesDirectory ? `${facesDirectory}/${faceFileName(agentId, state, look)}` : '')
 
 // The app's icon, copied next to the faces once.
-export const LOGO_FILE_NAME = 'rerun-logo-48.png'
+export const LOGO_FILE_NAME = 'crew-cubed-logo-48.png'
 
 export const logoPathOf = (facesDirectory: string | null) => (facesDirectory ? `${facesDirectory}/${LOGO_FILE_NAME}` : '')
 
@@ -103,7 +103,7 @@ export function crewWidgetPropsOf(coworkers: readonly HomeCoworker[], t: HomeTra
             line: member.line,
             badge: badgeOf(member, now, t),
             face: facePathOf(facesDirectory, member.id, member.state, lookOf.get(member.id)),
-            url: `rerun://chat/${conversationOf.get(member.id)}?to=${encodeURIComponent(member.id)}`,
+            url: `crewcubed://chat/${conversationOf.get(member.id)}?to=${encodeURIComponent(member.id)}`,
             since: member.since,
         })
     )

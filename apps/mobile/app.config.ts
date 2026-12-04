@@ -1,61 +1,87 @@
 import type { ConfigContext, ExpoConfig } from 'expo/config'
 
+// Kept in sync with src/config/brand.ts. Expo evaluates this file as JavaScript, so it cannot import that module.
+const BRAND_NAME = 'Crew Cubed'
+const APP_SLUG = 'crew-cubed'
+const APP_SCHEME = 'crewcubed'
+const BUNDLE_ID = 'com.crewcubed.app'
+const DEFAULT_API_URL = 'https://app.crewcubed.com'
+const DEFAULT_SUPABASE_URL = 'https://sucqmcejnrnvcdnrwhld.supabase.co'
+const DEFAULT_SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_v6_4LRmLNE_X04HN3Z_kww_xk7vPpCL'
+const DEFAULT_PASSKEY_DOMAINS = 'app.crewcubed.com'
+const ICON = './assets/images/icon.png'
+const ADAPTIVE_ICON = './assets/images/adaptive-icon.png'
+const ADAPTIVE_ICON_MONOCHROME = './assets/images/adaptive-icon-monochrome.png'
+const SPLASH_IMAGE = './assets/images/splash.png'
+const FAVICON = './assets/images/favicon.png'
+const SPLASH_BACKGROUND = '#000000'
+
 // Expo evaluates this file in Node, but the app's TypeScript program has no Node types: the two
 // Node calls it makes are declared here rather than pulling Node's globals into the whole app.
 declare const require: (id: 'node:fs') => { existsSync(path: string): boolean; readFileSync(path: string, encoding: 'utf8'): string }
-declare const __dirname: string
 const { existsSync, readFileSync } = require('node:fs')
 
-// The EAS project the app builds and updates through. Rerun's sits in the private cloud/ folder; a
-// fork names its own with EXPO_OWNER and EAS_PROJECT_ID, or runs without one in development.
-const RERUN_EAS = `${__dirname}/../../cloud/apps/mobile/expo.private.json`
+const HUB_DEFAULTS: Record<string, string> = {
+    EXPO_PUBLIC_API_URL: DEFAULT_API_URL,
+    EXPO_PUBLIC_SUPABASE_URL: DEFAULT_SUPABASE_URL,
+    EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: DEFAULT_SUPABASE_PUBLISHABLE_KEY,
+    EXPO_PUBLIC_PASSKEY_DOMAINS: DEFAULT_PASSKEY_DOMAINS,
+}
 
+// Defaults so a build talks to the Crew Cubed hub without anyone typing a server. A set env var wins.
+function applyHubDefaults(): void {
+    for (const [name, value] of Object.entries(HUB_DEFAULTS)) {
+        if (!process.env[name]) process.env[name] = value
+    }
+}
+
+// The EAS project this fork builds and updates through. Nothing is committed: EXPO_OWNER and
+// EAS_PROJECT_ID come from the environment (local shell or the EAS environment of the profile).
 function easProject(): { owner?: string; projectId?: string } {
-    if (existsSync(RERUN_EAS)) return JSON.parse(readFileSync(RERUN_EAS, 'utf8')) as { owner: string; projectId: string }
     return { owner: process.env.EXPO_OWNER, projectId: process.env.EAS_PROJECT_ID }
 }
 
 function withEasProject(config: ConfigContext['config']): ConfigContext['config'] {
     const { owner, projectId } = easProject()
-    if (!projectId) return config
-    return { ...config, owner, extra: { ...config.extra, eas: { ...config.extra?.eas, projectId } }, updates: { ...config.updates, url: `https://u.expo.dev/${projectId}` } }
+    if (!projectId) return { ...config, owner }
+    return {
+        ...config,
+        owner,
+        extra: { ...config.extra, eas: { ...config.extra?.eas, projectId } },
+        updates: { ...config.updates, url: `https://u.expo.dev/${projectId}`, enabled: true },
+    }
 }
 
-// The builder never receives cloud/, so a store build without it reads its hub from EXPO_PUBLIC_* (see
-// src/cloud-oss/environments.ts). Missing, the app ships pointing at localhost with an empty Supabase
-// key and crashes on launch: fail the build instead.
-const RERUN_CLOUD_SOURCE = `${__dirname}/../../cloud/apps/mobile/src/environments.ts`
-const STORE_PROFILES = ['production', 'staging']
+const STORE_PROFILES = ['production', 'preview']
 const REQUIRED_HUB_VARIABLES = ['EXPO_PUBLIC_API_URL', 'EXPO_PUBLIC_SUPABASE_URL', 'EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY'] as const
 
 function assertStoreBuildHasHub(): void {
     if (process.env.EAS_BUILD !== 'true' || !STORE_PROFILES.includes(process.env.EAS_BUILD_PROFILE ?? '')) return
-    if (existsSync(RERUN_CLOUD_SOURCE)) return
     const missing = REQUIRED_HUB_VARIABLES.filter(name => !process.env[name])
     if (missing.length === 0) return
     throw new Error(`Store build "${process.env.EAS_BUILD_PROFILE}" has no hub to point at: set ${missing.join(', ')} in its EAS environment.`)
 }
 
-// Firebase's file for Android push: Rerun's in the private cloud/ folder, and on the EAS builder, which
-// never receives cloud/, the GOOGLE_SERVICES_JSON file variable of the build's EAS environment. Without
-// it the app builds and runs on Android, it just never gets a push token (the same as iOS without an EAS
-// project). The Google Services Gradle plugin refuses a file that does not name the app's package, so a
-// build whose package the file does not list goes without it too.
-const RERUN_GOOGLE_SERVICES = process.env.GOOGLE_SERVICES_JSON ?? `${__dirname}/../../cloud/apps/mobile/google-services.json`
+// Firebase's file for Android push, from the GOOGLE_SERVICES_JSON file variable of the build's EAS
+// environment. Without it the app builds and runs on Android, it just never gets a push token. The
+// Google Services Gradle plugin refuses a file that does not name the app's package, so a build whose
+// package the file does not list goes without it too.
+const GOOGLE_SERVICES_FILE = process.env.GOOGLE_SERVICES_JSON
 
 type GoogleServices = { client?: { client_info?: { android_client_info?: { package_name?: string } } }[] }
 
 function googleServicesName(androidPackage: string | undefined): boolean {
-    const { client = [] } = JSON.parse(readFileSync(RERUN_GOOGLE_SERVICES, 'utf8')) as GoogleServices
+    if (!GOOGLE_SERVICES_FILE || !existsSync(GOOGLE_SERVICES_FILE)) return false
+    const { client = [] } = JSON.parse(readFileSync(GOOGLE_SERVICES_FILE, 'utf8')) as GoogleServices
     return client.some(entry => entry.client_info?.android_client_info?.package_name === androidPackage)
 }
 
 function withGoogleServices(config: ConfigContext['config']): ConfigContext['config'] {
-    if (!existsSync(RERUN_GOOGLE_SERVICES) || !googleServicesName(config.android?.package)) return config
-    return { ...config, android: { ...config.android, googleServicesFile: RERUN_GOOGLE_SERVICES } }
+    if (!googleServicesName(config.android?.package)) return config
+    return { ...config, android: { ...config.android, googleServicesFile: GOOGLE_SERVICES_FILE } }
 }
 
-// The Android development client installs beside the store app, as `build.rerun.app.dev`.
+// The Android development client installs beside the store app, as `com.crewcubed.app.dev`.
 const androidDevClient = process.env.RERUN_ANDROID_DEV_CLIENT === '1'
 
 function withAndroidDevClient(config: ConfigContext['config']): ConfigContext['config'] {
@@ -86,8 +112,8 @@ function withLanguages(config: ConfigContext['config']): ConfigContext['config']
 }
 
 // Passkeys work on a domain that names the app in its apple-app-site-association (iOS) and
-// assetlinks.json (Android), both served by the hub: Rerun Cloud's builds list its hubs in
-// EXPO_PUBLIC_PASSKEY_DOMAINS, read again at runtime by src/auth/second-step.ts.
+// assetlinks.json (Android), both served by the hub. EXPO_PUBLIC_PASSKEY_DOMAINS lists them; the
+// default is the Crew Cubed hub, read again at runtime by src/auth/second-step.ts.
 function withPasskeyDomains(config: ConfigContext['config']): ConfigContext['config'] {
     const domains = (process.env.EXPO_PUBLIC_PASSKEY_DOMAINS ?? '')
         .split(',')
@@ -98,11 +124,61 @@ function withPasskeyDomains(config: ConfigContext['config']): ConfigContext['con
     return { ...config, ios: { ...config.ios, associatedDomains } }
 }
 
+// Google sign-in uses this install's own OAuth clients. Unset, the plugin stays out so a build does
+// not carry another product's reversed client id. EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID is the iOS client
+// id (`….apps.googleusercontent.com`); the URL scheme is that id reversed.
+function withGoogleSignIn(config: ConfigContext['config']): ConfigContext['config'] {
+    const iosClientId = process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID?.trim()
+    const plugins = (config.plugins ?? []).filter(plugin => (Array.isArray(plugin) ? plugin[0] : plugin) !== '@react-native-google-signin/google-signin')
+    if (!iosClientId) return { ...config, plugins }
+    const client = iosClientId.replace(/\.apps\.googleusercontent\.com$/, '')
+    return { ...config, plugins: [...plugins, ['@react-native-google-signin/google-signin', { iosUrlScheme: `com.googleusercontent.apps.${client}` }]] }
+}
+
+const SPLASH = {
+    backgroundColor: SPLASH_BACKGROUND,
+    image: SPLASH_IMAGE,
+    resizeMode: 'contain' as const,
+    imageWidth: 280,
+    dark: { backgroundColor: SPLASH_BACKGROUND, image: SPLASH_IMAGE },
+}
+
+function withBrand(config: ConfigContext['config']): ConfigContext['config'] {
+    const plugins = (config.plugins ?? []).map(plugin => (Array.isArray(plugin) && plugin[0] === 'expo-splash-screen' ? ['expo-splash-screen', SPLASH] : plugin))
+    return {
+        ...config,
+        name: BRAND_NAME,
+        slug: APP_SLUG,
+        scheme: APP_SCHEME,
+        icon: ICON,
+        plugins: plugins as NonNullable<ConfigContext['config']['plugins']>,
+        ios: {
+            ...config.ios,
+            bundleIdentifier: BUNDLE_ID,
+            infoPlist: {
+                ...config.ios?.infoPlist,
+                NSLocalNetworkUsageDescription: `${BRAND_NAME} connects to a ${BRAND_NAME} server on your local network when you choose one.`,
+            },
+        },
+        android: {
+            ...config.android,
+            package: BUNDLE_ID,
+            adaptiveIcon: {
+                foregroundImage: ADAPTIVE_ICON,
+                monochromeImage: ADAPTIVE_ICON_MONOCHROME,
+                backgroundColor: SPLASH_BACKGROUND,
+            },
+        },
+        web: { ...config.web, favicon: FAVICON },
+    }
+}
+
 const PERSONAL_TEAM_DROPS: ReadonlySet<string | undefined> = new Set(['expo-notifications', 'expo-widgets', './plugins/with-notification-service'])
 
 export default ({ config: base }: ConfigContext): ExpoConfig => {
+    applyHubDefaults()
     assertStoreBuildHasHub()
-    const config = withPasskeyDomains(withGoogleServices(withAndroidDevClient(withLanguages(withEasProject(base)))))
+    const config = withGoogleSignIn(withPasskeyDomains(withGoogleServices(withAndroidDevClient(withBrand(withLanguages(withEasProject(base)))))))
     if (!personalTeam) return config as ExpoConfig
 
     return {

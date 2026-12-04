@@ -10,8 +10,8 @@ export type ModelGroup = { provider: ModelProvider; label: string; models: Model
 const group = (provider: ModelProvider, label: string, models: [string, string][]): ModelGroup => ({ provider, label, models: models.map(([id, name]) => ({ id, label: name, provider })) })
 
 export const MODEL_GROUPS: ModelGroup[] = [
-    group('rerun', 'Rerun', [
-        ['rerun-max', 'Rerun'],
+    group('rerun', 'Crew Cubed', [
+        ['rerun-max', 'Crew Cubed'],
         ['rerun-smart', 'Smart'],
         ['rerun-fast', 'Fast'],
     ]),

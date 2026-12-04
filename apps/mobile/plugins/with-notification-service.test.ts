@@ -13,7 +13,7 @@ const { join } = require('node:path') as { join(...parts: string[]): string }
 const withNotificationService = require('./with-notification-service') as Plugin
 /* eslint-enable @typescript-eslint/no-require-imports */
 
-const OPTIONS = { bundleIdentifier: 'build.rerun.app.NotificationService', deploymentTarget: '26.0', marketingVersion: '1.0.3', buildNumber: '7' }
+const OPTIONS = { bundleIdentifier: 'com.crewcubed.app.NotificationService', deploymentTarget: '26.0', marketingVersion: '1.0.3', buildNumber: '7' }
 
 const APP_PROJECT = `// !$*UTF8*$!
 {
@@ -24,20 +24,20 @@ const APP_PROJECT = `// !$*UTF8*$!
 /* Begin PBXBuildFile section */
 /* End PBXBuildFile section */
 /* Begin PBXFileReference section */
-		A1 /* Rerun.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Rerun.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		A1 /* crewcubed.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = crewcubed.app; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 /* Begin PBXGroup section */
 		A2 = {isa = PBXGroup; children = (A3 /* Products */, ); sourceTree = "<group>"; };
-		A3 /* Products */ = {isa = PBXGroup; children = (A1 /* Rerun.app */, ); name = Products; sourceTree = "<group>"; };
+		A3 /* Products */ = {isa = PBXGroup; children = (A1 /* crewcubed.app */, ); name = Products; sourceTree = "<group>"; };
 /* End PBXGroup section */
 /* Begin PBXNativeTarget section */
-		A4 /* Rerun */ = {isa = PBXNativeTarget; buildConfigurationList = A5; buildPhases = (); buildRules = (); dependencies = (); name = Rerun; productName = Rerun; productReference = A1; productType = "com.apple.product-type.application"; };
+		A4 /* crewcubed */ = {isa = PBXNativeTarget; buildConfigurationList = A5; buildPhases = (); buildRules = (); dependencies = (); name = crewcubed; productName = crewcubed; productReference = A1; productType = "com.apple.product-type.application"; };
 /* End PBXNativeTarget section */
 /* Begin PBXProject section */
-		A6 /* Project object */ = {isa = PBXProject; attributes = {}; buildConfigurationList = A5; mainGroup = A2; productRefGroup = A3; targets = (A4 /* Rerun */, ); };
+		A6 /* Project object */ = {isa = PBXProject; attributes = {}; buildConfigurationList = A5; mainGroup = A2; productRefGroup = A3; targets = (A4 /* crewcubed */, ); };
 /* End PBXProject section */
 /* Begin XCBuildConfiguration section */
-		A7 /* Release */ = {isa = XCBuildConfiguration; buildSettings = {PRODUCT_NAME = Rerun; }; name = Release; };
+		A7 /* Release */ = {isa = XCBuildConfiguration; buildSettings = {PRODUCT_NAME = crewcubed; }; name = Release; };
 /* End XCBuildConfiguration section */
 /* Begin XCConfigurationList section */
 		A5 = {isa = XCConfigurationList; buildConfigurations = (A7 /* Release */, ); defaultConfigurationName = Release; };
@@ -53,8 +53,8 @@ describe('with-notification-service', () => {
 
     beforeEach(() => {
         root = mkdtempSync(join(tmpdir(), 'notification-service-'))
-        mkdirSync(join(root, 'ios', 'Rerun.xcodeproj'), { recursive: true })
-        writeFileSync(join(root, 'ios', 'Rerun.xcodeproj', 'project.pbxproj'), APP_PROJECT)
+        mkdirSync(join(root, 'ios', 'crewcubed.xcodeproj'), { recursive: true })
+        writeFileSync(join(root, 'ios', 'crewcubed.xcodeproj', 'project.pbxproj'), APP_PROJECT)
         project = IOSConfig.XcodeUtils.getPbxproj(root)
     })
     afterEach(() => rmSync(root, { recursive: true, force: true }))
@@ -69,7 +69,7 @@ describe('with-notification-service', () => {
 
         const [uuid, extension] = targetNamed('NotificationService')!
         expect(extension.productType).toBe('"com.apple.product-type.app-extension"')
-        const [, app] = targetNamed('Rerun')!
+        const [, app] = targetNamed('crewcubed')!
         const dependencies = app.dependencies.map((dependency: { value: string }) => objects().PBXTargetDependency[dependency.value].target)
         expect(dependencies).toEqual([uuid])
         const [[, embed]] = embedPhases()
@@ -86,7 +86,7 @@ describe('with-notification-service', () => {
         const configurations = entries('XCBuildConfiguration').filter(([, configuration]) => configuration.buildSettings.INFOPLIST_FILE === 'NotificationService/Info.plist')
         expect(configurations.map(([, configuration]) => configuration.name)).toEqual(['Debug', 'Release'])
         for (const [, { buildSettings }] of configurations) {
-            expect(buildSettings).toMatchObject({ PRODUCT_BUNDLE_IDENTIFIER: '"build.rerun.app.NotificationService"', IPHONEOS_DEPLOYMENT_TARGET: '"26.0"', MARKETING_VERSION: '"1.0.3"', CURRENT_PROJECT_VERSION: '"7"', SWIFT_VERSION: '5.0' })
+            expect(buildSettings).toMatchObject({ PRODUCT_BUNDLE_IDENTIFIER: '"com.crewcubed.app.NotificationService"', IPHONEOS_DEPLOYMENT_TARGET: '"26.0"', MARKETING_VERSION: '"1.0.3"', CURRENT_PROJECT_VERSION: '"7"', SWIFT_VERSION: '5.0' })
         }
     })
 
@@ -110,12 +110,12 @@ describe('with-notification-service', () => {
 
     it('declares the communication entitlement, the message intent and the extension EAS signs, keeping what is there', () => {
         const config = withNotificationService({
-            ios: { bundleIdentifier: 'build.rerun.app', entitlements: { other: true }, infoPlist: { NSUserActivityTypes: ['handoff'] } },
+            ios: { bundleIdentifier: 'com.crewcubed.app', entitlements: { other: true }, infoPlist: { NSUserActivityTypes: ['handoff'] } },
             extra: { eas: { projectId: 'p', build: { experimental: { ios: { appExtensions: [{ targetName: 'ExpoWidgetsTarget' }] } } } } },
         })
         expect(config.ios).toMatchObject({ entitlements: { other: true, 'com.apple.developer.usernotifications.communication': true }, infoPlist: { NSUserActivityTypes: ['handoff', 'INSendMessageIntent'] } })
         expect(config.extra).toMatchObject({
-            eas: { projectId: 'p', build: { experimental: { ios: { appExtensions: [{ targetName: 'ExpoWidgetsTarget' }, { targetName: 'NotificationService', bundleIdentifier: 'build.rerun.app.NotificationService' }] } } } },
+            eas: { projectId: 'p', build: { experimental: { ios: { appExtensions: [{ targetName: 'ExpoWidgetsTarget' }, { targetName: 'NotificationService', bundleIdentifier: 'com.crewcubed.app.NotificationService' }] } } } },
         })
     })
 })

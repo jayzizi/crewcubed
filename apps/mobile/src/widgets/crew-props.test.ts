@@ -35,12 +35,12 @@ describe('crewWidgetPropsOf', () => {
         expect(props.othersLine).toBe('+2 at work')
         expect(props.count).toBe(2)
         expect(props.reviewLabel).toBe('Review')
-        expect(props.logo).toBe('file:///group/widgets/rerun-logo-48.png')
+        expect(props.logo).toBe('file:///group/widgets/crew-cubed-logo-48.png')
     })
 
     it('opens the conversation each coworker waits or works in, and points at its face for its state', () => {
         const [member] = crewWidgetPropsOf([coworker('closer', 'waiting_human', 'Approve 12 emails', '2026-11-19T11:59:00Z')], t, 'file:///group/widgets', NOW).members
-        expect(member.url).toBe('rerun://chat/conv-closer?to=closer')
+        expect(member.url).toBe('crewcubed://chat/conv-closer?to=closer')
         expect(member.face).toBe('file:///group/widgets/buddy-closer-waiting-0-64.png')
         expect(faceFileName('closer', 'done')).toBe('buddy-closer-done-0-64.png')
     })

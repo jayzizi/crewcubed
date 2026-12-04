@@ -35,7 +35,7 @@ describeOnAndroid('the PKCE flow on Android', () => {
         const storage = { getItem: async (key: string) => stored.get(key) ?? null, setItem: async (key: string, value: string) => void stored.set(key, value), removeItem: async (key: string) => void stored.delete(key) }
         const client = createClient('https://project.supabase.co', 'publishable-key', { auth: { flowType: 'pkce', storage, autoRefreshToken: false, persistSession: true, detectSessionInUrl: false } })
 
-        const { data } = await client.auth.signInWithOAuth({ provider: 'apple', options: { redirectTo: 'rerun://auth/callback', skipBrowserRedirect: true } })
+        const { data } = await client.auth.signInWithOAuth({ provider: 'apple', options: { redirectTo: 'crewcubed://auth/callback', skipBrowserRedirect: true } })
 
         const url = new URL(data.url!)
         const verifier = JSON.parse([...stored.entries()].find(([key]) => key.endsWith('-code-verifier'))![1])

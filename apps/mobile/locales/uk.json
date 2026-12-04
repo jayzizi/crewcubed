@@ -1,7 +1,7 @@
 {
     "ios": {
-        "NSPhotoLibraryUsageDescription": "Rerun використовує вашу фототеку, щоб додавати фото до повідомлень.",
-        "NSCameraUsageDescription": "Rerun використовує камеру, щоб додавати фото до повідомлень.",
-        "NSMicrophoneUsageDescription": "Rerun використовує мікрофон, щоб записувати голосові повідомлення."
+        "NSPhotoLibraryUsageDescription": "Crew Cubed використовує вашу фототеку, щоб додавати фото до повідомлень.",
+        "NSCameraUsageDescription": "Crew Cubed використовує камеру, щоб додавати фото до повідомлень.",
+        "NSMicrophoneUsageDescription": "Crew Cubed використовує мікрофон, щоб записувати голосові повідомлення."
     }
 }

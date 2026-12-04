@@ -81,7 +81,7 @@ function DefaultCard({ view, readOnly, onChange, onFix }: { view: AiConnectionsV
     const canChange = view.connections.some(connection => connection.status === 'connected')
     const t = useTranslations('mobileProviders.list')
     const subtitle = !broken
-        ? t('via', { name: source?.name ?? 'Rerun' })
+        ? t('via', { name: source?.name ?? 'Crew Cubed' })
         : creditGone
           ? canChange
               ? t('creditsUsedUpPickModel', { backOn: view.credit.backOn })

@@ -13,7 +13,7 @@ const mockGetSession = jest.fn()
 jest.mock('@/auth/supabase', () => ({ supabase: { auth: { setSession: (...args: unknown[]) => mockSetSession(...args), getSession: () => mockGetSession() } } }))
 const mockPasskeyGet = jest.fn()
 jest.mock('react-native-passkeys', () => ({ isSupported: () => true, get: (...args: unknown[]) => mockPasskeyGet(...args) }))
-jest.mock('@/config/environment', () => ({ environment: { apiUrl: 'https://app.rerun.build' } }))
+jest.mock('@/config/environment', () => ({ environment: { apiUrl: 'https://app.crewcubed.com' } }))
 
 const factor = (id: string, type: 'totp' | 'webauthn', extra: Partial<Factor> = {}): Factor => ({ id, factor_type: type, status: 'verified', created_at: '2026-11-01T10:00:00Z', updated_at: '2026-11-01T10:00:00Z', ...extra }) as Factor
 
@@ -38,12 +38,12 @@ describe('second step', () => {
     })
 
     describe('by passkey, checked by the hub', () => {
-        const OPTIONS = { challenge: 'c4allenge', rpId: 'app.rerun.build', allowCredentials: [{ id: 'cred-1', type: 'public-key' }] }
+        const OPTIONS = { challenge: 'c4allenge', rpId: 'app.crewcubed.com', allowCredentials: [{ id: 'cred-1', type: 'public-key' }] }
         const ASSERTION = { id: 'cred-1', rawId: 'cred-1', type: 'public-key', response: { clientDataJSON: 'cdj', authenticatorData: 'ad', signature: 'sig' }, clientExtensionResults: {} }
         let verifyWithPasskey: typeof import('@/auth/second-step').verifyWithPasskey
 
         beforeEach(() => {
-            process.env.EXPO_PUBLIC_PASSKEY_DOMAINS = 'app.rerun.build'
+            process.env.EXPO_PUBLIC_PASSKEY_DOMAINS = 'app.crewcubed.com'
             jest.isolateModules(() => {
                 // The domains are read when the module loads: it is loaded again under this one.
                 // eslint-disable-next-line @typescript-eslint/no-require-imports

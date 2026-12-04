@@ -2,10 +2,11 @@ import * as WebBrowser from 'expo-web-browser'
 
 import { SignInError } from '@/auth/sign-in'
 import { supabase } from '@/auth/supabase'
+import { appUrl } from '@/config/brand'
 
 const FAILED = 'We could not sign you in with Apple. Try again.'
 
-export const APPLE_REDIRECT = 'rerun://auth/callback'
+export const APPLE_REDIRECT = appUrl('auth/callback')
 
 // Android has no Apple sheet: the sign-in runs on Apple's web page in a Custom Tab and comes back
 // with a PKCE code. Apple hands the name to Supabase itself on this path. Resolves false when the

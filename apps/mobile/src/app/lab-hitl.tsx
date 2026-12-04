@@ -13,7 +13,7 @@ import { ThemeScope, useColorSchemeName } from '@/theme/theme'
 import { palette, spacing, type ColorScheme } from '@/theme/tokens'
 
 // Dev only: every HITL widget and its receipts on the chat background, without the lab's animated
-// buddies. `rerun://lab-hitl?scheme=dark` forces a theme.
+// buddies. `crewcubed://lab-hitl?scheme=dark` forces a theme.
 
 const noop = () => {}
 
@@ -56,7 +56,7 @@ const FEATURE_REQUEST = {
 }
 const BUG_REPORT = { kind: 'bug', title: 'Export CSV does nothing on the Leads table', description: 'I clicked Export CSV on the Leads table three times: no file and no error.' }
 
-const hitlProps = (toolCallId: string, input: Record<string, unknown>, kind: 'question' | 'approval' | 'secret' | 'takeover' | 'computer' | 'feature' = 'question', output: unknown = undefined) => ({ pending: { kind, toolCallId, input, output }, conversation: { sessionId: 'lab-session', scope: 'agent' as const }, agentId: 'agent-scout', coworkerName: 'Scout', webUrl: 'https://app.rerun.build', onAnswer: noop, onDismiss: noop })
+const hitlProps = (toolCallId: string, input: Record<string, unknown>, kind: 'question' | 'approval' | 'secret' | 'takeover' | 'computer' | 'feature' = 'question', output: unknown = undefined) => ({ pending: { kind, toolCallId, input, output }, conversation: { sessionId: 'lab-session', scope: 'agent' as const }, agentId: 'agent-scout', coworkerName: 'Scout', webUrl: 'https://app.crewcubed.com', onAnswer: noop, onDismiss: noop })
 
 function Group({ title, children }: { title: string; children: ReactNode }) {
     return (
@@ -107,7 +107,7 @@ export default function LabHitl() {
                     <HitlBlock {...hitlProps('lab-c1', COMPUTER_COMMANDS, 'computer', { card: { computerId: 'c1', always: { rule: 'program', value: 'ffmpeg', interpreter: false } } })} />
                     <HitlBlock {...hitlProps('lab-c2', COMPUTER_FILES, 'computer', { card: { computerId: 'c1', always: { rule: 'folder', value: '/Users/claire/Movies/rushes/day2', interpreter: false } } })} />
                 </Group>
-                <Group title="Request to the Rerun team">
+                <Group title="Request to the Crew Cubed team">
                     <HitlBlock {...hitlProps('lab-r1', FEATURE_REQUEST, 'feature')} />
                     <HitlBlock {...hitlProps('lab-r2', BUG_REPORT, 'feature')} />
                     <FeatureRequestReceipt request={{ kind: 'feature', title: FEATURE_REQUEST.title, description: FEATURE_REQUEST.description }} />
@@ -132,7 +132,7 @@ export default function LabHitl() {
                 </Group>
                 <Group title="What the app cannot draw">
                     <HitlBlock {...hitlProps('lab-f1', { ...QUESTION, v: 9 })} />
-                    <UnknownCallBlock call={{ toolCallId: 'lab-u1', toolName: 'request_signature', input: { reason: 'Sign the NDA with Acme before I send the proposal.' } }} coworkerName="Scout" webUrl="https://app.rerun.build" />
+                    <UnknownCallBlock call={{ toolCallId: 'lab-u1', toolName: 'request_signature', input: { reason: 'Sign the NDA with Acme before I send the proposal.' } }} coworkerName="Scout" webUrl="https://app.crewcubed.com" />
                 </Group>
             </ScrollView>
         </ThemeScope>

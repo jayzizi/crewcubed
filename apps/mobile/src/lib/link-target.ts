@@ -5,7 +5,7 @@ import { useSyncExternalStore } from 'react'
 // services, or Rerun's browser, which keeps them in the app.
 export type LinkTarget = 'browser' | 'app'
 
-const LINK_TARGET_KEY = 'rerun.link-target'
+const LINK_TARGET_KEY = 'crewcubed.link-target'
 
 let current: LinkTarget = 'browser'
 let loading: Promise<LinkTarget> | null = null

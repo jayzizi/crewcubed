@@ -16,16 +16,33 @@ jest.mock('@/auth/supabase', () => ({ supabase: { auth: { signInWithIdToken: (..
 jest.mock('@/api/client', () => ({ hub: jest.fn(), ApiError: class extends Error {} }))
 
 describe('signInWithGoogle', () => {
-    it('asks iOS for its own client and Android for a token minted for the web client', () => {
-        const config = (GoogleSignin.configure as jest.Mock).mock.calls[0][0]
-        if (Platform.OS === 'android') expect(config).toEqual({ webClientId: expect.stringMatching(/^530380179314-.+\.apps\.googleusercontent\.com$/) })
-        else expect(config).toEqual({ iosClientId: expect.stringMatching(/^530380179314-.+\.apps\.googleusercontent\.com$/) })
-    })
-
     beforeEach(() => {
         mockSignIn.mockReset()
         mockSignInWithIdToken.mockReset()
         mockSignInWithIdToken.mockResolvedValue({ error: null })
+        ;(GoogleSignin.configure as jest.Mock).mockClear()
+        process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID = 'ios-client.apps.googleusercontent.com'
+        process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID = 'web-client.apps.googleusercontent.com'
+    })
+
+    afterEach(() => {
+        delete process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID
+        delete process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID
+    })
+
+    it('asks iOS for its own client and Android for a token minted for the web client', async () => {
+        mockSignIn.mockResolvedValue({ type: 'cancelled', data: null })
+        await signInWithGoogle()
+        const config = (GoogleSignin.configure as jest.Mock).mock.calls.at(-1)[0]
+        if (Platform.OS === 'android') expect(config).toEqual({ webClientId: 'web-client.apps.googleusercontent.com' })
+        else expect(config).toEqual({ iosClientId: 'ios-client.apps.googleusercontent.com' })
+    })
+
+    it('stays off until this install names its own Google clients', async () => {
+        delete process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID
+        delete process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID
+        await expect(signInWithGoogle()).rejects.toMatchObject({ reason: 'google' })
+        expect(mockSignIn).not.toHaveBeenCalled()
     })
 
     it('opens the Supabase session with the token Google handed back', async () => {

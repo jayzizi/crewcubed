@@ -1,17 +1,17 @@
 {
   "expo": {
-    "name": "Rerun",
-    "slug": "rerun",
+    "name": "Crew Cubed",
+    "slug": "crew-cubed",
     "version": "1.0.5",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
-    "scheme": "rerun",
+    "scheme": "crewcubed",
     "userInterfaceStyle": "automatic",
     "runtimeVersion": {
       "policy": "fingerprint"
     },
     "ios": {
-      "bundleIdentifier": "build.rerun.app",
+      "bundleIdentifier": "com.crewcubed.app",
       "supportsTablet": true,
       "usesAppleSignIn": true,
       "deploymentTarget": "26.0",
@@ -20,7 +20,7 @@
         "NSAppTransportSecurity": {
           "NSAllowsLocalNetworking": true
         },
-        "NSLocalNetworkUsageDescription": "Rerun connects to a Rerun server on your local network when you choose one.",
+        "NSLocalNetworkUsageDescription": "Crew Cubed connects to a Crew Cubed server on your local network when you choose one.",
         "UISupportedInterfaceOrientations~ipad": [
           "UIInterfaceOrientationPortrait",
           "UIInterfaceOrientationPortraitUpsideDown",
@@ -30,11 +30,11 @@
       }
     },
     "android": {
-      "package": "build.rerun.app",
+      "package": "com.crewcubed.app",
       "adaptiveIcon": {
-        "foregroundImage": "./assets/images/icon.png",
+        "foregroundImage": "./assets/images/adaptive-icon.png",
         "monochromeImage": "./assets/images/adaptive-icon-monochrome.png",
-        "backgroundColor": "#ececee"
+        "backgroundColor": "#000000"
       },
       "permissions": [
         "android.permission.RECORD_AUDIO",
@@ -66,25 +66,28 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "Rerun uses your photo library to attach photos to a message.",
-          "cameraPermission": "Rerun uses the camera to attach a photo to a message."
+          "photosPermission": "Crew Cubed uses your photo library to attach photos to a message.",
+          "cameraPermission": "Crew Cubed uses the camera to attach a photo to a message."
         }
       ],
       [
         "expo-audio",
         {
-          "microphonePermission": "Rerun uses the microphone to record voice messages."
+          "microphonePermission": "Crew Cubed uses the microphone to record voice messages."
         }
       ],
       "./plugins/with-notification-service",
       "./plugins/without-background-playback",
-      "./plugins/with-home-launch-screen",
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#f8f8f8",
+          "backgroundColor": "#000000",
+          "image": "./assets/images/splash.png",
+          "resizeMode": "contain",
+          "imageWidth": 280,
           "dark": {
-            "backgroundColor": "#0a0a0a"
+            "backgroundColor": "#000000",
+            "image": "./assets/images/splash.png"
           }
         }
       ],
@@ -97,12 +100,6 @@
           "android": {
             "usesCleartextTraffic": true
           }
-        }
-      ],
-      [
-        "@react-native-google-signin/google-signin",
-        {
-          "iosUrlScheme": "com.googleusercontent.apps.530380179314-likpnhr06isv0ucqs86c4bgpt0oi91c5"
         }
       ],
       [
@@ -134,6 +131,9 @@
         }
       ]
     ],
+    "web": {
+      "favicon": "./assets/images/favicon.png"
+    },
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true

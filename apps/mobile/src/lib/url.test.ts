@@ -55,8 +55,8 @@ describe('openExternalUrl', () => {
 describe('openInPhoneBrowser', () => {
     it("sends Rerun's web app to the phone's browser even when the Preferences keep links in Rerun", async () => {
         linkTarget.mockResolvedValue('app')
-        expect(await openInPhoneBrowser('https://app.rerun.build/?agent=scout')).toBe(true)
-        expect(openURL).toHaveBeenCalledWith('https://app.rerun.build/?agent=scout')
+        expect(await openInPhoneBrowser('https://app.crewcubed.com/?agent=scout')).toBe(true)
+        expect(openURL).toHaveBeenCalledWith('https://app.crewcubed.com/?agent=scout')
         expect(await openInPhoneBrowser('javascript:alert(1)')).toBe(false)
         expect(openURL).toHaveBeenCalledTimes(1)
         expect(openInAppBrowser).not.toHaveBeenCalled()

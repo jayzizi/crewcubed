@@ -3,14 +3,14 @@
 //   pnpm dev:mobile --android             reusing a dev client already built for the same native inputs
 //   pnpm dev:mobile --android --rebuild   ignore the cached dev client and force the native build
 //
-// Same shape as the iOS path of dev-mobile.mjs. Each workspace gets its own AVD, "Rerun_<workspace>"
+// Same shape as the iOS path of dev-mobile.mjs. Each workspace gets its own AVD, "CrewCubed_<workspace>"
 // (a Pixel 9 on the latest Google APIs image, for Play Services: Google Sign-In and push), and only one
 // emulator runs at a time on the Mac: starting this one shuts down the others. The emulator reaches the
 // Mac's Metro and Next through `adb reverse`, so the app calls `localhost` like the iOS simulator.
 // The debug APK only depends on the native inputs, the JS comes from Metro, so every build is kept in a
 // cache shared by the workspaces of this Mac. As on iOS, the key leaves pnpm-lock.yaml out: a native
 // module bumped through the lockfile alone needs --rebuild.
-// The dev client installs as `build.rerun.app.dev` (RERUN_ANDROID_DEV_CLIENT, see app.config.ts),
+// The dev client installs as `com.crewcubed.app.dev` (RERUN_ANDROID_DEV_CLIENT, see app.config.ts),
 // beside a store build.
 
 import { spawn, spawnSync } from 'node:child_process'
@@ -32,7 +32,7 @@ const CLIENT_CACHE_DIR = join(homedir(), 'Library/Caches/rerun-mobile/android')
 const INSTALLED_DIR = join(CLIENT_CACHE_DIR, 'installed')
 const CLIENT_KEY = /^[0-9a-f]{64}$/
 const KEPT_CLIENTS = 4
-const AVD_PREFIX = 'Rerun_'
+const AVD_PREFIX = 'CrewCubed_'
 const AVD_DEVICE = 'pixel_9'
 const AVD_RAM_MB = 3072
 // Named after the workspace's folder, the name the cleanup of archived workspaces compares against
@@ -42,7 +42,7 @@ const avdNameOf = (folder) => `${AVD_PREFIX}${folder.replace(/[^A-Za-z0-9._-]/g,
 const AVD_NAME = avdNameOf(basename(WORKSPACE_PATH))
 const API_PORT = Number(process.env.CONDUCTOR_PORT ?? 3050)
 const METRO_PORT = API_PORT + 2
-const PACKAGE = 'build.rerun.app.dev'
+const PACKAGE = 'com.crewcubed.app.dev'
 // The emulator of the Mac's single running AVD: the default console port, so its serial is stable.
 const EMULATOR_PORT = 5554
 const SERIAL = `emulator-${EMULATOR_PORT}`
@@ -324,7 +324,7 @@ export async function runAndroid() {
     if (usesLocalApi) {
         log('waiting for the API to answer')
         if (await waitForApi(API_PORT)) log(`API ready, the app calls ${env.EXPO_PUBLIC_API_URL}`)
-        else log(`the API does not answer on port ${API_PORT}, the app will show "Can't reach Rerun" until it does`)
+        else log(`the API does not answer on port ${API_PORT}, the app will show "Can't reach Crew Cubed" until it does`)
     }
 
     log(`starting Metro on port ${METRO_PORT}`)
@@ -333,12 +333,12 @@ export async function runAndroid() {
     process.on('exit', () => metro.kill('SIGTERM'))
 
     if (!(await waitForMetro(METRO_PORT))) {
-        log(`Metro does not answer on port ${METRO_PORT}, open Rerun by hand once it does`)
+        log(`Metro does not answer on port ${METRO_PORT}, open Crew Cubed by hand once it does`)
     } else {
-        const url = `exp+rerun://expo-development-client/?url=${encodeURIComponent(`http://localhost:${METRO_PORT}`)}`
+        const url = `exp+crew-cubed://expo-development-client/?url=${encodeURIComponent(`http://localhost:${METRO_PORT}`)}`
         const launch = adb('shell', 'am', 'start', '-a', 'android.intent.action.VIEW', '-d', `'${url}'`, PACKAGE)
-        if (launch.status === 0) log(`Rerun opened on ${AVD_NAME}`)
-        else log(`could not open Rerun on ${AVD_NAME}, open it by hand in the emulator`)
+        if (launch.status === 0) log(`Crew Cubed opened on ${AVD_NAME}`)
+        else log(`could not open Crew Cubed on ${AVD_NAME}, open it by hand in the emulator`)
     }
     await new Promise(() => {})
 }

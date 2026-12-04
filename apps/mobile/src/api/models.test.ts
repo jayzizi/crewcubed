@@ -4,14 +4,14 @@ import { modelChip, runningModel } from './models'
 
 jest.mock('@/api/client', () => ({ hub: jest.fn() }))
 
-const RERUN = { connectionId: 'rerun', label: 'Rerun', provider: 'rerun' as const, models: [{ id: 'rerun-max', label: 'Rerun Max' }], defaultModel: 'rerun-max' }
+const RERUN = { connectionId: 'rerun', label: 'Crew Cubed', provider: 'rerun' as const, models: [{ id: 'rerun-max', label: 'Crew Cubed Max' }], defaultModel: 'rerun-max' }
 const OLLAMA = { connectionId: 'ollama', label: 'Ollama', provider: 'custom' as const, models: [{ id: 'llama-4-70b', label: 'llama-4-70b' }], defaultModel: '' }
 
 const modelsOf = (overrides: Partial<AgentModels>): AgentModels => ({ groups: [RERUN, OLLAMA], pinned: null, resolved: null, boxDefault: { connectionId: 'rerun', model: 'rerun-max' }, ...overrides }) as AgentModels
 
 describe('the model a coworker runs', () => {
     it('follows the workspace default and says so', () => {
-        expect(modelChip(modelsOf({}), label => `Default · ${label}`)).toEqual({ id: 'rerun-max', label: 'Default · Rerun Max', provider: 'rerun' })
+        expect(modelChip(modelsOf({}), label => `Default · ${label}`)).toEqual({ id: 'rerun-max', label: 'Default · Crew Cubed Max', provider: 'rerun' })
     })
 
     it('names a pinned custom endpoint under the server mark', () => {

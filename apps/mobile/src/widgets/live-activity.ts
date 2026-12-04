@@ -29,7 +29,7 @@ async function syncLiveUpdate(props: CrewWidgetProps): Promise<void> {
     const focus = props.members[0]
     const asking = focus?.state === 'waiting'
     await LiveUpdate.show(
-        { title: asking ? props.asksLine : (focus?.name ?? props.headline), text: [focus?.line, props.othersLine].filter(Boolean).join(' · '), chip: asking ? props.needsYouLabel : null, url: focus?.url ?? 'rerun://' },
+        { title: asking ? props.asksLine : (focus?.name ?? props.headline), text: [focus?.line, props.othersLine].filter(Boolean).join(' · '), chip: asking ? props.needsYouLabel : null, url: focus?.url ?? 'crewcubed://' },
         translatorFor('mobileSettings')('notifications.channels.crew.name')
     )
 }
@@ -55,7 +55,7 @@ export async function syncCrewActivity(props: CrewWidgetProps): Promise<void> {
         await Promise.all(strays.map(stray => stray.end('immediate')))
         const step = activityStepOf(props, Boolean(current), AppState.currentState === 'active')
         if (step === 'start') {
-            CrewActivity.start(props, 'rerun://')
+            CrewActivity.start(props, 'crewcubed://')
             await saveRoster(rosterOf([], props.members))
         }
         if (step === 'update') {

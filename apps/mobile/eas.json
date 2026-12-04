@@ -5,7 +5,13 @@
   },
   "build": {
     "base": {
-      "pnpm": "8.15.4"
+      "pnpm": "8.15.4",
+      "env": {
+        "EXPO_PUBLIC_API_URL": "https://app.crewcubed.com",
+        "EXPO_PUBLIC_SUPABASE_URL": "https://sucqmcejnrnvcdnrwhld.supabase.co",
+        "EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY": "sb_publishable_v6_4LRmLNE_X04HN3Z_kww_xk7vPpCL",
+        "EXPO_PUBLIC_PASSKEY_DOMAINS": "app.crewcubed.com"
+      }
     },
     "development": {
       "extends": "base",
@@ -22,18 +28,18 @@
         "buildType": "apk"
       }
     },
-    "simulator-lab": {
-      "extends": "development",
-      "environment": "preview"
-    },
-    "staging": {
+    "preview": {
       "extends": "base",
-      "distribution": "store",
-      "channel": "staging",
-      "environment": "preview",
-      "autoIncrement": true,
+      "distribution": "internal",
+      "channel": "preview",
       "android": {
-        "buildType": "app-bundle"
+        "buildType": "apk"
+      }
+    },
+    "preview-simulator": {
+      "extends": "preview",
+      "ios": {
+        "simulator": true
       }
     },
     "production": {
@@ -47,19 +53,7 @@
     }
   },
   "submit": {
-    "staging": {
-      "ios": {
-        "ascAppId": "6825274993"
-      },
-      "android": {
-        "track": "internal",
-        "releaseStatus": "draft"
-      }
-    },
     "production": {
-      "ios": {
-        "ascAppId": "6825274993"
-      },
       "android": {
         "track": "internal",
         "releaseStatus": "draft"

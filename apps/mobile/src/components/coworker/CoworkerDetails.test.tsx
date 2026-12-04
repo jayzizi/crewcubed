@@ -33,8 +33,8 @@ describe('the Model row of the coworker details', () => {
 
     it('stays open on a coworker the caller only uses: the sheet shows it read only', async () => {
         const onModel = jest.fn()
-        await renderDetails({ id: 'rerun-max', label: 'Default · Rerun Max', provider: 'rerun' }, onModel, { locked: true, reason: BOX_MANAGE_REASON })
-        expect(screen.getByText('Default · Rerun Max')).toBeTruthy()
+        await renderDetails({ id: 'rerun-max', label: 'Default · Crew Cubed Max', provider: 'rerun' }, onModel, { locked: true, reason: BOX_MANAGE_REASON })
+        expect(screen.getByText('Default · Crew Cubed Max')).toBeTruthy()
         await fireEvent.press(screen.getByTestId('row-model'))
         expect(onModel).toHaveBeenCalledTimes(1)
     })

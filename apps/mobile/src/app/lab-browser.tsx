@@ -5,11 +5,11 @@ import { openInAppBrowser, type LinkOrigin } from '@/lib/in-app-browser'
 import { useTheme } from '@/theme/theme'
 import { spacing } from '@/theme/tokens'
 
-const LIGHT_PAGE = 'https://docs.rerun.build'
-const DARK_PAGE = 'https://rerun.build/blog'
+const LIGHT_PAGE = 'https://docs.crewcubed.com'
+const DARK_PAGE = 'https://crewcubed.com/blog'
 const FROM: LinkOrigin = {
     author: { id: 'agent-scout', kind: 'coworker', name: 'Sales', role: 'Follows up with leads' },
-    excerpt: 'Done. I drafted the follow-up in docs.rerun.build and moved the deal to Negotiation.',
+    excerpt: 'Done. I drafted the follow-up in docs.crewcubed.com and moved the deal to Negotiation.',
 }
 
 // Dev only: Rerun's own browser over a light page and a dark one, opened from a message or alone.

@@ -1,8 +1,11 @@
-# rerun-mobile (apps/mobile)
+# Crew Cubed (apps/mobile)
 
-The Rerun app for iPhone, iPad and Android, built with Expo and Expo Router. It talks to a hub
-(`apps/ui`) through its `/api/v1` routes and signs in with Supabase, like the web app. It shares
+The Crew Cubed app for iPhone, iPad and Android, built with Expo and Expo Router. It is based on
+Rerun (AGPL-3.0; see `LICENSE` and `TRADEMARK.md` at the repo root). It talks to the hub at
+`https://app.crewcubed.com` through its `/api/v1` routes and signs in with Supabase. It shares
 `@rerun/contracts`, `@rerun/db` (types only) and `@rerun/i18n` with the rest of the monorepo.
+The workspace package name stays `rerun-mobile`. Store builds and EAS setup are in
+`CREW_CUBED_SETUP.md`.
 
 ## Run it
 
@@ -36,18 +39,16 @@ What each build in the stores reads is frozen in `api-contract/`: see its README
 
 ## Which server the app talks to
 
-`apps/mobile/.env` (from `.env.example`) holds the Supabase pair the app signs in with,
-`EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY`. Set `EXPO_PUBLIC_API_URL` there to
-use a deployed hub: `pnpm dev:mobile` then starts no local hub.
+Out of the box the app talks to `https://app.crewcubed.com`. The Supabase URL and publishable key
+are the defaults in `app.config.ts` and `eas.json`. Set `EXPO_PUBLIC_API_URL` (and the Supabase pair)
+in `apps/mobile/.env` to point a development build somewhere else. `pnpm dev:mobile` starts no local
+hub when `EXPO_PUBLIC_API_URL` is already set to a remote address.
 
 At launch, `src/config/environment.ts` picks the server:
 
 - a server the person picked in the app (**Use your own server** on the sign-in screen) comes first;
-- otherwise a store build follows its update channel, `production` or `staging`;
-- otherwise (a development build) the `EXPO_PUBLIC_*` values.
-
-A self-hosted install needs nothing in the build: people type its address in the app. See
-`apps/docs/self-host/mobile.mdx`.
+- otherwise a `production` or `preview` build follows its update channel;
+- otherwise (a development build, which has no store channel) the `EXPO_PUBLIC_*` values, then the Crew Cubed defaults.
 
 ## Build profiles
 
@@ -55,19 +56,18 @@ A self-hosted install needs nothing in the build: people type its address in the
 
 | Profile | What it builds |
 | --- | --- |
-| `development` | a development client: iOS simulator, Android APK installed beside the store app as `build.rerun.app.dev` |
-| `simulator-lab` | the development client on the `preview` EAS environment |
-| `staging` | a store build on the `staging` channel |
-| `production` | a store build on the `production` channel |
+| `development` | a development client: iOS simulator, Android APK installed beside the store app as `com.crewcubed.app.dev`, channel `development` |
+| `preview` | internal install: Android APK, iOS device build, channel `preview` |
+| `preview-simulator` | the preview channel as an iOS simulator build |
+| `production` | a store build on the `production` channel (App Store / Play, TestFlight) |
 
 ## Open source and Rerun Cloud
 
-Like the web app, what Rerun Cloud runs differently is imported from `@rerun/cloud-mobile/<module>`.
+Like the web app, what the hosted product runs differently is imported from `@rerun/cloud-mobile/<module>`.
 Without the private `cloud/` folder it resolves to `src/cloud-oss/` (`paths` in `tsconfig.json`,
-`jest.resolver.js` for the tests). A fork builds with its own EAS project (`EXPO_OWNER`,
-`EAS_PROJECT_ID`), and a `staging` or `production` build without `cloud/` fails unless its EAS
-environment sets `EXPO_PUBLIC_API_URL`, `EXPO_PUBLIC_SUPABASE_URL` and
-`EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (`app.config.ts`).
+`jest.resolver.js` for the tests). This fork's EAS project comes only from `EXPO_OWNER` and
+`EAS_PROJECT_ID`. A `preview` or `production` build fails closed if those hub variables are missing;
+`app.config.ts` fills the Crew Cubed hub when they are unset. See `CREW_CUBED_SETUP.md`.
 
 ## Scripts
 

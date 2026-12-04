@@ -92,7 +92,7 @@ async function openLongConversation(messages = longTranscript()) {
     mockChat.state = { messages, busy: false, status: 'ready' }
     await render(
         <GestureHandlerRootView>
-            <ConversationPane coworker={coworker} makeEndpoints={makeEndpoints} initialSessionId="perf-session" onSessionCreated={noop} models={null} status="idle" onStatusChange={noop} webUrl="https://app.rerun.build" />
+            <ConversationPane coworker={coworker} makeEndpoints={makeEndpoints} initialSessionId="perf-session" onSessionCreated={noop} models={null} status="idle" onStatusChange={noop} webUrl="https://app.crewcubed.com" />
         </GestureHandlerRootView>,
     )
     await act(async () => {})
