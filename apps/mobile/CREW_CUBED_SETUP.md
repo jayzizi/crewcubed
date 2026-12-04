@@ -74,6 +74,28 @@ npx expo config --type public
 `android.package` are `com.crewcubed.app`, and `extra.eas.projectId` appears only when
 `EAS_PROJECT_ID` is set.
 
+### Start the build number at the hub's minimum
+
+Do this before the first build. The hub publishes a minimum build number, and a build below it opens
+on the "update required" screen and nothing else (`src/components/update/useUpdateRequired.ts`).
+Development builds skip the check. Read the current minimum:
+
+```bash
+curl -s https://app.crewcubed.com/api/v1/client
+```
+
+`eas.json` keeps build numbers on EAS (`appVersionSource: "remote"`), and a new Expo project starts
+at 1. Set both platforms to `minBuild` or higher:
+
+```bash
+eas build:version:set -p android
+eas build:version:set -p ios
+```
+
+Each command asks for the number. The `preview` profile builds with that number as it is, and
+`production` adds one per build. The hub raises `minBuild` now and then. If an installed build starts
+showing the update screen, read the minimum again, set a higher number and build again.
+
 ## 2. Apple and Google, once
 
 - Apple Developer: register the bundle id `com.crewcubed.app`. Create the app in App Store Connect
