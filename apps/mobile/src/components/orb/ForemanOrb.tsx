@@ -10,6 +10,11 @@ const CHIEF = require('../../../assets/images/chief.png')
 
 export type OrbState = 'idle' | 'thinking'
 
+// He is taller than he is wide, so where he is the hero of the screen he stands larger than his box,
+// on the same spot, rising above it. In a row of avatars he keeps to his box.
+const HERO_FROM = 48
+const HERO_SCALE = 1.35
+
 const MOTION: Record<OrbState, { amp: number; period: number }> = {
     idle: { amp: 0, period: 0 },
     thinking: { amp: 0.06, period: 1.1 },
@@ -55,6 +60,7 @@ export function ForemanOrb({ size, state = 'idle', facing = 'left', animated = t
     const shadow = useAnimatedStyle(() => ({ opacity: 1 - phase.value * 0.45, transform: [{ scale: 1 - phase.value * motion.amp * 3 }] }))
 
     const shadowHeight = size * 0.1
+    const drawn = size >= HERO_FROM ? size * HERO_SCALE : size
     return (
         <View pointerEvents="none" style={[{ width: size, height: size }, style]}>
             <Animated.View style={[{ position: 'absolute', left: size * 0.18, right: size * 0.18, bottom: -shadowHeight * 0.35, height: shadowHeight }, shadow]}>
@@ -69,7 +75,7 @@ export function ForemanOrb({ size, state = 'idle', facing = 'left', animated = t
                 </Svg>
             </Animated.View>
             <Animated.View style={[{ width: size, height: size, transformOrigin: ['50%', '100%', 0] }, bounce]}>
-                <Image source={CHIEF} style={{ width: size, height: size }} resizeMode="contain" accessibilityIgnoresInvertColors />
+                <Image source={CHIEF} style={{ position: 'absolute', left: (size - drawn) / 2, top: size - drawn, width: drawn, height: drawn }} resizeMode="contain" accessibilityIgnoresInvertColors />
             </Animated.View>
         </View>
     )
