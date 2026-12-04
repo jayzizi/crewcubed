@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Pressable, ScrollView, useWindowDimensions, View, type LayoutChangeEvent } from 'react-native'
+import { Image, Pressable, ScrollView, useWindowDimensions, View, type LayoutChangeEvent } from 'react-native'
 import Animated, { FadeInLeft, FadeInRight, FadeOut, useAnimatedStyle, useSharedValue, withSequence, withTiming } from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useTranslations } from 'use-intl'
@@ -14,6 +14,7 @@ import { StartStep, type StartLayout } from '@/components/auth/steps/StartStep'
 import { FORM_COLUMN_MAX_WIDTH } from '@/components/layout/split'
 import { ForemanOrb } from '@/components/orb/ForemanOrb'
 import { GlassButton } from '@/components/ui/GlassButton'
+import { BRAND_NAME } from '@/config/brand'
 import { useFocusedSystemBack } from '@/lib/focused-system-back'
 import * as Haptics from '@/lib/haptics'
 import { useKeyboardHeight } from '@/lib/keyboard-height'
@@ -22,6 +23,9 @@ import { useTheme } from '@/theme/theme'
 import { radius, spacing } from '@/theme/tokens'
 
 const FOREMAN_SIZE = 72
+const WORDMARK = { light: require('../../../assets/images/wordmark.png'), dark: require('../../../assets/images/wordmark-dark.png') }
+const WORDMARK_RATIO = 960 / 405
+const WORDMARK_MAX_WIDTH = 220
 // The sheet runs this far below the screen, so lifting it over the keyboard never uncovers a gap
 // under its bottom edge.
 const SHEET_RUNOFF = 400
@@ -50,7 +54,8 @@ function Foreman({ thinking }: { thinking: boolean }) {
 export function SignInSheet({ startLayout = 'phone-first' }: { startLayout?: StartLayout }) {
     const theme = useTheme()
     const insets = useSafeAreaInsets()
-    const { height: windowHeight } = useWindowDimensions()
+    const { width: windowWidth, height: windowHeight } = useWindowDimensions()
+    const wordmarkWidth = Math.min(windowWidth * 0.55, WORDMARK_MAX_WIDTH)
     const { step, direction, back, canGoBack, thinking } = useSignInFlow()
     const keyboard = useKeyboardHeight()
     const t = useTranslations('mobileAuth')
@@ -86,6 +91,14 @@ export function SignInSheet({ startLayout = 'phone-first' }: { startLayout?: Sta
     return (
         <View style={{ flex: 1, backgroundColor: theme.background }}>
             <AuthBoard height={boardHeight} />
+            <Image
+                source={theme.scheme === 'dark' ? WORDMARK.dark : WORDMARK.light}
+                accessibilityRole="image"
+                accessibilityLabel={BRAND_NAME}
+                resizeMode="contain"
+                pointerEvents="none"
+                style={{ position: 'absolute', top: insets.top + spacing.lg, alignSelf: 'center', width: wordmarkWidth, height: wordmarkWidth / WORDMARK_RATIO }}
+            />
             <Animated.View
                 style={[
                     {
