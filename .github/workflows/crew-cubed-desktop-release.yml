@@ -107,6 +107,9 @@ jobs:
       - name: Build contracts
         run: pnpm --filter @rerun/contracts build
 
+      - name: Build the app
+        run: pnpm --filter rerun-desktop build
+
       # The .p8 is a file electron-builder reads. The secret may be the PEM itself or its base64.
       # No secret: this step does nothing, and the package step builds unsigned.
       - name: Prepare Apple notarization key
