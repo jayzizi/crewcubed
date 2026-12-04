@@ -1,4 +1,5 @@
 import { app, Menu, type MenuItemConstructorOptions } from 'electron'
+import { MARKETING_URL } from '../shared/channels'
 import { devToolsAllowed, PRODUCT_NAME } from './identity'
 import { t } from './messages'
 import { quickAskShortcut } from './quick-ask'
@@ -14,7 +15,7 @@ export type MenuActions = {
     newWindow: () => void
 }
 
-const DOCS_URL = 'https://docs.rerun.build'
+const DOCS_URL = MARKETING_URL
 
 // The native menus, in the language of the app. None of them takes a shortcut the web app answers
 // itself: ⌘K, ⌘F, ⌘S, ⌘Enter, ⌘Backspace stay with the page. Edit is what makes copy and paste
@@ -104,5 +105,5 @@ export function buildMenu(actions: MenuActions): Menu {
 
 export function installMenu(actions: MenuActions): void {
     Menu.setApplicationMenu(buildMenu(actions))
-    app.setAboutPanelOptions({ applicationName: PRODUCT_NAME, applicationVersion: app.getVersion(), copyright: 'Rerun · AGPL-3.0', website: 'https://rerun.build' })
+    app.setAboutPanelOptions({ applicationName: PRODUCT_NAME, applicationVersion: app.getVersion(), copyright: 'Crew Cubed · AGPL-3.0. Based on Rerun.', website: MARKETING_URL })
 }

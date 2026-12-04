@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { app, dialog } from 'electron'
 import electronUpdater, { type AppUpdater } from 'electron-updater'
 import type { DesktopUpdateState } from '@rerun/contracts'
@@ -7,8 +9,11 @@ import { getMainWindow, markQuitting } from './main-window'
 import { t } from './messages'
 
 // Updates download in the background and install on the next restart, or at once when the person
-// clicks the toast the web app shows. The feed (`publish` in electron-builder.config.ts) is a folder
-// per channel on downloads.rerun.build; a staged rollout is `stagingPercentage` in its latest*.yml.
+// clicks the toast the web app shows. The feed (`publish` in electron-builder.config.ts) is the
+// GitHub Releases of jayzizi/crewcubed, unless RERUN_DESKTOP_UPDATE_URL named another one at build time.
+// A feed on downloads.rerun.build is refused: this app must not install official Rerun over itself.
+
+const OFFICIAL_RERUN_FEED = /downloads\.rerun\.build|rerun\.build\/desktop/
 
 const FIRST_CHECK_DELAY_MS = 10_000
 const CHECK_EVERY_MS = 4 * 60 * 60 * 1000
@@ -19,8 +24,17 @@ let interactiveCheck = false
 
 // A development build has no feed; `RERUN_DESKTOP_UPDATE_TEST=1` lets a packaged development build
 // update from the feed it was built with, to test the whole loop locally.
+function packagedFeedPointsAtOfficialRerun(): boolean {
+    try {
+        return OFFICIAL_RERUN_FEED.test(readFileSync(join(process.resourcesPath, 'app-update.yml'), 'utf8'))
+    } catch {
+        return false
+    }
+}
+
 export function updatesEnabled(): boolean {
     if (!app.isPackaged) return false
+    if (packagedFeedPointsAtOfficialRerun()) return false
     return CHANNEL !== 'dev' || process.env.RERUN_DESKTOP_UPDATE_TEST === '1'
 }
 

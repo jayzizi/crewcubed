@@ -257,7 +257,7 @@ func startWatch() throws {
         return Unmanaged.passUnretained(event)
     }
     guard let created = CGEvent.tapCreate(tap: .cgSessionEventTap, place: .headInsertEventTap, options: .listenOnly, eventsOfInterest: mask, callback: callback, userInfo: nil) else {
-        throw Failure(message: "Accessibility is off for Rerun.")
+        throw Failure(message: "Accessibility is off for Crew Cubed.")
     }
     tap = created
     let loopSource = CFMachPortCreateRunLoopSource(kCFAllocatorDefault, created, 0)

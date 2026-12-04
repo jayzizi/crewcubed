@@ -3,7 +3,7 @@ import { join, resolve } from 'node:path'
 import { completeFromLink } from './browser-sign-in'
 import { deepLinkInArgv, parseDeepLink } from './deep-links'
 import { CHANNEL_IDENTITIES } from '../shared/channels'
-import { APP_ID, CHANNEL, PRODUCT_NAME, SCHEME, shellUserAgent } from './identity'
+import { APP_ID, CHANNEL, PRODUCT_NAME, SCHEMES, shellUserAgent } from './identity'
 import { registerIpcHandlers } from './ipc-handlers'
 import { IPC_EVENTS } from '../shared/ipc-channels'
 import { registerLocalScheme } from './local-pages'
@@ -40,7 +40,7 @@ function receiveLink(raw: string): void {
         waitingLinks.push(raw)
         return
     }
-    const link = parseDeepLink(raw, SCHEME)
+    const link = parseDeepLink(raw, SCHEMES)
     if (link?.kind === 'auth-callback') void completeFromLink(link.code, link.state)
     if (link?.kind === 'open') {
         showMainWindow()
@@ -62,10 +62,10 @@ if (!app.requestSingleInstanceLock()) {
 } else {
     app.on('second-instance', (_event, argv) => {
         showMainWindow()
-        const link = deepLinkInArgv(argv, SCHEME)
+        const link = deepLinkInArgv(argv, SCHEMES)
         if (link) receiveLink(link)
     })
-    const launchLink = deepLinkInArgv(process.argv, SCHEME)
+    const launchLink = deepLinkInArgv(process.argv, SCHEMES)
     if (launchLink) waitingLinks.push(launchLink)
     void app.whenReady().then(start)
 }
@@ -74,8 +74,10 @@ if (!app.requestSingleInstanceLock()) {
 // from the sources, only Windows can point the scheme at Electron with the app's path; macOS and
 // Linux need the packaged app.
 function registerScheme(): void {
-    if (app.isPackaged) app.setAsDefaultProtocolClient(SCHEME)
-    else if (process.platform === 'win32' && process.argv[1]) app.setAsDefaultProtocolClient(SCHEME, process.execPath, [resolve(process.argv[1])])
+    for (const scheme of SCHEMES) {
+        if (app.isPackaged) app.setAsDefaultProtocolClient(scheme)
+        else if (process.platform === 'win32' && process.argv[1]) app.setAsDefaultProtocolClient(scheme, process.execPath, [resolve(process.argv[1])])
+    }
 }
 
 // No page of any origin may embed a <webview>: it would run outside every rule set here.

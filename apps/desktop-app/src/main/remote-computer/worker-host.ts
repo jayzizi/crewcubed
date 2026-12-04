@@ -39,7 +39,7 @@ export class WorkerHost {
     start(): void {
         if (this.child || this.restartTimer) return
         this.stopping = false
-        const child = utilityProcess.fork(join(import.meta.dirname, 'worker.js'), [], { serviceName: 'Rerun Computer', stdio: 'pipe' })
+        const child = utilityProcess.fork(join(import.meta.dirname, 'worker.js'), [], { serviceName: 'Crew Cubed Computer', stdio: 'pipe' })
         this.child = child
         const log = (chunk: Buffer) => appendLog(this.logPath(), chunk.toString('utf8'))
         child.stdout?.on('data', log)

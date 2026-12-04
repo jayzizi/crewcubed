@@ -172,7 +172,7 @@ jobs:
             targets: --linux AppImage deb --x64
     env:
       RERUN_DESKTOP_CHANNEL: staging
-      RERUN_DESKTOP_DEFAULT_URL: https://staging.rerun.build
+      RERUN_DESKTOP_DEFAULT_URL: https://app.crewcubed.com
       CSC_IDENTITY_AUTO_DISCOVERY: 'false'
     steps:
       - uses: actions/checkout@v4

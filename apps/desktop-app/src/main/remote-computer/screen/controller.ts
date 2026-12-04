@@ -1,7 +1,10 @@
 import { randomBytes } from 'node:crypto'
 import { screenAppName, screenKeysLeavingTheWindow, type RemoteErrorCode, type RemoteScreenAction, type RemoteScreenEndReason, type RemoteScreenWindow } from '@rerun/contracts'
+import { CHANNEL_IDENTITIES } from '../../../shared/channels'
 import type { ScreenOverlayPhase, ScreenOverlayView } from '../../../shared/ipc-channels'
 import type { HelperState, HelperWindow } from './helper'
+
+const PRODUCT_NAME = CHANNEL_IDENTITIES[__RERUN_CHANNEL__].productName
 
 // A coworker's session on one window of this Mac: the window the person said yes to in the chat,
 // seen and clicked only there, until the coworker gives it back, the person moves the mouse or types,
@@ -67,8 +70,8 @@ export class ScreenController {
 
     private async usable(needs: (keyof ScreenPermissions)[]): Promise<void> {
         const permissions = this.deps.permissions()
-        if (needs.includes('screenRecording') && !permissions.screenRecording) throw new ScreenFailure('permission', 'Screen Recording is off for Rerun on this Mac.')
-        if (needs.includes('accessibility') && !permissions.accessibility) throw new ScreenFailure('permission', 'Accessibility is off for Rerun on this Mac.')
+        if (needs.includes('screenRecording') && !permissions.screenRecording) throw new ScreenFailure('permission', `Screen Recording is off for ${PRODUCT_NAME} on this Mac.`)
+        if (needs.includes('accessibility') && !permissions.accessibility) throw new ScreenFailure('permission', `Accessibility is off for ${PRODUCT_NAME} on this Mac.`)
         const state = await this.deps.helper.state()
         if (state.locked) throw new ScreenFailure('locked', 'The screen is locked.')
         if (state.displayAsleep) throw new ScreenFailure('asleep', 'The screen is asleep.')
@@ -114,7 +117,7 @@ export class ScreenController {
             case 'screen.act':
                 return this.act(this.sessionOf(computerId, params.session), params.action as RemoteScreenAction)
             default:
-                throw new ScreenFailure('unsupported', `This computer does not run ${method} yet. Update Rerun on it.`)
+                throw new ScreenFailure('unsupported', `This computer does not run ${method} yet. Update ${PRODUCT_NAME} on it.`)
         }
     }
 
@@ -128,7 +131,7 @@ export class ScreenController {
         try {
             await this.deps.helper.request('watch', { on: true })
         } catch {
-            throw new ScreenFailure('permission', 'Accessibility is off for Rerun on this Mac.')
+            throw new ScreenFailure('permission', `Accessibility is off for ${PRODUCT_NAME} on this Mac.`)
         }
         await this.deps.helper.request('raise', { pid: window.pid, title: window.title, x: window.x, y: window.y })
         const session: Session = { id: randomBytes(8).toString('hex'), computerId, coworker: { id: String(coworker.id).slice(0, 100), name: String(coworker.name).slice(0, 100) }, window, capture: null, cursor: null }

@@ -1,11 +1,11 @@
 import { isDesktopShellChannel, type DesktopShellChannel } from '@rerun/contracts'
+import { DEFAULT_SERVER_URL } from './src/shared/channels'
 
 // What a build bakes in, read from the environment of `electron-vite build`:
 //
 //   RERUN_DESKTOP_CHANNEL       stable | staging | dev (dev under `electron-vite dev`, stable otherwise)
-//   RERUN_DESKTOP_DEFAULT_URL   the server the app opens on. The official builds set it to
-//                               https://app.rerun.build or https://staging.rerun.build. A build from the
-//                               sources without it opens on the "Connect to your server" page.
+//   RERUN_DESKTOP_DEFAULT_URL   the server the app opens on. Unset, a stable or staging build opens
+//                               https://app.crewcubed.com. A development build opens the local hub.
 export type BuildSettings = { channel: DesktopShellChannel; defaultServerUrl: string }
 
 export function buildSettings(env: NodeJS.ProcessEnv = process.env): BuildSettings {
@@ -14,7 +14,7 @@ export function buildSettings(env: NodeJS.ProcessEnv = process.env): BuildSettin
     if (requested && !isDesktopShellChannel(requested)) throw new Error(`RERUN_DESKTOP_CHANNEL must be stable, staging or dev, got "${requested}".`)
     const channel: DesktopShellChannel = isDesktopShellChannel(requested) ? requested : development ? 'dev' : 'stable'
     const localHub = `http://localhost:${env.CONDUCTOR_PORT ?? 3050}`
-    const defaultServerUrl = env.RERUN_DESKTOP_DEFAULT_URL ?? (channel === 'dev' ? localHub : '')
+    const defaultServerUrl = env.RERUN_DESKTOP_DEFAULT_URL ?? (channel === 'dev' ? localHub : DEFAULT_SERVER_URL)
     return { channel, defaultServerUrl }
 }
 

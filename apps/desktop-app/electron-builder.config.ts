@@ -1,20 +1,27 @@
 import type { Configuration } from 'electron-builder'
-import { desktopShellScheme } from '@rerun/contracts'
 import { buildSettings } from './build-config'
-import { CHANNEL_IDENTITIES } from './src/shared/channels'
+import { CHANNEL_IDENTITIES, channelSchemes, GITHUB_RELEASE } from './src/shared/channels'
 
-// Packaging of the three apps (Rerun, Rerun Staging, Rerun Dev), one per `RERUN_DESKTOP_CHANNEL`,
-// each with its own id, name, icon, URL scheme, data folder and update feed:
+// Packaging of Crew Cubed, one app per `RERUN_DESKTOP_CHANNEL`, each with its own id, name, icon,
+// URL scheme and data folder:
 //
-//   RERUN_DESKTOP_CHANNEL=stable RERUN_DESKTOP_DEFAULT_URL=https://app.rerun.build pnpm package
+//   RERUN_DESKTOP_CHANNEL=stable pnpm package
+//
+// Updates publish to GitHub Releases on jayzizi/crewcubed. `RERUN_DESKTOP_UPDATE_URL` replaces that feed.
+// Nothing here points at downloads.rerun.build, so a Crew Cubed install cannot replace itself with Rerun.
 //
 // Signing and notarization switch on with their credentials, as in the release workflow:
 //   macOS     CSC_LINK + CSC_KEY_PASSWORD (Developer ID Application), APPLE_API_KEY + APPLE_API_KEY_ID
 //             + APPLE_API_ISSUER (App Store Connect key) for the notarization
 //   Windows   AZURE_TENANT_ID, AZURE_CLIENT_ID, AZURE_CLIENT_SECRET + RERUN_AZURE_SIGNING_* (Artifact Signing)
-// Without them the build is signed ad hoc and not notarized, which is what CI and a build from the
-// sources make.
-//
+// Without them the build is signed ad hoc on macOS and unsigned on Windows.
+
+export function desktopPublish(env: NodeJS.ProcessEnv = process.env): NonNullable<Configuration['publish']> {
+    const override = env.RERUN_DESKTOP_UPDATE_URL?.trim()
+    if (override) return [{ provider: 'generic', url: override }]
+    return [{ provider: 'github', owner: GITHUB_RELEASE.owner, repo: GITHUB_RELEASE.repo }]
+}
+
 // RERUN_DESKTOP_E2E=1 keeps the inspector fuse on: Playwright cannot drive the app without it. Such a
 // build is for tests only and is never published.
 
@@ -24,14 +31,14 @@ const e2e = process.env.RERUN_DESKTOP_E2E === '1'
 
 const identity = CHANNEL_IDENTITIES[channel]
 const icon = `resources/icons/${channel}/icon.png`
-const updateFeed = process.env.RERUN_DESKTOP_UPDATE_URL ?? `https://downloads.rerun.build/desktop/${channel}`
+const publish = desktopPublish()
 // Without a Developer ID (CI, a build from the sources) the app is signed ad hoc: Apple Silicon refuses
 // to run a binary whose signature the fuses broke, and an ad hoc one runs on the machine that built it.
 const developerId = Boolean(process.env.CSC_LINK || process.env.CSC_NAME)
 const notarize = Boolean(process.env.APPLE_API_KEY && process.env.APPLE_API_KEY_ID && process.env.APPLE_API_ISSUER)
 const azureSigning = process.env.RERUN_AZURE_SIGNING_ENDPOINT
     ? {
-          publisherName: process.env.RERUN_AZURE_SIGNING_PUBLISHER ?? 'Rerun',
+          publisherName: process.env.RERUN_AZURE_SIGNING_PUBLISHER ?? 'Crew Cubed',
           endpoint: process.env.RERUN_AZURE_SIGNING_ENDPOINT,
           certificateProfileName: process.env.RERUN_AZURE_SIGNING_PROFILE ?? '',
           codeSigningAccountName: process.env.RERUN_AZURE_SIGNING_ACCOUNT ?? '',
@@ -41,17 +48,17 @@ const azureSigning = process.env.RERUN_AZURE_SIGNING_ENDPOINT
 const config: Configuration = {
     appId: identity.appId,
     productName: identity.productName,
-    copyright: 'Copyright © Rerun. AGPL-3.0.',
+    copyright: 'Copyright © Crew Cubed. AGPL-3.0. Based on Rerun.',
     directories: { output: `release/${channel}`, buildResources: 'resources' },
     // `resources` is the buildResources folder, never packed on its own: the main process loads the
     // tray icons from `app.asar/resources/tray` (a `?asset` import of electron-vite's public folder).
     files: ['out/**/*', 'resources/tray/*.png', 'package.json'],
-    extraMetadata: { productName: identity.productName },
+    extraMetadata: { productName: identity.productName, name: identity.executableName },
     asar: true,
     // Only the updater is a runtime dependency; everything else is bundled by electron-vite.
     npmRebuild: false,
-    protocols: [{ name: identity.productName, schemes: [desktopShellScheme(channel)] }],
-    publish: [{ provider: 'generic', url: updateFeed }],
+    protocols: [{ name: identity.productName, schemes: channelSchemes(channel) }],
+    publish,
     electronFuses: {
         runAsNode: false,
         enableCookieEncryption: true,
@@ -69,7 +76,7 @@ const config: Configuration = {
             // The zip is what the updater downloads; without it no latest-mac.yml is written.
             { target: 'zip', arch: ['arm64', 'x64'] },
         ],
-        icon,
+        icon: `resources/icons/${channel}/icon.icns`,
         category: 'public.app-category.productivity',
         minimumSystemVersion: '13.0',
         // The hardened runtime is what notarization asks for. An ad hoc build leaves it off: under it, each
@@ -80,10 +87,10 @@ const config: Configuration = {
         notarize,
         ...(developerId ? {} : { identity: '-' }),
         // The helper of screen control, out of the asar: it is a program the app starts, signed with it.
-        extraResources: [{ from: 'native/mac/build/rerun-screen-helper', to: 'rerun-screen-helper' }],
+        extraResources: [{ from: 'native/mac/build/crew-cubed-screen-helper', to: 'crew-cubed-screen-helper' }],
         extendInfo: {
-            NSMicrophoneUsageDescription: 'Rerun uses the microphone for voice notes and push to talk.',
-            NSScreenCaptureUsageDescription: 'Rerun shows a coworker the one window you let it use, when you allow it.',
+            NSMicrophoneUsageDescription: 'Crew Cubed uses the microphone for voice notes and push to talk.',
+            NSScreenCaptureUsageDescription: 'Crew Cubed shows a coworker the one window you let it use, when you allow it.',
             // The window takes the system's appearance before the page loads.
             NSRequiresAquaSystemAppearance: false,
         },
@@ -104,7 +111,7 @@ const config: Configuration = {
     },
     win: {
         target: [{ target: 'nsis', arch: ['x64', 'arm64'] }],
-        icon,
+        icon: `resources/icons/${channel}/icon.ico`,
         ...(azureSigning ? { azureSignOptions: azureSigning } : {}),
     },
     nsis: {
@@ -120,6 +127,9 @@ const config: Configuration = {
         category: 'Office',
         executableName: identity.executableName,
         artifactName: `${identity.executableName}-\${version}-linux-\${arch}.\${ext}`,
+        // deb and rpm require a maintainer. The site is the public contact; there is no separate mailbox.
+        maintainer: 'Crew Cubed <https://crewcubed.com>',
+        syncDesktopName: true,
         desktop: { entry: { StartupWMClass: identity.productName } },
     },
 }

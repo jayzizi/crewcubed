@@ -2,6 +2,7 @@ import { mkdir, stat } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import { isAbsolute, join, resolve } from 'node:path'
 import { REMOTE_METHOD_CAPABILITY, REMOTE_METHODS, type RemoteCapability, type RemoteFacts, type RemoteMethod, type RemoteRequestFrame, type RemoteScreenEndReason } from '@rerun/contracts'
+import { CHANNEL_IDENTITIES } from '../shared/channels'
 import type { ActivityEntry, WorkerLink, WorkerLinkState, WorkerLocalSettings, WorkerToMain } from '../shared/remote-worker'
 import { ActivityLog } from './activity'
 import { RemoteFailure } from './failure'
@@ -16,6 +17,8 @@ import { runCommand, shellFor, type ShellSpec } from './shell'
 // What this build of the worker can do. A capability the person switched off in the app is left out
 // of what the computer offers, and refused if the engine asks anyway.
 export const WORKER_CAPABILITIES: readonly RemoteCapability[] = ['shell', 'files', 'jobs', 'screen']
+
+const PRODUCT_NAME = CHANNEL_IDENTITIES[__RERUN_CHANNEL__].productName
 
 export type ComputerWorkerOptions = {
     dataDir: string
@@ -189,11 +192,11 @@ export class ComputerWorker {
     }
 
     async handle(request: RemoteRequestFrame, link: WorkerLink): Promise<unknown> {
-        if (!Object.hasOwn(REMOTE_METHODS, request.method)) throw new RemoteFailure('unsupported', `This computer does not know ${request.method}. Update Rerun on it.`)
+        if (!Object.hasOwn(REMOTE_METHODS, request.method)) throw new RemoteFailure('unsupported', `This computer does not know ${request.method}. Update ${PRODUCT_NAME} on it.`)
         const method = request.method as RemoteMethod
         const capability = REMOTE_METHOD_CAPABILITY[method]
         if (capability && !this.capabilities().includes(capability)) throw new RemoteFailure('capability_off', `The person switched ${capability} off on this computer.`)
-        if (this.settings.paused && method !== 'info') throw new RemoteFailure('paused', 'The person paused Rerun on this computer.')
+        if (this.settings.paused && method !== 'info') throw new RemoteFailure('paused', `The person paused ${PRODUCT_NAME} on this computer.`)
         const parsed = REMOTE_METHODS[method].params.safeParse(request.params)
         if (!parsed.success) throw new RemoteFailure('invalid', `Invalid ${method} request.`)
         const params = parsed.data as Record<string, unknown>
@@ -208,7 +211,7 @@ export class ComputerWorker {
         if (method.startsWith('fs.')) return this.file(method, params, link)
         if (method.startsWith('job.')) return this.job(method, params, link)
         if (method.startsWith('screen.')) return this.screen(method, params, link)
-        throw new RemoteFailure('unsupported', `This computer does not run ${method} yet. Update Rerun on it.`)
+        throw new RemoteFailure('unsupported', `This computer does not run ${method} yet. Update ${PRODUCT_NAME} on it.`)
     }
 
     private async file(method: RemoteMethod, params: Record<string, unknown>, link: WorkerLink): Promise<unknown> {
@@ -297,7 +300,7 @@ export class ComputerWorker {
         try {
             const result = await runCommand({ command: params.command, cwd, env: await this.env, shell: await this.shell, timeoutMs: params.timeoutMs, signal: controller.signal, platform: this.platform })
             this.record({ ...base, outcome: result.exitCode === 0 ? 'ok' : 'failed' })
-            if (controller.signal.aborted) throw new RemoteFailure(this.settings.paused ? 'paused' : 'cancelled', this.settings.paused ? 'The person paused Rerun on this computer: the command was stopped.' : 'The command was stopped.')
+            if (controller.signal.aborted) throw new RemoteFailure(this.settings.paused ? 'paused' : 'cancelled', this.settings.paused ? `The person paused ${PRODUCT_NAME} on this computer: the command was stopped.` : 'The command was stopped.')
             return result
         } catch (err) {
             if (err instanceof RemoteFailure) throw err

@@ -68,7 +68,7 @@ function ServerPage() {
                             setAddress(event.target.value)
                             setError(null)
                         }}
-                        placeholder="rerun.example.com"
+                        placeholder="app.crewcubed.com"
                         autoFocus
                         autoComplete="url"
                         spellCheck={false}
