@@ -74,27 +74,37 @@ npx expo config --type public
 `android.package` are `com.crewcubed.app`, and `extra.eas.projectId` appears only when
 `EAS_PROJECT_ID` is set.
 
-### Start the build number at the hub's minimum
+### Build numbers follow Rerun's
 
-Do this before the first build. The hub publishes a minimum build number, and a build below it opens
-on the "update required" screen and nothing else (`src/components/update/useUpdateRequired.ts`).
-Development builds skip the check. Read the current minimum:
+Do this before the first build, and again after each sync with Rerun that ships a new build
+(`CREW_CUBED_SYNC.md`). The hub reads the build number the app sends, per platform, for two things:
 
-```bash
-curl -s https://app.crewcubed.com/api/v1/client
-```
+- A build below the platform's minimum opens on the "update required" screen and nothing else
+  (`src/components/update/useUpdateRequired.ts`). Development builds skip the check.
+- A build below the first build that knows a feature is answered without that feature
+  (`apps/ui/app/api/v1/_lib/legacy-client.ts`).
+
+So a Crew Cubed build takes the number of the Rerun build its code comes from: the newest
+`ios-<n>.json` and `android-<n>.json` in `api-contract/shipped/`. `node scripts/crew-cubed-sync.mjs`
+prints both after a sync. A lower number hides features. A number ahead of Rerun's can break the
+app the day Rerun ships that number with something this code does not know.
 
 `eas.json` keeps build numbers on EAS (`appVersionSource: "remote"`), and a new Expo project starts
-at 1. Set both platforms to `minBuild` or higher:
+at 1:
 
 ```bash
-eas build:version:set -p android
 eas build:version:set -p ios
+eas build:version:set -p android
 ```
 
-Each command asks for the number. The `preview` profile builds with that number as it is, and
-`production` adds one per build. The hub raises `minBuild` now and then. If an installed build starts
-showing the update screen, read the minimum again, set a higher number and build again.
+Each command asks for the number. The `preview` profile builds with that number as it is. The
+`production` profile adds one per build (`autoIncrement`): check the number EAS prints when the
+build starts. The minimum the hub enforces today, per platform:
+
+```bash
+curl -s -H 'x-rerun-client: ios/1.0.5 (1)' https://app.crewcubed.com/api/v1/client
+curl -s -H 'x-rerun-client: android/1.0.5 (1)' https://app.crewcubed.com/api/v1/client
+```
 
 ## 2. Apple and Google, once
 
