@@ -4,10 +4,10 @@ import { desktopShellScheme, type DesktopShellChannel } from '@rerun/contracts'
 export const BRAND_NAME = 'Crew Cubed'
 export const MARKETING_URL = 'https://crewcubed.com'
 export const DEFAULT_SERVER_URL = 'https://app.crewcubed.com'
-export const RELEASES_URL = 'https://github.com/jayzizi/rerun/releases'
+export const RELEASES_URL = 'https://github.com/jayzizi/crewcubed/releases'
 
 // electron-updater and electron-builder publish here. A build must not fall back to downloads.rerun.build.
-export const GITHUB_RELEASE = { owner: 'jayzizi', repo: 'rerun' } as const
+export const GITHUB_RELEASE = { owner: 'jayzizi', repo: 'crewcubed' } as const
 
 export const CHANNEL_IDENTITIES: Record<DesktopShellChannel, { appId: string; productName: string; executableName: string; scheme: string }> = {
     stable: { appId: 'com.crewcubed.desktop', productName: 'Crew Cubed', executableName: 'crew-cubed', scheme: 'crew-cubed' },

@@ -17,7 +17,8 @@ describe('Crew Cubed build defaults', () => {
     })
 
     it('publishes updates to GitHub Releases and never to downloads.rerun.build', () => {
-        expect(desktopPublish({})).toEqual([{ provider: 'github', owner: GITHUB_RELEASE.owner, repo: GITHUB_RELEASE.repo }])
+        expect(GITHUB_RELEASE).toEqual({ owner: 'jayzizi', repo: 'crewcubed' })
+        expect(desktopPublish({})).toEqual([{ provider: 'github', owner: 'jayzizi', repo: 'crewcubed' }])
         expect(desktopPublish({ RERUN_DESKTOP_UPDATE_URL: 'https://updates.example.com/desktop' })).toEqual([{ provider: 'generic', url: 'https://updates.example.com/desktop' }])
         expect(JSON.stringify(desktopPublish({}))).not.toContain('rerun.build')
         expect(JSON.stringify(desktopPublish({ RERUN_DESKTOP_UPDATE_URL: '  ' }))).not.toContain('rerun.build')

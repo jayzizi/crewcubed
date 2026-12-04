@@ -1,4 +1,4 @@
-# Builds Crew Cubed installers and publishes them on GitHub Releases of jayzizi/rerun.
+# Builds Crew Cubed installers and publishes them on GitHub Releases of jayzizi/crewcubed.
 # The desktop app updates from those assets (latest.yml, latest-mac.yml, latest-linux.yml).
 #
 # Tag `desktop-v1.2.3` (the version is whatever follows `desktop-v`) or run the workflow by hand.

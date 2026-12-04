@@ -10,7 +10,7 @@ import { t } from './messages'
 
 // Updates download in the background and install on the next restart, or at once when the person
 // clicks the toast the web app shows. The feed (`publish` in electron-builder.config.ts) is the
-// GitHub Releases of jayzizi/rerun, unless RERUN_DESKTOP_UPDATE_URL named another one at build time.
+// GitHub Releases of jayzizi/crewcubed, unless RERUN_DESKTOP_UPDATE_URL named another one at build time.
 // A feed on downloads.rerun.build is refused: this app must not install official Rerun over itself.
 
 const OFFICIAL_RERUN_FEED = /downloads\.rerun\.build|rerun\.build\/desktop/

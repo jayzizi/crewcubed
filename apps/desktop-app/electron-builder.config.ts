@@ -7,7 +7,7 @@ import { CHANNEL_IDENTITIES, channelSchemes, GITHUB_RELEASE } from './src/shared
 //
 //   RERUN_DESKTOP_CHANNEL=stable pnpm package
 //
-// Updates publish to GitHub Releases on jayzizi/rerun. `RERUN_DESKTOP_UPDATE_URL` replaces that feed.
+// Updates publish to GitHub Releases on jayzizi/crewcubed. `RERUN_DESKTOP_UPDATE_URL` replaces that feed.
 // Nothing here points at downloads.rerun.build, so a Crew Cubed install cannot replace itself with Rerun.
 //
 // Signing and notarization switch on with their credentials, as in the release workflow:

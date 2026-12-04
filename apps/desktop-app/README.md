@@ -4,7 +4,7 @@ An Electron shell around the Crew Cubed web app: the window loads `https://app.c
 (or another server the person connects) and everything a person sees inside it is drawn by `apps/ui`.
 A web deploy reaches the app without a desktop release. The shell only adds what a browser tab cannot:
 a native window and menus, sign-in through the system browser, links and downloads that behave like a
-desktop app, and updates of its own from GitHub Releases of `jayzizi/rerun`.
+desktop app, and updates of its own from GitHub Releases of `jayzizi/crewcubed`.
 
 AGPL-3.0. Based on Rerun. The Rerun name and logo are not used for this app (`TRADEMARK.md`).
 
@@ -146,7 +146,7 @@ architecture from the feed.
 Unsigned (ad hoc on macOS, unsigned on Windows) unless signing credentials are in the environment: see
 `electron-builder.config.ts`. The release workflow (`.github/workflows/crew-cubed-desktop-release.yml`)
 builds macOS (arm64 and x64), Windows (NSIS) and Linux (AppImage and deb) on a `desktop-v*` tag, or
-when started by hand, and uploads the installers to GitHub Releases of `jayzizi/rerun`. That release
+when started by hand, and uploads the installers to GitHub Releases of `jayzizi/crewcubed`. That release
 is the update feed. `RERUN_DESKTOP_UPDATE_URL` can point a build at another feed. A feed on
 `downloads.rerun.build` is not the default, and a packaged app that still has one refuses to update.
 A bad release is pulled by publishing a higher version; `DESKTOP_MIN_SHELL_VERSION` on the server
