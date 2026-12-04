@@ -127,7 +127,6 @@ function OwnServer() {
 
 export function StartStep({ layout }: { layout: StartLayout }) {
     const t = useTranslations('mobileAuth')
-    const { goTo } = useSignInFlow()
     if (onCustomServer) {
         return (
             <>
@@ -140,9 +139,6 @@ export function StartStep({ layout }: { layout: StartLayout }) {
         <>
             <StepTitle title={t('start.title')} />
             {layout === 'phone-first' ? <PhoneFirst /> : <Choices />}
-            <View style={{ alignItems: 'center' }}>
-                <TextLink label={t('start.ownServer')} onPress={() => goTo({ name: 'server' })} />
-            </View>
         </>
     )
 }
