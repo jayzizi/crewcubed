@@ -13,7 +13,7 @@ export type OrbState = 'idle' | 'thinking'
 // He is taller than he is wide, so where he is the hero of the screen he stands larger than his box,
 // on the same spot, rising above it. In a row of avatars he keeps to his box.
 const HERO_FROM = 48
-const HERO_SCALE = 1.35
+const HERO_SCALE = 1.7
 
 const MOTION: Record<OrbState, { amp: number; period: number }> = {
     idle: { amp: 0, period: 0 },
