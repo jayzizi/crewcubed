@@ -7,7 +7,7 @@ import { APP_ID, CHANNEL, PRODUCT_NAME, SCHEMES, shellUserAgent } from './identi
 import { registerIpcHandlers } from './ipc-handlers'
 import { IPC_EVENTS } from '../shared/ipc-channels'
 import { registerLocalScheme } from './local-pages'
-import { closeFindBar, openFindBar } from './find-bar'
+import { openFindBar } from './find-bar'
 import { hostsBrowser } from './in-app-browser'
 import { createMainWindow, getMainWindow, loadAppPath, openLink, openNewWindow, reloadApp, showIncompatiblePage, showMainWindow, showServerPicker } from './main-window'
 import { installMenu } from './menu'
@@ -119,11 +119,6 @@ function menu(): void {
             if (window) openFindBar(window)
         },
         checkForUpdates: () => void checkForUpdates(true),
-        changeServer: () => {
-            closeFindBar()
-            showMainWindow()
-            showServerPicker()
-        },
         reload: () => reloadApp(),
         quickAsk: () => toggleQuickAsk(),
         voiceQuickAsk: () => voiceQuickAsk(),
