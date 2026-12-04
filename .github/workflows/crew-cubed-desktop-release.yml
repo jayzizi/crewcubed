@@ -18,6 +18,11 @@ on:
         description: 'Release version (x.y.z). Empty uses apps/desktop-app/package.json.'
         required: false
         type: string
+      draft:
+        description: 'Test build: a draft release only collaborators see, which the app never updates from.'
+        required: false
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -174,6 +179,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ needs.version.outputs.tag }}
           VERSION: ${{ needs.version.outputs.version }}
+          DRAFT: ${{ inputs.draft && 'true' || 'false' }}
         shell: bash
         run: |
           set -euo pipefail
@@ -187,8 +193,10 @@ jobs:
 
           The app loads https://app.crewcubed.com and updates from this release.
           AGPL-3.0. Based on Rerun."
-          if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release upload "$TAG" "${files[@]}" --clobber
+          if [ "$DRAFT" = "true" ]; then
+            gh release create "$TAG" "${files[@]}" --repo "$GITHUB_REPOSITORY" --draft --title "Crew Cubed ${VERSION} (test build)" --notes "$notes"
+          elif gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$TAG" "${files[@]}" --repo "$GITHUB_REPOSITORY" --clobber
           else
-            gh release create "$TAG" "${files[@]}" --title "Crew Cubed ${VERSION}" --notes "$notes"
+            gh release create "$TAG" "${files[@]}" --repo "$GITHUB_REPOSITORY" --title "Crew Cubed ${VERSION}" --notes "$notes"
           fi

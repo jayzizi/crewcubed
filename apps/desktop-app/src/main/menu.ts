@@ -8,7 +8,6 @@ export type MenuActions = {
     openLink: (url: string) => void
     openFind: () => void
     checkForUpdates: () => void
-    changeServer: () => void
     reload: () => void
     quickAsk: () => void
     voiceQuickAsk: () => void
@@ -29,8 +28,6 @@ export function buildMenu(actions: MenuActions): Menu {
             { role: 'about', label: t('menu.app.about', { name }) },
             { label: t('menu.app.checkForUpdates'), click: actions.checkForUpdates },
             { type: 'separator' },
-            { label: t('menu.app.changeServer'), click: actions.changeServer },
-            { type: 'separator' },
             { role: 'hide', label: t('menu.app.hide', { name }) },
             { role: 'hideOthers', label: t('menu.app.hideOthers') },
             { role: 'unhide', label: t('menu.app.showAll') },
@@ -46,7 +43,7 @@ export function buildMenu(actions: MenuActions): Menu {
             { id: 'quick-ask', label: t('tray.quickAsk'), accelerator: quickAskShortcut('text') ?? undefined, registerAccelerator: false, click: actions.quickAsk },
             { id: 'quick-ask-voice', label: t('tray.quickAskVoice'), accelerator: quickAskShortcut('voice') ?? undefined, registerAccelerator: false, click: actions.voiceQuickAsk },
             { type: 'separator' },
-            ...(mac ? [] : [{ label: t('menu.app.checkForUpdates'), click: actions.checkForUpdates }, { label: t('menu.app.changeServer'), click: actions.changeServer }, { type: 'separator' as const }]),
+            ...(mac ? [] : [{ label: t('menu.app.checkForUpdates'), click: actions.checkForUpdates }, { type: 'separator' as const }]),
             mac ? { role: 'close' as const, label: t('menu.file.closeWindow') } : { role: 'quit' as const, label: t('menu.app.quit', { name }) },
         ],
     }
