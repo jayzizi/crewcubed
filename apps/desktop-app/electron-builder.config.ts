@@ -77,6 +77,9 @@ const config: Configuration = {
             { target: 'zip', arch: ['arm64', 'x64'] },
         ],
         icon: `resources/icons/${channel}/icon.icns`,
+        // The updater zip gets a name without a space: GitHub stores "Crew Cubed-…" as "Crew.Cubed-…" while
+        // latest-mac.yml says "Crew-Cubed-…", so the update download would not be found.
+        artifactName: `${identity.executableName}-\${version}-mac-\${arch}.\${ext}`,
         category: 'public.app-category.productivity',
         minimumSystemVersion: '13.0',
         // The hardened runtime is what notarization asks for. An ad hoc build leaves it off: under it, each
