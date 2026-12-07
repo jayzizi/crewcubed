@@ -4,6 +4,7 @@ import {
     ENGINE_CAPABILITY_OPENCODE,
     ENGINE_CAPABILITY_GROK,
     ENGINE_CAPABILITY_CUSTOM,
+    ENGINE_CAPABILITY_CUSTOM_HEADERS,
     customProbeResultSchema,
     desktopStatusSchema,
     type CustomProbeInput,
@@ -19,6 +20,8 @@ import {
     ENGINE_CAPABILITY_FOREMAN_COWORKER,
     ENGINE_CAPABILITY_FOREMAN_FILES,
     ENGINE_CAPABILITY_MESSAGE_EDIT,
+    ENGINE_CAPABILITY_MESSAGE_PAGE,
+    MESSAGE_NOT_FOUND,
     ENGINE_CAPABILITY_SESSION_ARCHIVE,
     ENGINE_CAPABILITY_SIDE_QUESTION,
     sideQuestionErrorOf,
@@ -45,6 +48,7 @@ import {
     ENGINE_CAPABILITY_VAULT_RENAME,
     ENGINE_CAPABILITY_FOREMAN_VAULT,
     ENGINE_CAPABILITY_REMOTE_COMPUTERS,
+    ENGINE_CAPABILITY_SERVICE_TARGET,
     engineDbGroupsSchema,
     engineRowUpdateResultSchema,
     engineTableViewSchema,
@@ -66,6 +70,7 @@ import {
     type ForemanBrief,
     type MessageAuthor,
     type ReasoningEffort,
+    type TriggerVerification,
     brainPageResponseSchema,
     brainPagesListSchema,
     brainSearchResultSchema,
@@ -98,6 +103,9 @@ import {
     type WorkspaceSearchResult,
     usageRunsResponseSchema,
     type UsageRunsQuery,
+    auditEventsResponseSchema,
+    type AuditEventInput,
+    type AuditEventsResponse,
     type UsageRunsResponse,
     type ScheduleKind,
     type ScheduleScript,
@@ -193,6 +201,7 @@ import {
     engineSkillProposalSchema,
     engineSkillProposalsListSchema,
 } from './types'
+import { pageOfMessages, type EngineMessagePage, type MessagePageQuery } from './message-page'
 
 const CHAT_TIMEOUT_MS = Number(process.env.ENGINE_CHAT_TIMEOUT_MS) || 60 * 60 * 1000
 
@@ -614,6 +623,23 @@ export async function getSessionMessages(conn: EngineConnection, agentId: string
     return engineMessagesListSchema.parse(await res.json()).messages
 }
 
+// A page of a conversation. An engine that predates paging answers the whole of it, which is cut here
+// the same way: the caller gets the same page either way. Null when `before` or `from` is gone; any
+// other refusal throws, so a failed read is never taken for a conversation with nothing in it.
+export async function getSessionMessagePage(conn: EngineConnection, agentId: string, sessionId: string, query: MessagePageQuery): Promise<EngineMessagePage | null> {
+    if (!(await supportsMessagePaging(conn))) return pageOfMessages(await getSessionMessages(conn, agentId, sessionId), query)
+    const params = new URLSearchParams('from' in query ? { from: query.from } : { turns: String(query.turns), ...(query.before && { before: query.before }) })
+    const path = `/agents/${encodeURIComponent(agentId)}/sessions/${encodeURIComponent(sessionId)}/messages?${params}`
+    const res = await fetchEngine(`${conn.baseUrl}${path}`, { headers: buildHeaders(conn) })
+    if (!res.ok) {
+        const body = await res.text().catch(() => '')
+        if (res.status === 404 && body.includes(`"${MESSAGE_NOT_FOUND}"`)) return null
+        throw new EngineRequestError(`rerun-engine GET ${path} failed: ${res.status} ${body}`, res.status)
+    }
+    const page = engineMessagesListSchema.parse(await res.json())
+    return { messages: page.messages, olderCursor: page.olderCursor ?? null }
+}
+
 // The ids of the rows that went: a reply takes its tool calls and their results with it.
 export async function deleteSessionMessage(conn: EngineConnection, agentId: string, sessionId: string, messageId: string): Promise<string[]> {
     return request(conn, `/agents/${encodeURIComponent(agentId)}/sessions/${encodeURIComponent(sessionId)}/messages/${encodeURIComponent(messageId)}`, { method: 'DELETE' }, d => engineDeletedMessagesSchema.parse(d).deletedIds)
@@ -634,7 +660,7 @@ export async function deleteSession(conn: EngineConnection, agentId: string, ses
 // header and pipe the SSE body straight through to the browser.
 // `teamRequests` comes from `offersTeamRequests` on the server: this module also lands in the browser
 // bundle, so it cannot read a workspace's brand itself.
-export async function chat(conn: EngineConnection, agentId: string, params: { sessionId?: string; message: string; connectionId?: string; model?: string; effort?: ReasoningEffort | null; source?: SessionSource; foreman?: ForemanBrief; author?: MessageAuthor; install?: boolean; userLanguage?: string; callableAgentIds?: string[]; teamRequests?: boolean; replaceFrom?: string }): Promise<Response> {
+export async function chat(conn: EngineConnection, agentId: string, params: { sessionId?: string; message: string; connectionId?: string; model?: string; effort?: ReasoningEffort | null; source?: SessionSource; foreman?: ForemanBrief; author?: MessageAuthor; install?: boolean; userLanguage?: string; callableAgentIds?: string[]; teamRequests?: boolean; replaceFrom?: string; privateSetup?: boolean }): Promise<Response> {
     return fetchEngine(`${conn.baseUrl}/agents/${encodeURIComponent(agentId)}/chat`, {
         method: 'POST',
         headers: buildHeaders(conn),
@@ -827,6 +853,10 @@ export async function supportsMessageEdit(conn: EngineConnection): Promise<boole
     return (await engineCapabilities(conn)).has(ENGINE_CAPABILITY_MESSAGE_EDIT)
 }
 
+export async function supportsMessagePaging(conn: EngineConnection): Promise<boolean> {
+    return (await engineCapabilities(conn)).has(ENGINE_CAPABILITY_MESSAGE_PAGE)
+}
+
 export async function supportsSessionArchive(conn: EngineConnection): Promise<boolean> {
     return (await engineCapabilities(conn)).has(ENGINE_CAPABILITY_SESSION_ARCHIVE)
 }
@@ -862,6 +892,10 @@ export async function supportsGrok(conn: EngineConnection): Promise<boolean> {
 
 export async function supportsCustomProvider(conn: EngineConnection): Promise<boolean> {
     return (await engineCapabilities(conn)).has(ENGINE_CAPABILITY_CUSTOM)
+}
+
+export async function supportsCustomHeaders(conn: EngineConnection): Promise<boolean> {
+    return (await engineCapabilities(conn)).has(ENGINE_CAPABILITY_CUSTOM_HEADERS)
 }
 
 export async function supportsScheduleRename(conn: EngineConnection): Promise<boolean> {
@@ -919,6 +953,11 @@ export async function supportsVaultInstance(conn: EngineConnection): Promise<boo
 // The Chief of Staff manages the Vault, and its brief may carry more than 64 tools.
 export async function supportsForemanVault(conn: EngineConnection): Promise<boolean> {
     return (await engineCapabilities(conn)).has(ENGINE_CAPABILITY_FOREMAN_VAULT)
+}
+
+// The Chief of Staff's suggest_service keeps the coworker its card connects the apps to.
+export async function supportsServiceTarget(conn: EngineConnection): Promise<boolean> {
+    return (await engineCapabilities(conn)).has(ENGINE_CAPABILITY_SERVICE_TARGET)
 }
 
 // The Chief of Staff wakes on its own, and its settings and log answer under /checkins.
@@ -1097,11 +1136,13 @@ export async function deleteSchedule(conn: EngineConnection, agentId: string, sl
 
 // --- Triggers (public webhook URLs) ---
 
-export type TriggerCreateParams = { name: string; description?: string; body: string; methods?: EngineTriggerMethod[]; enabled?: boolean; connectionId?: string | null; provider?: EngineProvider | null; model?: string | null; effort?: ReasoningEffort | null }
-export type TriggerUpdateParams = { description?: string; body?: string; methods?: EngineTriggerMethod[]; enabled?: boolean; connectionId?: string | null; provider?: EngineProvider | null; model?: string | null; effort?: ReasoningEffort | null }
-export type TriggerFirePayload = { token: string; method: EngineTriggerMethod; query: string; contentType: string; body: string; bodyBytes: number }
+type TriggerCheckParams = { verification?: TriggerVerification | null; deliveryHeader?: string | null }
+export type TriggerCreateParams = TriggerCheckParams & { name: string; description?: string; body: string; methods?: EngineTriggerMethod[]; enabled?: boolean; connectionId?: string | null; provider?: EngineProvider | null; model?: string | null; effort?: ReasoningEffort | null }
+export type TriggerUpdateParams = TriggerCheckParams & { description?: string; body?: string; methods?: EngineTriggerMethod[]; enabled?: boolean; connectionId?: string | null; provider?: EngineProvider | null; model?: string | null; effort?: ReasoningEffort | null }
+export type TriggerFirePayload = { token: string; method: EngineTriggerMethod; query: string; contentType: string; body: string; bodyBytes: number; headers?: Record<string, string> }
 // `held`: the screening read the payload as orders planted for the coworker, and nothing was run.
-export type TriggerFireOutcome = { fired: true; status: number; runId: string; sessionId?: string } | { fired: false; status: number; allow?: EngineTriggerMethod[]; held?: boolean; sessionId?: string }
+// `duplicate`: the trigger already took this delivery in, and nothing was run again.
+export type TriggerFireOutcome = { fired: true; status: number; runId: string; sessionId?: string } | { fired: false; status: number; allow?: EngineTriggerMethod[]; held?: boolean; duplicate?: boolean; sessionId?: string }
 
 export async function listTriggers(conn: EngineConnection, agentId: string): Promise<EngineTrigger[]> {
     return request(conn, `/agents/${encodeURIComponent(agentId)}/triggers`, { method: 'GET' }, d => engineTriggersListSchema.parse(d).triggers)
@@ -1140,11 +1181,12 @@ export async function fireTrigger(conn: EngineConnection, agentId: string, slug:
         body: JSON.stringify(payload),
         signal: signal ?? AbortSignal.timeout(DEFAULT_TIMEOUT_MS),
     })
-    const data = (await res.json().catch(() => ({}))) as { runId?: string | null; sessionId?: string | null; allow?: EngineTriggerMethod[]; held?: boolean }
+    const data = (await res.json().catch(() => ({}))) as { runId?: string | null; sessionId?: string | null; allow?: EngineTriggerMethod[]; held?: boolean; duplicate?: boolean }
     // The engine answers 202 to a fired trigger. A 200 counts too, so the engine can move to it later
     // without breaking a hub that is already deployed: the hub ships before the fleet updates.
     const accepted = res.status === 200 || res.status === 202
     if (accepted && data.held === true) return { fired: false, status: res.status, held: true, sessionId: data.sessionId ?? undefined }
+    if (accepted && data.duplicate === true) return { fired: false, status: res.status, duplicate: true }
     if (accepted && data.runId) return { fired: true, status: res.status, runId: data.runId, sessionId: data.sessionId ?? undefined }
     return { fired: false, status: res.status, allow: data.allow }
 }
@@ -1224,6 +1266,15 @@ export async function getAgentUsage(conn: EngineConnection, agentId: string, ran
 export async function listUsageRuns(conn: EngineConnection, query: UsageRunsQuery, engineAgentIds?: string[]): Promise<UsageRunsResponse> {
     const qs = new URLSearchParams({ from: query.from, to: query.to, ...(query.since ? { since: query.since } : {}), ...(engineAgentIds ? { agents: engineAgentIds.join(',') } : {}) })
     return request(conn, `/usage/runs?${qs}`, { method: 'GET' }, d => usageRunsResponseSchema.parse(d))
+}
+
+// One line of the workspace's audit log, written where the action happened.
+export async function recordAuditEvent(conn: EngineConnection, event: AuditEventInput): Promise<void> {
+    await request(conn, '/audit/events', { method: 'POST', body: JSON.stringify(event) }, () => undefined)
+}
+
+export async function listAuditEvents(conn: EngineConnection, range: { from: string; to: string }): Promise<AuditEventsResponse> {
+    return request(conn, `/audit/events?${new URLSearchParams(range)}`, { method: 'GET' }, d => auditEventsResponseSchema.parse(d))
 }
 
 export async function getAgentStats(conn: EngineConnection, agentId: string, query: EngineStatsQuery): Promise<EngineStatsPoint[]> {

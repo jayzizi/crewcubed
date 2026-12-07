@@ -44,6 +44,7 @@
         "startedBy": "由 {name} 发起",
         "moreFor": "{title} 的更多操作",
         "loadOlderFailed": "无法加载更早的对话，请重试",
+        "fromSlack": "从 Slack 发起",
         "archive": "归档",
         "stopAndArchive": "停止并归档",
         "archiveFor": "归档 {title}",
@@ -239,6 +240,23 @@
         "removeDescription": "该值将从引擎中删除。使用此变量的服务器会停止工作，直到您重新设置。",
         "removeAction": "移除"
     },
+    "agentVariables": {
+        "title": "变量",
+        "hint": "此同事保存在其机器上的密钥。值永远不会显示。",
+        "usedBy": "由 {names} 使用",
+        "unused": "没有应用使用",
+        "ownedByApp": "由 {app} 设置。请在 Apps 标签页中更改。",
+        "empty": "尚未保存任何内容。同事在聊天中请求的密钥会出现在这里。",
+        "replaceLabel": "替换 {name}",
+        "placeholder": "粘贴新值",
+        "replaceHelper": "覆盖机器上的值。该值永远不会显示。",
+        "save": "保存",
+        "cancel": "取消",
+        "removeLabel": "删除 {name}",
+        "removeConfirm": "删除 {name}？",
+        "removeDescription": "该值将从机器上清除。使用它的内容会停止工作，直到重新设置。",
+        "removeAction": "删除"
+    },
     "agentPanelTools": {
         "unreachable": "无法连接此同事的引擎。",
         "updateFailed": "更新失败",
@@ -415,7 +433,32 @@
         "deleteConfirmUnnamed": "删除此触发器？",
         "deleteDescription": "其 Webhook URL 将立即停止响应，仍在调用它的服务都会开始失败。",
         "saveChanges": "保存更改",
-        "create": "创建触发器"
+        "create": "创建触发器",
+        "verification": "验证发送方",
+        "verificationNone": "仅 URL",
+        "verificationHmac": "签名（HMAC-SHA256）",
+        "verificationBodyToken": "请求体中的令牌",
+        "verificationNoneHelper": "任何持有该 URL 的人都可以启动一次运行。",
+        "verificationHmacHelper": "发送方使用共享密钥对原始请求体签名。签名错误或缺失的调用会被拒绝。",
+        "verificationBodyTokenHelper": "发送方在请求体中放入共享令牌。系统会先校验，再在同事看到数据前将其移除。",
+        "secret": "来自 Vault 的密钥",
+        "secretPlaceholder": "选择一个变量",
+        "secretHelper": "仅列出已关联到此同事的变量。",
+        "secretNone": "请先将 Vault 中的密钥关联到此同事。",
+        "secretDetached": "{name} 已不再关联到此同事，因此所有调用都会被拒绝。",
+        "signatureHeader": "签名请求头",
+        "signatureHeaderPlaceholder": "X-Signature",
+        "signaturePrefix": "签名前缀",
+        "signaturePrefixHelper": "签名前面的文本，例如 sha256=。hex 和 base64 签名均可使用。",
+        "tokenField": "令牌字段",
+        "tokenFieldHelper": "JSON 或表单请求体中携带令牌的字段。",
+        "deliveryHeader": "投递 ID 请求头",
+        "deliveryHeaderPlaceholder": "X-Delivery-Id",
+        "deliveryHeaderHelper": "同一次投递发送两次，只会启动一次运行。",
+        "headerInvalid": "仅限字母、数字、连字符和下划线。",
+        "verificationNeedsUpdate": "此同事的 engine 版本过旧，无法验证调用。请更新后再保存。",
+        "verificationUnreadableTitle": "所有调用都会被拒绝",
+        "verificationUnreadable": "无法读取此触发器的验证设置，因此任何调用都不会启动运行。请在下方选择一种模式并保存以替换它。"
     },
     "triggerUrlField": {
         "label": "Webhook URL",
@@ -423,6 +466,7 @@
         "noSecret": "此触发器还没有密钥，因此没有 URL。",
         "getUrl": "获取 URL",
         "helper": "持有此 URL 的任何人都能启动运行，请将其视为密钥。复制它、在聊天中预览或在浏览器中打开都不会启动任何操作。",
+        "verifiedHelper": "只有通过下方验证的调用才会启动运行。复制它、在聊天中预览或在浏览器中打开都不会启动任何操作。",
         "copy": "复制 Webhook URL",
         "rotateConfirm": "轮换 Webhook 密钥？",
         "rotateDescription": "当前 URL 将立即失效。您需要在所有调用此触发器的地方粘贴新的 URL。",
@@ -861,6 +905,11 @@
             "title": "{name} 正在恢复",
             "description": "您的工作区正在恢复。{name} 会在一两分钟内随之醒来。"
         },
+        "switchedOff": {
+            "title": "{name} 已关闭",
+            "nothingLost": "它不会运行，也不产生任何费用。它的 SOUL、记忆、技能、例行任务和文件都会保留。",
+            "switchOn": "开启"
+        },
         "slot": {
             "activateFailed": "无法激活此同事",
             "backOnline": "{name} 已恢复在线",
@@ -950,6 +999,17 @@
         "saveFailed": "保存失败",
         "name": "名称",
         "inactive": "此同事未激活，因此无法加载或更改其配置。",
+        "active": {
+            "onLabel": "已开启",
+            "offLabel": "已关闭",
+            "onHelper": "它会回复、运行例行任务并响应触发器。",
+            "offHelper": "它不会运行，也不产生任何费用。一切都会保留。",
+            "noFreeSlot": "你的套餐没有空余的同事名额：请关闭另一位同事或升级套餐。",
+            "switchedOn": "{name} 已开启",
+            "switchedOff": "{name} 已关闭",
+            "switchOnFailed": "无法开启这位同事",
+            "switchOffFailed": "无法关闭这位同事"
+        },
         "soul": {
             "label": "灵魂（系统提示词）",
             "dialogTitle": "编辑系统提示词",

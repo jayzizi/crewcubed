@@ -10,7 +10,9 @@ import { ATTENTION_STATUSES } from '@/lib/board/attention'
 import type { AgentStatus, IsoAgent } from '@/lib/board/types'
 import { buildControlCommands, type ControlCommand, type ControlCommandId } from '@/lib/control-center/commands'
 import { useSupport } from '@/components/brand/useSupport'
+import { useWorkspaceFeatures } from '@/components/workspace/workspace-features'
 import { parseQuery, searchItems } from '@/lib/control-center/search'
+import { searchHitAllowed } from '@/lib/workspace/feature-tools'
 import { MACHINE_SOURCES, SEARCH_FILTERS, splitPath, stillSearching, type SearchFilter, type SearchSource } from '@/lib/control-center/global-search'
 import { BellIcon, BoxIcon, BrainIcon, CirclePlusIcon, CreditCardIcon, FileTextIcon, FocusCenterIcon, FolderIcon, GridIcon, HeadsetIcon, KeyboardIcon, KeyIcon, LayersIcon, LockKeyholeIcon, MegaphoneIcon, MessageCircle, MessageCircleQuestionIcon, MonitorIcon, MoonIcon, SettingsIcon, SunIcon, TableIcon, UserRoundIcon, UsersIcon, WebhookIcon } from '@/lib/icons'
 import { useAccountStore } from '@/stores/account.store'
@@ -98,6 +100,7 @@ export function ControlCenter() {
     const foremanLabel = useTranslations('workspaceView.foreman')('name', foremanName)
     const tReasons = useTranslations('workspace.access')
     const agentTabs = useAgentTabs()
+    const features = useWorkspaceFeatures()
     const open = useControlCenterStore(s => s.open)
     const setOpen = useControlCenterStore(s => s.setOpen)
     const recentAgentIds = useControlCenterStore(s => s.recentAgentIds)
@@ -274,7 +277,7 @@ export function ControlCenter() {
     function globalHits(): { rows: HitRow[]; counts: Map<SearchSource, number>; machineLoading: boolean } {
         const agentById = new Map(agents.map(agent => [agent.id, agent]))
         const ownerOf = (agentId: string | null) => (agentId ? agentById.get(agentId)?.name : t('hit.shared'))
-        const fresh = machine.hits.filter(hit => !machine.loading || hitMentions(hit, text))
+        const fresh = machine.hits.filter(hit => searchHitAllowed(features, hit) && (!machine.loading || hitMentions(hit, text)))
         const matched = searchItems(
             agents.map(agent => ({ agent, label: agent.name, keywords: [agent.handle ?? '', agent.description ?? ''] })),
             text,
@@ -340,7 +343,7 @@ export function ControlCenter() {
     }
 
     function rootSections(): ControlSection[] {
-        const commands = buildControlCommands({ isSandbox: workspace?.is_sandbox ?? false, managed: manager !== null, apiPausedReason: manager && workspace && !isWorkspaceApiEntitled(workspace) ? needsMachineReason : null, workspaceAdmin, apiEntitled: workspace ? isWorkspaceApiEntitled(workspace) : false, needsMachineReason, assistantReady, hasChangelog, darkTheme, supportAvailable: support.available }, { sandbox: tReasons('sandboxNone'), admin: tReasons('adminsOnly'), singleBox: tReasons('sandboxSingleBox') }).map(command => ({
+        const commands = buildControlCommands({ features, isSandbox: workspace?.is_sandbox ?? false, managed: manager !== null, apiPausedReason: manager && workspace && !isWorkspaceApiEntitled(workspace) ? needsMachineReason : null, workspaceAdmin, apiEntitled: workspace ? isWorkspaceApiEntitled(workspace) : false, needsMachineReason, assistantReady, hasChangelog, darkTheme, supportAvailable: support.available }, { sandbox: tReasons('sandboxNone'), admin: tReasons('adminsOnly'), singleBox: tReasons('sandboxSingleBox') }).map(command => ({
             ...command,
             label: command.id === 'toggle_theme' ? t(darkTheme ? 'commands.toggle_theme_light' : 'commands.toggle_theme_dark') : t(`commands.${command.id}`, foremanName),
         }))
@@ -414,18 +417,20 @@ export function ControlCenter() {
         const tabRows = searchItems(tabs, text).map((tab): ControlRow => ({ id: `tab-${tab.id}`, label: tab.label, detail: tab.description, leading: { kind: 'icon', icon: tab.icon }, onSelect: run(() => board.focusAgentOnBoard(agent.id, tab.id)) }))
 
         const actions: (ControlRow & { keywords?: string[] })[] = []
-        actions.push({
-            id: 'agent-desktop',
-            label: t('agent.desktop'),
-            detail: t('agent.desktopDetail'),
-            keywords: ['screen', 'browser', 'computer'],
-            leading: { kind: 'icon', icon: MonitorIcon },
-            disabledReason: needsMachineReason,
-            onSelect: run(() => {
-                board.focusAgentOnBoard(agent.id)
-                useDesktopStore.getState().openDesktop(agent.id)
-            }),
-        })
+        if (features.computer) {
+            actions.push({
+                id: 'agent-desktop',
+                label: t('agent.desktop'),
+                detail: t('agent.desktopDetail'),
+                keywords: ['screen', 'browser', 'computer'],
+                leading: { kind: 'icon', icon: MonitorIcon },
+                disabledReason: needsMachineReason,
+                onSelect: run(() => {
+                    board.focusAgentOnBoard(agent.id)
+                    useDesktopStore.getState().openDesktop(agent.id)
+                }),
+            })
+        }
         if (spaces.length > 1) {
             const enter = drill({ kind: 'move', agentId: agent.id })
             actions.push({ id: 'agent-move', label: t('agent.move'), detail: boxName(agent.spaceId), keywords: ['box', 'team'], leading: { kind: 'icon', icon: BoxIcon }, onSelect: enter, onDrill: enter })

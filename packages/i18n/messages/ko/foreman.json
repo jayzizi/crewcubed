@@ -18,7 +18,18 @@
     "history": {
         "title": "대화",
         "close": "닫기",
-        "empty": "아직 스레드가 없어요."
+        "empty": "아직 스레드가 없어요.",
+        "moreForGeneral": "일반 더보기",
+        "clear": "대화 비우기",
+        "clearEmpty": "아직 비울 내용이 없어요",
+        "clearBusy": "답변이 끝날 때까지 기다려 주세요",
+        "clearOutdated": "일반을 비우려면 이 워크스페이스의 머신을 업데이트하세요.",
+        "cleared": "일반을 비웠어요",
+        "clearConfirm": {
+            "title": "일반을 비울까요?",
+            "description": "일반의 모든 메시지가 나와 {named, select, yes {{name}} other {Chief of Staff}}에게서 영구적으로 삭제돼요. 스레드는 그대로 남아요.",
+            "confirm": "비우기"
+        }
     },
     "resize": "대화 크기 조절",
     "dock": {
@@ -81,7 +92,7 @@
             },
             "ai_provider": {
                 "title": "AI 구독 연결",
-                "description": "Claude, ChatGPT, Gemini 또는 내 API 키."
+                "description": "Claude, ChatGPT, SuperGrok 또는 내 API 키."
             },
             "invite": {
                 "title": "팀원 초대",
@@ -108,7 +119,7 @@
         },
         "prompts": {
             "first_agent": "첫 동료를 만들도록 도와줘요",
-            "ai_provider": "Claude나 ChatGPT 구독, 또는 API 키를 연결하도록 도와줘요",
+            "ai_provider": "Claude, ChatGPT, SuperGrok 구독이나 API 키를 연결하도록 도와줘요",
             "invite": "워크스페이스에 팀원을 초대하도록 도와줘요",
             "schedule": "내 동료 한 명에게 반복 작업을 예약해 줘요"
         }
@@ -174,5 +185,17 @@
             "title": "새 동료 만들기",
             "description": "아직 팀에서 아무도 하지 않는 일을 위해"
         }
+    },
+    "subscriptionCard": {
+        "title": "내 요금제로 동료를 실행하세요",
+        "creditLeft": "크레딧 {left}/{total} 남음",
+        "ownPlan": "내 요금제로는 실행에 크레딧이 들지 않아요",
+        "connect": "연결",
+        "apiKey": "API 키 사용",
+        "notNow": "나중에",
+        "connected": "{name} 연결됨",
+        "connectedDetail": "이제 동료가 이 요금제로 실행돼요.",
+        "declined": "당분간 {brand} 크레딧을 계속 사용해요",
+        "connectLater": "요금제 연결"
     }
 }

@@ -85,7 +85,8 @@
     "conversation": {
         "emptyTitle": "אין עדיין הודעות",
         "emptyDescription": "התחל שיחה כדי לראות כאן הודעות",
-        "scrollToLatest": "לגלול להודעה האחרונה"
+        "scrollToLatest": "לגלול להודעה האחרונה",
+        "loadOlderFailed": "לא הצלחנו לטעון הודעות ישנות יותר. כדאי לנסות שוב"
     },
     "brainProposal": {
         "create": "דף חדש ב-Brain: {title}",
@@ -234,6 +235,12 @@
         "limitUntil": "הגעת למגבלת {plan} · {model} עד {time}",
         "limitUntilDate": "הגעת למגבלת {plan} · {model} עד {date}, {time}",
         "back": "{plan} התאפס. חזרה ל-{model}."
+    },
+    "limitPause": {
+        "resumesAt": "ימשיך ב-{time}",
+        "resumesOn": "ימשיך ב-{date}, {time}",
+        "resuming": "ממשיך עכשיו",
+        "switch": "החלפת מודל"
     },
     "scheduledRun": {
         "label": "הרצה מתוזמנת",

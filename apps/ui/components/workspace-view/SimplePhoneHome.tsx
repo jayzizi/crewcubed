@@ -14,11 +14,13 @@ import { Button } from '@/components/ui/button'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { Segmented } from '@/components/ui/segmented'
 import { TooltipDisabledReason } from '@/components/ui/tooltip'
+import { useWorkspaceFeature } from '@/components/workspace/workspace-features'
 import { CoworkerTile, type CoworkerTileActions } from '@/components/workspace-view/CoworkerTile'
 import { ForemanTile } from '@/components/workspace-view/ForemanTile'
 import { useBoxViewer } from '@/hooks/useBoxAccess'
 import { useWorkspaceAccess } from '@/hooks/useWorkspaceAccess'
 import type { IsoAgent } from '@/lib/board/types'
+import { unseenCountsByAgent } from '@/lib/notifications/unseen-runs'
 import { ChevronDownIcon, CirclePlusIcon, GridIcon, PlusIcon, SearchIcon } from '@/lib/icons'
 import { cn } from '@/lib/utils'
 import { loadGrouping, loadPins, saveGrouping, savePins, togglePin, type ListGrouping } from '@/lib/workspace-view'
@@ -52,6 +54,7 @@ export function SimplePhoneHome() {
     const covered = useBoardCoverStore(s => s.covers > 0)
     const viewer = useBoxViewer()
     const { needsMachineReason } = useWorkspaceAccess()
+    const createCoworkers = useWorkspaceFeature('createCoworkers')
     const [pins, setPins] = useState<string[]>([])
     const [grouping, setGrouping] = useState<ListGrouping>('recent')
     const [collapsed, setCollapsed] = useState<string[]>([])
@@ -67,7 +70,7 @@ export function SimplePhoneHome() {
     const { pinned, others } = withPinned(listed, pins)
     const recent = useMemo(() => [...others].sort(byRecency), [others])
     const sections = sectionsByBox(others, spaces, tAgent('untitledBox'))
-    const unseenAgents = useMemo(() => new Set(unseenRuns.map(run => run.agent_id)), [unseenRuns])
+    const unseenCounts = useMemo(() => unseenCountsByAgent(unseenRuns), [unseenRuns])
 
     const changePins = useCallback(
         (next: string[]) => {
@@ -94,7 +97,7 @@ export function SimplePhoneHome() {
 
     const tile = ({ agent, latest }: Listed) => (
         <li key={agent.id}>
-            <CoworkerTile size="large" agent={agent} preview={latest ?? undefined} viewerId={user?.id ?? null} selected={agent.id === selectedAgentId} unseen={unseenAgents.has(agent.id)} onOpen={() => open(agent.id)} actions={actionsFor(agent.id)} />
+            <CoworkerTile size="large" agent={agent} preview={latest ?? undefined} viewerId={user?.id ?? null} selected={agent.id === selectedAgentId} unseen={unseenCounts.has(agent.id)} unseenCount={unseenCounts.get(agent.id) ?? 0} onOpen={() => open(agent.id)} actions={actionsFor(agent.id)} />
         </li>
     )
 
@@ -105,25 +108,27 @@ export function SimplePhoneHome() {
                 <span className="flex-1" />
                 <HelpButton />
                 <UpgradePill />
-                <DropdownMenu>
-                    <TooltipDisabledReason reason={needsMachineReason ?? undefined} className="rounded-full">
-                        <DropdownMenuTrigger asChild>
-                            <Button variant="outline" size="icon" aria-label={tBuilder('create')} disabled={!!needsMachineReason} className="size-11 rounded-full">
-                                <PlusIcon className="size-5" />
-                            </Button>
-                        </DropdownMenuTrigger>
-                    </TooltipDisabledReason>
-                    <DropdownMenuContent align="end" className="w-auto">
-                        <DropdownMenuItem onSelect={() => useBuilderDialogsStore.getState().openNewAgent()} className="gap-2 whitespace-nowrap">
-                            <CirclePlusIcon className="size-4" />
-                            {tBuilder('newCoworker')}
-                        </DropdownMenuItem>
-                        <DropdownMenuItem onSelect={() => useBuilderDialogsStore.getState().openLibrary()} className="gap-2 whitespace-nowrap">
-                            <GridIcon className="size-4" />
-                            {tBuilder('template')}
-                        </DropdownMenuItem>
-                    </DropdownMenuContent>
-                </DropdownMenu>
+                {createCoworkers && (
+                    <DropdownMenu>
+                        <TooltipDisabledReason reason={needsMachineReason ?? undefined} className="rounded-full">
+                            <DropdownMenuTrigger asChild>
+                                <Button variant="outline" size="icon" aria-label={tBuilder('create')} disabled={!!needsMachineReason} className="size-11 rounded-full">
+                                    <PlusIcon className="size-5" />
+                                </Button>
+                            </DropdownMenuTrigger>
+                        </TooltipDisabledReason>
+                        <DropdownMenuContent align="end" className="w-auto">
+                            <DropdownMenuItem onSelect={() => useBuilderDialogsStore.getState().openNewAgent()} className="gap-2 whitespace-nowrap">
+                                <CirclePlusIcon className="size-4" />
+                                {tBuilder('newCoworker')}
+                            </DropdownMenuItem>
+                            <DropdownMenuItem onSelect={() => useBuilderDialogsStore.getState().openLibrary()} className="gap-2 whitespace-nowrap">
+                                <GridIcon className="size-4" />
+                                {tBuilder('template')}
+                            </DropdownMenuItem>
+                        </DropdownMenuContent>
+                    </DropdownMenu>
+                )}
             </header>
 
             <div className="min-h-0 flex-1 overflow-y-auto pb-28">
@@ -131,7 +136,7 @@ export function SimplePhoneHome() {
                     <ul aria-label={t('phone.pinned')} className="grid grid-cols-3 px-3 pt-2 pb-4 min-[480px]:grid-cols-4">
                         {pinned.map(({ agent }) => (
                             <li key={agent.id}>
-                                <PinnedDisc agent={agent} unseen={unseenAgents.has(agent.id) || agent.status === 'waiting_human'} onOpen={() => open(agent.id)} />
+                                <PinnedDisc agent={agent} unseen={unseenCounts.has(agent.id) || agent.status === 'waiting_human'} onOpen={() => open(agent.id)} />
                             </li>
                         ))}
                     </ul>

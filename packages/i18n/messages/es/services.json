@@ -22,7 +22,9 @@
             "message_received": "Llega un mensaje",
             "accepted_invitation": "Se acepta una invitación",
             "invitation_received": "Se recibe una invitación"
-        }
+        },
+        "slackOwnApp": "En Slack, el coworker es una app propia, con su nombre. Añádelo desde Slack Pro.",
+        "slackOpen": "Abrir Slack Pro"
     },
     "authMethod": {
         "label": {
@@ -177,6 +179,7 @@
         "loadFailed": "No se pudo cargar {name}.",
         "notFoundSkipped": "No está en el catálogo, se omitió.",
         "notNow": "Ahora no",
+        "unreachable": "No se puede acceder a este coworker desde este chat.",
         "connect": "Conectar",
         "cancel": "Cancelar",
         "connected": "{name} conectado",
@@ -188,7 +191,15 @@
         "nextApp": "Siguiente app",
         "fromVault": "Ya en el Vault",
         "useAccount": "Usar {label}",
-        "connectNew": "Cuenta nueva"
+        "connectNew": "Cuenta nueva",
+        "otherAccountHint": "Cierra sesión en {name} en este navegador para elegir otra cuenta.",
+        "computer": {
+            "divider": "O gratis",
+            "or": "O",
+            "use": "Usar {site} en la computadora",
+            "chosenTitle": "En la computadora, en {site}",
+            "chosenHint": "Lo abro y te paso el inicio de sesión."
+        }
     },
     "signInPopup": {
         "connecting": "Conectando con {name}…",
@@ -205,5 +216,15 @@
         "dev": "Desarrollo",
         "productivity": "Productividad",
         "other": "Otros"
+    },
+    "thirdParty": {
+        "filter": "Filtrar",
+        "direct": "Directas",
+        "premium": "Premium",
+        "through": "Pasa por {name}",
+        "directHint": "Sin intermediarios",
+        "premiumHint": "Apps de pago como LinkedIn Pro",
+        "hiddenByFilter": "{count, plural, one {El filtro oculta # app} other {El filtro oculta # apps}}",
+        "clearFilters": "Quitar filtros"
     }
 }

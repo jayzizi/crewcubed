@@ -1,6 +1,6 @@
 'use server'
 
-import { ORGANIZATION_API_ACCESS, ORGANIZATION_CREDIT_MAX_USD, ORGANIZATION_CREDIT_MIN_USD } from '@rerun/contracts'
+import { ORGANIZATION_API_ACCESS, ORGANIZATION_CREDIT_MAX_USD, ORGANIZATION_CREDIT_MIN_USD, updateOrganizationModelsSchema, workspaceSettingsSchema, type OrganizationModels, type UpdateOrganizationModels, type WorkspaceSettings } from '@rerun/contracts'
 import { z } from 'zod'
 
 import { AuthorizationError } from '@/app/api/_auth/errors'
@@ -14,6 +14,8 @@ import { addOrganizationDomain, checkOrganizationDomain, listOrganizationDomains
 import { checkOrganizationEmailDomain, removeOrganizationEmailDomain, setOrganizationEmailDomain } from '@/ee/services/organization-email-domain.service'
 import { inviteOrganizationWorkspaceMember, listOrganizationWorkspaceMembers, readOrganizationWorkspaceInvitationUrl, removeOrganizationWorkspaceMember, resendOrganizationWorkspaceInvitation, revokeOrganizationWorkspaceInvitation, setOrganizationWorkspaceMemberRole } from '@/ee/services/organization-members.service'
 import { loadOrganizationOverview, type OrganizationOverview } from '@/ee/services/organization-overview.service'
+import { loadOrganizationModels, saveOrganizationModels } from '@/ee/services/organization-models.service'
+import { loadOrganizationDefaults, loadWorkspaceAccess, saveOrganizationDefaults, saveWorkspaceAccess, type WorkspaceAccess } from '@/ee/services/organization-workspace-access.service'
 import { loadOrganizationBrandSettings, updateOrganizationBrand, type OrganizationBrandSettings } from '@/ee/services/organization-settings.service'
 import { brandReachedBy } from '@/ee/services/organization-reach.service'
 import { openOrganizationWorkspace } from '@/ee/services/organization-staff.service'
@@ -425,12 +427,65 @@ export async function createOrganizationApiKeyAction(input: { name: string; acce
     }
 }
 
+// Open to a suspended organization too: a key still reads then, and revoking one only takes access away.
 export async function revokeOrganizationApiKeyAction(keyId: string): Promise<Result> {
     try {
-        const ctx = await requireActiveOrganization('owner')
+        const ctx = await requireOrganizationContext('owner')
         await revokeOrganizationApiKey(ctx, uuidSchema.parse(keyId))
         return { ok: true }
     } catch (err) {
         return refused(err, 'revokeKeyFailed')
+    }
+}
+
+export async function loadOrganizationDefaultsAction(): Promise<Result<{ settings: WorkspaceSettings }>> {
+    try {
+        return { ok: true, settings: await loadOrganizationDefaults(await requireOrganizationContext()) }
+    } catch (err) {
+        return refused(err)
+    }
+}
+
+export async function saveOrganizationDefaultsAction(settings: WorkspaceSettings): Promise<Result<{ settings: WorkspaceSettings }>> {
+    try {
+        const ctx = await requireActiveOrganization()
+        return { ok: true, settings: await saveOrganizationDefaults(ctx, workspaceSettingsSchema.parse(settings)) }
+    } catch (err) {
+        return refused(err)
+    }
+}
+
+export async function loadWorkspaceAccessAction(workspaceId: number): Promise<Result<{ access: WorkspaceAccess }>> {
+    try {
+        return { ok: true, access: await loadWorkspaceAccess(await requireOrganizationContext(), workspaceIdSchema.parse(workspaceId)) }
+    } catch (err) {
+        return refused(err)
+    }
+}
+
+// `null` puts the workspace back on the organization's defaults.
+export async function saveWorkspaceAccessAction(workspaceId: number, settings: WorkspaceSettings | null): Promise<Result<{ access: WorkspaceAccess }>> {
+    try {
+        const ctx = await requireActiveOrganization()
+        return { ok: true, access: await saveWorkspaceAccess(ctx, workspaceIdSchema.parse(workspaceId), workspaceSettingsSchema.nullable().parse(settings)) }
+    } catch (err) {
+        return refused(err)
+    }
+}
+
+export async function loadOrganizationModelsAction(): Promise<Result<{ models: OrganizationModels }>> {
+    try {
+        return { ok: true, models: await loadOrganizationModels(await requireOrganizationContext()) }
+    } catch (err) {
+        return refused(err)
+    }
+}
+
+export async function saveOrganizationModelsAction(change: UpdateOrganizationModels): Promise<Result<{ models: OrganizationModels }>> {
+    try {
+        const ctx = await requireActiveOrganization('owner')
+        return { ok: true, models: await saveOrganizationModels(ctx, updateOrganizationModelsSchema.parse(change)) }
+    } catch (err) {
+        return refused(err)
     }
 }

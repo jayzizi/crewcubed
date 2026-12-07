@@ -132,7 +132,9 @@
         "updatedJustNow": "Mis à jour à l’instant",
         "updatedAgo": "Mis à jour il y a {age}",
         "used": "{percent} utilisés",
-        "usedWithReset": "{percent} utilisés, {reset}"
+        "usedWithReset": "{percent} utilisés, {reset}",
+        "resetsToday": "réinitialisation à {time}",
+        "resetsOn": "réinitialisation {day} à {time}"
     },
     "meter": {
         "planLimit": "Limite {name} utilisée",
@@ -217,11 +219,14 @@
         "lockDefault": "C’est le modèle par défaut. Choisissez d’abord un autre modèle par défaut.",
         "lockLast": "Les coworkers ont besoin d’au moins un modèle de cette source.",
         "lockCustom": "Modèle personnalisé. Retirez-le plus bas.",
-        "available": "Vos coworkers peuvent utiliser",
-        "count": "{on} sur {total}",
         "availableEmpty": "Glissez un modèle ici pour que les coworkers puissent l’utiliser.",
         "hidden": "Désactivés",
-        "hiddenEmpty": "Glissez un modèle ici pour que les coworkers ne l’utilisent pas."
+        "hiddenEmpty": "Glissez un modèle ici pour que les coworkers ne l’utilisent pas.",
+        "picker": {
+            "title": "Dans le sélecteur de modèles",
+            "hint": "Les coworkers les voient dans cet ordre."
+        },
+        "hiddenHint": "Les coworkers ne peuvent pas les choisir."
     },
     "opencode": {
         "goTitle": "Inclus dans OpenCode Go",
@@ -378,16 +383,34 @@
         "contextWindowHelper": "En jetons, pour les modèles dont le serveur n’indique pas la taille",
         "vision": "Les modèles voient les images",
         "visionHelper": "Nécessaire pour les captures d’écran et l’ordinateur",
+        "responsesApi": "Utiliser l’API Responses",
+        "responsesApiHelper": "Pour les modèles de raisonnement qui refusent les outils en chat, comme GPT sur Azure",
         "probe": {
             "unreachableCloud": "Impossible de joindre {host}. Il faut une adresse publique qui répond.",
             "unreachableLocal": "Impossible de joindre {host}. Vérifiez que le serveur tourne et que l’engine peut le joindre.",
             "unauthorized": "Le serveur a refusé cette clé. Vérifiez qu’elle a été copiée en entier.",
-            "forbiddenNoKey": "Le serveur a refusé la requête sans clé ({status}). Derrière un tunnel, Ollama a besoin de --http-host-header localhost:11434 sur le tunnel, ou collez la clé que le serveur attend.",
+            "unauthorizedHeaders": "Le serveur a refusé la requête ({status}). Vérifiez que la clé et les en-têtes ont été copiés en entier.",
+            "cloudflareAccess": "Cloudflare Access a refusé la requête. Ajoutez son jeton de service en en-têtes : CF-Access-Client-Id et CF-Access-Client-Secret.",
+            "forbiddenNoKey": "Le serveur a refusé la requête sans clé ({status}). Derrière un tunnel, Ollama a besoin de --http-host-header localhost:11434 sur le tunnel. Derrière Cloudflare Access, ajoutez son jeton de service en en-têtes. Sinon, collez la clé que le serveur attend.",
             "notListed": "Ce serveur ne liste pas ses modèles. Saisissez l’identifiant de celui à utiliser.",
             "refused": "Le serveur a refusé {model} : {detail}",
             "refusedPlain": "Le serveur a refusé {model}.",
             "refusedUnnamedDetail": "Le serveur a refusé ce modèle : {detail}",
             "refusedUnnamed": "Le serveur a refusé ce modèle."
+        },
+        "headers": {
+            "add": "Ajouter des en-têtes",
+            "addOne": "Ajouter un en-tête",
+            "title": "En-têtes",
+            "helper": "Envoyés avec chaque requête, comme un jeton de service Cloudflare Access",
+            "name": "En-tête",
+            "value": "Valeur",
+            "saved": "Enregistré, saisissez pour remplacer",
+            "saveFailed": "Impossible d’enregistrer l’en-tête.",
+            "invalid": "Vérifiez l’en-tête {name} : il faut une valeur en caractères simples, et un nom de lettres, chiffres et tirets, utilisé une seule fois et différent de Authorization, Host ou Content-Type.",
+            "removeTitle": "Supprimer l’en-tête {name} ?",
+            "removeDescription": "Les requêtes vers le serveur ne l’enverront plus. Un serveur qui en a besoin les refusera.",
+            "remove": "Supprimer"
         }
     },
     "grok": {

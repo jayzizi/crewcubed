@@ -144,6 +144,22 @@ describe('sqlite ladders', () => {
               12,
               "drop-memory-vector-index",
             ],
+            [
+              13,
+              "message-session-time-index",
+            ],
+            [
+              14,
+              "audit-events",
+            ],
+            [
+              15,
+              "trigger-deliveries",
+            ],
+            [
+              16,
+              "limit-resumes",
+            ],
           ]
         `)
         expect(SHARED_DB_MIGRATIONS.map(s => [s.version, s.id])).toMatchInlineSnapshot(`
@@ -408,6 +424,71 @@ describe('system.db v11 to v12', () => {
         expect(kept.rows).toHaveLength(1)
         expect(kept.rows[0].id).toBe('m1')
         expect(Number(kept.rows[0].dist)).toBeCloseTo(0)
+    })
+})
+
+describe('system.db v12 to v13', () => {
+    it('indexes the messages by conversation and time, keeps them, and replays without harm', async () => {
+        const client = freshFile('v12-system')
+        await migrateSqlite(client, SYSTEM_DB_MIGRATIONS.slice(0, 12), 'v12-system.db')
+        await client.execute("INSERT INTO messages (id, session_id, role, content_json, created_at) VALUES ('m1', 's1', 'user', '\"hello\"', '2026-12-03')")
+        const indexes = async () => (await client.execute("SELECT name FROM sqlite_master WHERE type = 'index' AND tbl_name = 'messages' ORDER BY name")).rows.map(r => String(r.name))
+        expect(await indexes()).not.toContain('messages_session_time_idx')
+
+        await migrateSystemDb(client, 'v12-system.db')
+        expect(await sqliteVersion(client)).toBe(SYSTEM_DB_VERSION)
+        await SYSTEM_DB_MIGRATIONS[12].up(client)
+
+        expect(await indexes()).toEqual(expect.arrayContaining(['messages_session_idx', 'messages_session_time_idx']))
+        expect((await client.execute('SELECT id FROM messages')).rows.map(r => r.id)).toEqual(['m1'])
+        const plan = await client.execute("EXPLAIN QUERY PLAN SELECT id FROM messages WHERE session_id = 's1' ORDER BY created_at DESC LIMIT 30")
+        expect(plan.rows.map(r => String(r.detail)).join(' ')).toContain('messages_session_time_idx')
+    })
+})
+
+describe('system.db v13 to v14', () => {
+    it('adds the audit log of the workspace, keeps the members already there, and replays without harm', async () => {
+        const client = freshFile('v13-system')
+        await migrateSqlite(client, SYSTEM_DB_MIGRATIONS.slice(0, 13), 'v13-system.db')
+        await client.execute("INSERT INTO members (id, name, first_seen_at, last_seen_at) VALUES ('u1', 'Ana', '2026-12-01T00:00:00.000Z', '2026-12-01T00:00:00.000Z')")
+        await migrateSystemDb(client, 'v13-system.db')
+        expect(await sqliteVersion(client)).toBe(SYSTEM_DB_VERSION)
+        await client.execute("INSERT INTO audit_events (id, at, action, actor_kind, actor_id, actor_name, actor_email, target, source) VALUES ('e1', '2026-12-03T00:00:00.000Z', 'roleChanged', 'member', 'u1', 'Ana', 'ana@acme.com', 'Ben', 'app')")
+        await SYSTEM_DB_MIGRATIONS[13].up(client)
+        expect(await columns(client, 'audit_events')).toEqual(['id', 'at', 'action', 'actor_kind', 'actor_id', 'actor_name', 'actor_email', 'target', 'before', 'after', 'box', 'source'])
+        expect((await client.execute('SELECT count(*) AS n FROM audit_events')).rows[0].n).toBe(1)
+        expect((await client.execute('SELECT count(*) AS n FROM members')).rows[0].n).toBe(1)
+    })
+})
+
+describe('system.db v14 to v15', () => {
+    it('adds the deliveries of the triggers, keeps the audit log, and replays without harm', async () => {
+        const client = freshFile('v14-system')
+        await migrateSqlite(client, SYSTEM_DB_MIGRATIONS.slice(0, 14), 'v14-system.db')
+        expect(await sqliteVersion(client)).toBe(14)
+        await client.execute("INSERT INTO audit_events (id, at, action, actor_kind, target, source) VALUES ('e1', '2026-12-03T00:00:00.000Z', 'roleChanged', 'rerun', 'Ben', 'app')")
+        await migrateSystemDb(client, 'v14-system.db')
+        expect(await sqliteVersion(client)).toBe(SYSTEM_DB_VERSION)
+        await client.execute("INSERT INTO trigger_deliveries (trigger_slug, delivery_id, received_at) VALUES ('subscribr', 'del_1', '2026-12-04T00:00:00.000Z')")
+        await SYSTEM_DB_MIGRATIONS[14].up(client)
+        expect(await columns(client, 'trigger_deliveries')).toEqual(['trigger_slug', 'delivery_id', 'received_at'])
+        expect((await client.execute('SELECT count(*) AS n FROM trigger_deliveries')).rows[0].n).toBe(1)
+        expect((await client.execute('SELECT count(*) AS n FROM audit_events')).rows[0].n).toBe(1)
+    })
+})
+
+describe('system.db v15 to v16', () => {
+    it('adds the paused conversations, keeps the runs already there, and replays without harm', async () => {
+        const client = freshFile('v15-system')
+        await migrateSqlite(client, SYSTEM_DB_MIGRATIONS.slice(0, 15), 'v15-system.db')
+        await client.execute("INSERT INTO runs (id, agent_id, session_id, status, started_at) VALUES ('r1', 'a1', 's1', 'error', '2026-12-04T00:00:00.000Z')")
+        await migrateSystemDb(client, 'v15-system.db')
+        expect(await sqliteVersion(client)).toBe(SYSTEM_DB_VERSION)
+        await client.execute("INSERT INTO limit_resumes (session_id, run_id, connection_id, trigger_json, resumes_at, paused_since) VALUES ('s1', 'r1', 'c1', '{\"source\":\"chat\"}', '2026-12-04T05:00:00.000Z', '2026-12-04T00:00:00.000Z')")
+        await SYSTEM_DB_MIGRATIONS[15].up(client)
+        expect(await columns(client, 'limit_resumes')).toEqual(['session_id', 'run_id', 'connection_id', 'override_json', 'trigger_json', 'resumes_at', 'paused_since'])
+        expect((await client.execute('SELECT count(*) AS n FROM limit_resumes')).rows[0].n).toBe(1)
+        expect((await client.execute('SELECT count(*) AS n FROM runs')).rows[0].n).toBe(1)
     })
 })
 

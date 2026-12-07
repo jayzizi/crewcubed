@@ -2,7 +2,8 @@ import { actorFromContext, assertAgentAccess, assertSessionInWorkspace, keepVisi
 import { AuthorizationError, type WorkspaceContext } from '@/app/api/_auth/ownership'
 import { createSessionRow, getSessionEngineContext, lastRunError, listSessionRuns, readUsageSeed, resolveAgentTarget, type SessionUsageSeed, updateSessionStatus } from '@/app/api/_services/chat.service'
 import { type HistoryMessage, transformEngineMessages } from '@/lib/chat/engine-history'
-import { EMPTY_SESSION_SNAPSHOT, type SessionSnapshot } from '@/lib/chat/session-snapshot'
+import { readTranscriptTail, transcriptPageOf } from '@/lib/chat/transcript-page'
+import { EMPTY_SESSION_SNAPSHOT, type SessionSnapshot, type TranscriptPage, type TranscriptTail } from '@/lib/chat/session-snapshot'
 import { openSkillProposal, PEEK_STATUSES, pendingRequestPeek, type PendingRequestPeek } from '@/lib/chat/pending-request-peek'
 import { recordTranscriptEnd } from '@/app/api/_services/session-preview.service'
 import { findWorkspaceEngine } from '@/app/api/_services/workspace-engine.service'
@@ -11,12 +12,13 @@ import { recipientLocale } from '@/lib/i18n/recipient-locale'
 import { translatorFor } from '@/lib/i18n/server-translator'
 import { ATTENTION_NOTIFICATION_COLUMNS, attentionDetailsOf, attentionNotificationsFilter } from '@/lib/notifications/attention-details'
 import { sanitizeIlike } from '@/lib/search/ilike'
-import { cancelRun, deleteSession as deleteEngineSession, deleteSessionMessage, EngineRequestError, getSession, getSessionMessages, listRuns, listSessions, listSkillProposals, setSessionArchived as setEngineSessionArchived, supportsMessageEdit, supportsSessionArchive } from '@/lib/engine/client'
+import { cancelRun, deleteSession as deleteEngineSession, deleteSessionMessage, EngineRequestError, getSession, getSessionMessagePage, getSessionMessages, listRuns, listSessions, listSkillProposals, setSessionArchived as setEngineSessionArchived, supportsMessageEdit, supportsSessionArchive } from '@/lib/engine/client'
 import { ApiError } from '@/lib/api-error'
 import { refusal } from '@/lib/i18n/action-error'
 import type { EngineConnection, EngineSession, EngineSkillProposal, SessionSource } from '@/lib/engine/types'
+import { EMPTY_MESSAGE_PAGE, type MessagePageQuery } from '@/lib/engine/message-page'
 import { sourcesOf, type SessionHistoryFilter } from '@/lib/chat/history-filter'
-import { ATTENTION_STATUSES, CONVERSATION_TITLE_MAX, FOREMAN_AGENT_ID, agentKindPolicy, engineMessageIdOf, type AgentKind, needsHuman, sessionStatusSchema, type AgentConversationsOverview, type Conversation, type ConversationHit, type SessionKind, type SessionOutcome, type SessionStatus, type ToHandleList } from '@rerun/contracts'
+import { ATTENTION_STATUSES, CONVERSATION_TITLE_MAX, FOREMAN_AGENT_ID, agentKindPolicy, engineMessageIdOf, MESSAGE_PAGE_TURNS, type AgentKind, needsHuman, sessionStatusSchema, type AgentConversationsOverview, type Conversation, type ConversationHit, type GeneralThreadPage, type SessionKind, type SessionOutcome, type SessionStatus, type ToHandleList } from '@rerun/contracts'
 import type { Database, Json } from '@/app/api/database.types'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { createClient } from '@/supabase/server'
@@ -42,9 +44,13 @@ export type SessionHistoryEntry = {
     firstMessage: string | null
     // Absent on an entry drawn before archiving existed, which reads as a thread in use.
     archivedAt?: string | null
+    // A conversation started from Slack, which answers there too.
+    fromSlack?: boolean
+    // When its run, paused on a spent plan, carries on by itself.
+    limitResumesAt?: string | null
 }
 
-const HISTORY_COLUMNS = ['id', 'title', 'status', 'updated_at', 'created_at', 'engine_session_id', 'origin_agent_id', 'source', 'automation_name', 'outcome', 'kind', 'first_message', 'archived_at'] as const
+const HISTORY_COLUMNS = ['id', 'title', 'status', 'updated_at', 'created_at', 'engine_session_id', 'origin_agent_id', 'source', 'automation_name', 'outcome', 'kind', 'first_message', 'archived_at', 'channel', 'limit_resumes_at'] as const
 
 export const NOT_ARCHIVED = { archived_at: { isNull: true } } as const
 
@@ -123,6 +129,8 @@ export async function listAgentSessions(agentId: string, actor?: Actor, filter: 
             createdAt: s.createdAt,
             firstMessage: null,
             archivedAt: null,
+            fromSlack: false,
+            limitResumesAt: null,
         })),
     ]
 
@@ -137,7 +145,7 @@ export async function listAgentSessions(agentId: string, actor?: Actor, filter: 
     }
 }
 
-type HistoryRow = { id: string; engine_session_id: string; title: string; status: SessionStatus; updated_at: string; source: SessionSource | null; origin_agent_id: string | null; automation_name: string | null; outcome: SessionOutcome | null; kind: SessionKind; created_at: string; first_message: string | null; archived_at: string | null }
+type HistoryRow = { id: string; engine_session_id: string; title: string; status: SessionStatus; updated_at: string; source: SessionSource | null; origin_agent_id: string | null; automation_name: string | null; outcome: SessionOutcome | null; kind: SessionKind; created_at: string; first_message: string | null; archived_at: string | null; channel: string | null; limit_resumes_at: string | null }
 
 function historyEntryOf(r: HistoryRow, agentId: string, namesById: Map<string, string>): SessionHistoryEntry {
     return {
@@ -156,6 +164,8 @@ function historyEntryOf(r: HistoryRow, agentId: string, namesById: Map<string, s
         createdAt: r.created_at,
         firstMessage: r.first_message,
         archivedAt: r.archived_at,
+        fromSlack: !!r.channel?.startsWith('slack:'),
+        limitResumesAt: r.limit_resumes_at,
     }
 }
 
@@ -223,20 +233,25 @@ export type ThreadRow = {
 
 export const THREAD_COLUMNS = ['id', 'title', 'status', 'source', 'created_at', 'updated_at', 'origin_agent_id', 'automation_name', 'outcome', 'first_message'] as const
 
-// PostgREST caps a select at 1000 rows: General shows the newest threads, the Threads list stays
-// the way to every older one.
-export const THREAD_FEED_LIMIT = 200
+// General reads its threads a page at a time, newest first, the way it reads its turns: a coworker
+// that a webhook wakes all day opens hundreds of them.
+export const THREAD_PAGE_SIZE = 30
+
+// `before` reads the next page: the threads opened at or before it, the one on the edge coming back
+// on both pages. Null once there is nothing older.
+export type ThreadPage = { threads: ThreadRow[]; before: string | null }
 
 // The threads General hangs under its messages, newest first. Read from Supabase alone: the engine
 // mirrors every conversation it opens on its own (`agent.session.created`), and the live state
 // comes from the board store, so there is nothing to ask the Box for here.
-export async function listAgentThreads(agentId: string, actor?: Actor): Promise<ThreadRow[]> {
+export async function listAgentThreads(agentId: string, actor?: Actor, before?: string): Promise<ThreadPage> {
     const { actor: caller, agent } = await assertAgentAccess(agentId, 'use', actor)
     const owner = ownerFilterOf(agent, caller)
-    if (!owner) return []
-    const { data, error } = await selectMany(createServiceRoleClient(), 'sessions', THREAD_COLUMNS, { agent_id: agent.id, kind: 'thread', ...NOT_ARCHIVED, ...owner.filter }, { column: 'created_at', ascending: false }, THREAD_FEED_LIMIT)
+    if (!owner) return { threads: [], before: null }
+    const { data, error } = await selectMany(createServiceRoleClient(), 'sessions', THREAD_COLUMNS, { agent_id: agent.id, kind: 'thread', ...NOT_ARCHIVED, ...owner.filter, created_at: before ? { lte: before } : undefined }, { column: 'created_at', ascending: false }, THREAD_PAGE_SIZE)
     if (error) throw error
-    return (data ?? []).map(row => ({
+    const rows = data ?? []
+    const threads = rows.map(row => ({
         id: row.id,
         title: row.title,
         status: row.status,
@@ -248,6 +263,15 @@ export async function listAgentThreads(agentId: string, actor?: Actor): Promise<
         outcome: row.outcome,
         firstMessage: row.first_message,
     }))
+    return { threads, before: rows.length === THREAD_PAGE_SIZE ? rows[rows.length - 1].created_at : null }
+}
+
+// The threads of General as the app reads them, a page at a time, each with the name of the
+// coworker that opened it.
+export async function listGeneralThreads(ctx: WorkspaceContext, agentId: string, before?: string): Promise<GeneralThreadPage> {
+    const page = await listAgentThreads(agentId, actorFromContext(ctx), before)
+    const namesById = await originNames(createServiceRoleClient(), [...new Set(page.threads.map(thread => thread.originAgentId).filter((id): id is string => !!id))])
+    return { threads: page.threads.map(thread => ({ ...thread, originAgentName: thread.originAgentId ? (namesById.get(thread.originAgentId) ?? null) : null })), before: page.before }
 }
 
 // The app's list of a coworker's conversations: the history, plus what the inbox knows of each one,
@@ -562,10 +586,25 @@ export async function restoreConversation(sessionId: string, actor?: Actor): Pro
 // machine holds and the hub does not.
 export async function deleteConversation(sessionId: string, actor?: Actor): Promise<boolean> {
     const session = await assertSessionInWorkspace(sessionId, actor)
-    const supabase = createServiceRoleClient()
-    const { data: row } = await selectMaybeSingle(supabase, 'sessions', ['kind'] as const, { id: session.id })
+    const { data: row } = await selectMaybeSingle(createServiceRoleClient(), 'sessions', ['kind'] as const, { id: session.id })
     if (row?.kind !== 'thread') return false
-    const ctx = await getSessionEngineContext(session.id, actor)
+    await removeConversation(session.id, actor)
+    return true
+}
+
+// A General held by one member, emptied for good on their word: the machine deletes what was said and
+// the row goes, so the next message opens a new General. One every member shares is never emptied
+// for all of them. Its threads stay.
+export async function clearGeneralConversation(sessionId: string, actor?: Actor): Promise<boolean> {
+    const session = await assertSessionInWorkspace(sessionId, actor)
+    const { data: row } = await selectMaybeSingle(createServiceRoleClient(), 'sessions', ['kind'] as const, { id: session.id })
+    if (row?.kind !== 'general' || !session.owner_user_id) return false
+    await removeConversation(session.id, actor)
+    return true
+}
+
+async function removeConversation(sessionId: string, actor?: Actor): Promise<void> {
+    const ctx = await getSessionEngineContext(sessionId, actor)
     if (ctx?.engineSessionId) {
         if (!(await supportsSessionArchive(ctx.conn))) throw new ApiError(409, refusal('conversationDeleteEngineOutdated'))
         try {
@@ -574,10 +613,10 @@ export async function deleteConversation(sessionId: string, actor?: Actor): Prom
             if (!(err instanceof EngineRequestError && err.status === 404)) throw err
         }
     }
-    const { error } = await supabase.from('sessions').delete().eq('id', session.id)
-    if (error) throw new Error(`Failed to delete session ${session.id}: ${error.message}`)
-    await supabase.from('foreman_conversations').delete().eq('id', session.id)
-    return true
+    const supabase = createServiceRoleClient()
+    const { error } = await supabase.from('sessions').delete().eq('id', sessionId)
+    if (error) throw new Error(`Failed to delete session ${sessionId}: ${error.message}`)
+    await supabase.from('foreman_conversations').delete().eq('id', sessionId)
 }
 
 // False only when the machine of the workspace answers that it predates deleting a conversation: the
@@ -634,33 +673,68 @@ export async function readSessionTranscript(sessionId: string, actor?: Actor): P
     return { messages: transformEngineMessages(messages), updatedAt: ctx.updatedAt ?? null }
 }
 
-// What the conversation waits on, read the way the chat would read it when opened. Without its
-// proposals, the request is still worth showing.
+// The turns before `before`, a message the chat holds. Null when that message is gone.
+export async function readSessionPage(sessionId: string, before: string): Promise<TranscriptPage | null> {
+    const ctx = await getSessionEngineContext(sessionId)
+    const engineBefore = engineMessageIdOf(before)
+    if (!ctx || !ctx.engineSessionId || !engineBefore) return null
+    const page = await getSessionMessagePage(ctx.conn, ctx.engineAgentId, ctx.engineSessionId, { turns: MESSAGE_PAGE_TURNS, before: engineBefore })
+    return page && transcriptPageOf(page)
+}
+
+// What a conversation on screen reads once a run moved it: from its last message of the user on. When
+// that message went (deleted, edited), the last `turns` turns, for the chat to start over from.
+export async function readSessionTail(sessionId: string, from: string | null, turns = MESSAGE_PAGE_TURNS): Promise<TranscriptTail> {
+    const ctx = await getSessionEngineContext(sessionId)
+    if (!ctx || !ctx.engineSessionId) return { messages: [], olderCursor: null, from: null }
+    const { conn, engineAgentId, engineSessionId } = ctx
+    return readTranscriptTail(query => getSessionMessagePage(conn, engineAgentId, engineSessionId, query), from, turns)
+}
+
+// What the app reads of a conversation a page at a time: the turns before `before`, or what follows
+// `from` (its last `turns` turns when `from` is empty or gone), with the version of the conversation it
+// was read at. Null when the message `before` names is gone.
+export async function readConversationPage(sessionId: string, query: { before?: string; from?: string; turns: number }): Promise<{ page: TranscriptTail; updatedAt: string | null } | null> {
+    const ctx = await getSessionEngineContext(sessionId)
+    if (!ctx || !ctx.engineSessionId) return { page: { messages: [], olderCursor: null, from: null }, updatedAt: ctx?.updatedAt ?? null }
+    const { conn, engineAgentId, engineSessionId, updatedAt } = ctx
+    const readPage = (page: MessagePageQuery) => getSessionMessagePage(conn, engineAgentId, engineSessionId, page)
+    if (query.before) {
+        const engineBefore = engineMessageIdOf(query.before)
+        const page = engineBefore ? await readPage({ turns: query.turns, before: engineBefore }) : null
+        return page && { page: { ...transcriptPageOf(page), from: null }, updatedAt: updatedAt ?? null }
+    }
+    return { page: await readTranscriptTail(readPage, query.from || null, query.turns), updatedAt: updatedAt ?? null }
+}
+
+// What the conversation waits on, read the way the chat would read it when opened: its last turn is
+// enough. Without its proposals, the request is still worth showing.
 export async function readPendingRequest(sessionId: string, actor?: Actor): Promise<PendingRequestPeek> {
     const ctx = await getSessionEngineContext(sessionId, actor)
     if (!ctx || !ctx.engineSessionId) return pendingRequestPeek([])
     const { conn, engineAgentId, engineSessionId } = ctx
-    const [messages, proposals] = await Promise.all([getSessionMessages(conn, engineAgentId, engineSessionId).then(transformEngineMessages), listSkillProposals(conn, engineAgentId, engineSessionId).catch(() => [])])
-    return pendingRequestPeek(messages, openSkillProposal(proposals))
+    const [lastTurn, proposals] = await Promise.all([getSessionMessagePage(conn, engineAgentId, engineSessionId, { turns: 1 }),listSkillProposals(conn, engineAgentId, engineSessionId).catch(() => [])])
+    return pendingRequestPeek(transformEngineMessages(lastTurn?.messages ?? []), openSkillProposal(proposals))
 }
 
 // Everything a reopened conversation shows, from one resolution of the session and one read of its
-// runs. Each part fails on its own: a transcript with no usage gauge beats no transcript at all.
+// runs: its last turns, the older ones read as the person scrolls up. Each part fails on its own: a
+// transcript with no usage gauge beats no transcript at all.
 export async function readSessionSnapshot(sessionId: string): Promise<SessionSnapshot> {
     const ctx = await getSessionEngineContext(sessionId)
     if (!ctx || !ctx.engineSessionId) return EMPTY_SESSION_SNAPSHOT
     const { conn, engineAgentId, engineSessionId } = ctx
 
-    const [messages, runs, proposals] = await Promise.all([
-        getSessionMessages(conn, engineAgentId, engineSessionId)
-            .then(transformEngineMessages)
-            .catch(() => []),
+    const [page, runs, proposals] = await Promise.all([
+        getSessionMessagePage(conn, engineAgentId, engineSessionId, { turns: MESSAGE_PAGE_TURNS })
+            .then(last => transcriptPageOf(last ?? EMPTY_MESSAGE_PAGE))
+            .catch(() => transcriptPageOf(EMPTY_MESSAGE_PAGE)),
         listSessionRuns(conn, engineAgentId, engineSessionId).catch(() => null),
         listSkillProposals(conn, engineAgentId, engineSessionId).catch(() => []),
     ])
     const usage = runs?.lastDone ? await readUsageSeed(conn, engineAgentId, runs.lastDone).catch(() => null) : null
 
-    return { messages, usage, lastError: lastRunError(runs?.latest), activeRunId: runs?.running?.id ?? null, proposals }
+    return { ...page, usage, lastError: lastRunError(runs?.latest), activeRunId: runs?.running?.id ?? null, proposals }
 }
 
 // Whether the machine running the conversation can edit and delete its messages: a box that has
@@ -686,6 +760,7 @@ export async function deleteConversationMessage(sessionId: string, messageId: st
         throw err
     }
     await settleAfterDelete(sessionId, ctx.conn, ctx.engineAgentId, ctx.engineSessionId).catch(err => console.error('[conversation] could not settle the row after a deleted message', err))
+    await copyToShippedForemanRow(sessionId)
     return deletedIds
 }
 

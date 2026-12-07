@@ -65,7 +65,7 @@ vi.mock('@rerun/cloud/engines', async importOriginal => ({
 }))
 
 function boxConnection(fields: Pick<BoxConnection, 'id' | 'name' | 'provider' | 'models'> & Partial<BoxConnection>): BoxConnection {
-    return { extraModels: [], createdAt: '2026-11-02T09:00:00.000Z', connected: true, credentialRejected: false, planLimits: null, cliModels: null, providerModels: null, discoveredModels: null, ...fields }
+    return { extraModels: [], createdAt: '2026-11-02T09:00:00.000Z', connected: true, credentialRejected: false, planLimits: null, cliModels: null, providerModels: null, discoveredModels: null, customHeaders: [], ...fields }
 }
 
 const rerun = boxConnection({ id: 'rerun', name: 'Rerun', provider: 'rerun', models: [RERUN_MODELS.balanced] })
@@ -200,6 +200,16 @@ describe('the AI providers of the mobile app', () => {
         const res = await callRoute(PATCH, mobileApi.updateAiConnection, { params: { id: 'cnx-claude' }, body: { name: 'Claude Max' } })
         await expectContract(mobileApi.updateAiConnection, res)
         expect(engine.patchConnection).toHaveBeenCalledWith(expect.anything(), 'cnx-claude', { name: 'Claude Max' })
+    })
+
+    it('keeps the order set on the web when the app switches a model on or off', async () => {
+        const { PATCH } = await import('@/app/api/v1/ai-connections/[id]/route')
+        const res = await callRoute(PATCH, mobileApi.updateAiConnection, { params: { id: 'cnx-claude' }, body: { models: ['claude-sonnet-4-6', 'claude-haiku-4-5', 'claude-opus-5-5'] } })
+        await expectContract(mobileApi.updateAiConnection, res)
+        expect(engine.patchConnection).toHaveBeenLastCalledWith(expect.anything(), 'cnx-claude', { models: ['claude-opus-5-5', 'claude-sonnet-4-6', 'claude-haiku-4-5'] })
+
+        await callRoute(PATCH, mobileApi.updateAiConnection, { params: { id: 'cnx-claude' }, body: { models: ['claude-sonnet-4-6'] } })
+        expect(engine.patchConnection).toHaveBeenLastCalledWith(expect.anything(), 'cnx-claude', { models: ['claude-sonnet-4-6'] })
     })
 
     it('reads a provider the machine no longer lists as missing', async () => {

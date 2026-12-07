@@ -22,7 +22,9 @@
             "message_received": "Eine Nachricht eintrifft",
             "accepted_invitation": "Eine Einladung angenommen wird",
             "invitation_received": "Eine Einladung eingeht"
-        }
+        },
+        "slackOwnApp": "In Slack ist der Coworker eine eigene App unter seinem Namen. Füge ihn über Slack Pro hinzu.",
+        "slackOpen": "Slack Pro öffnen"
     },
     "authMethod": {
         "label": {
@@ -177,6 +179,7 @@
         "loadFailed": "{name} konnte nicht geladen werden.",
         "notFoundSkipped": "Nicht im Katalog gefunden, übersprungen.",
         "notNow": "Nicht jetzt",
+        "unreachable": "Dieser Coworker ist aus diesem Chat nicht erreichbar.",
         "connect": "Verbinden",
         "cancel": "Abbrechen",
         "connected": "{name} verbunden",
@@ -188,7 +191,15 @@
         "nextApp": "Nächste App",
         "fromVault": "Schon im Vault",
         "useAccount": "{label} verwenden",
-        "connectNew": "Neues Konto"
+        "connectNew": "Neues Konto",
+        "otherAccountHint": "Melde dich in diesem Browser zuerst von {name} ab, um ein anderes Konto zu wählen.",
+        "computer": {
+            "divider": "Oder kostenlos",
+            "or": "Oder",
+            "use": "{site} am Computer verwenden",
+            "chosenTitle": "Am Computer, in {site}",
+            "chosenHint": "Ich öffne es und übergebe dir die Anmeldung."
+        }
     },
     "signInPopup": {
         "connecting": "Verbindung zu {name}…",
@@ -205,5 +216,15 @@
         "dev": "Entwicklung",
         "productivity": "Produktivität",
         "other": "Sonstiges"
+    },
+    "thirdParty": {
+        "filter": "Filter",
+        "direct": "Direkt",
+        "premium": "Premium",
+        "through": "Läuft über {name}",
+        "directHint": "Ohne Drittanbieter",
+        "premiumHint": "Kostenpflichtige Apps wie LinkedIn Pro",
+        "hiddenByFilter": "{count, plural, one {# App wird vom Filter ausgeblendet} other {# Apps werden vom Filter ausgeblendet}}",
+        "clearFilters": "Filter zurücksetzen"
     }
 }

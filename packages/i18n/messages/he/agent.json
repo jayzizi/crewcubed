@@ -44,6 +44,7 @@
         "startedBy": "הותחל על ידי {name}",
         "moreFor": "עוד עבור {title}",
         "loadOlderFailed": "לא הצלחנו לטעון שרשורים ישנים יותר. כדאי לנסות שוב",
+        "fromSlack": "הותחל ב-Slack",
         "archive": "לארכב",
         "stopAndArchive": "לעצור ולארכב",
         "archiveFor": "לארכב את {title}",
@@ -239,6 +240,23 @@
         "removeDescription": "הערך נמחק מהמנוע. כל שרת שמשתמש במשתנה הזה יפסיק לעבוד עד שתגדיר אותו שוב.",
         "removeAction": "להסיר"
     },
+    "agentVariables": {
+        "title": "משתנים",
+        "hint": "המפתחות שהעמית הזה שומר במכונה שלו. הערכים אף פעם לא מוצגים.",
+        "usedBy": "בשימוש של {names}",
+        "unused": "אף אפליקציה לא משתמשת בו",
+        "ownedByApp": "הוגדר על ידי {app}. שנו זאת מהלשונית Apps.",
+        "empty": "עדיין לא נשמר כלום. מפתח שהעמית מבקש בצ'אט יופיע כאן.",
+        "replaceLabel": "החלפת {name}",
+        "placeholder": "הדביקו את הערך החדש",
+        "replaceHelper": "דורס את הערך במכונה. הוא אף פעם לא מוצג.",
+        "save": "שמירה",
+        "cancel": "ביטול",
+        "removeLabel": "מחיקת {name}",
+        "removeConfirm": "למחוק את {name}?",
+        "removeDescription": "הערך נמחק מהמכונה. מה שמשתמש בו יפסיק לעבוד עד שיוגדר שוב.",
+        "removeAction": "מחיקה"
+    },
     "agentPanelTools": {
         "unreachable": "לא הצלחנו להגיע למנוע של העמית הזה.",
         "updateFailed": "העדכון נכשל",
@@ -415,7 +433,32 @@
         "deleteConfirmUnnamed": "למחוק את הטריגר הזה?",
         "deleteDescription": "כתובת ה-webhook שלו מפסיקה להגיב מיד. כל מה שעדיין קורא לה יתחיל להיכשל.",
         "saveChanges": "לשמור שינויים",
-        "create": "ליצור טריגר"
+        "create": "ליצור טריגר",
+        "verification": "לאמת את השולח",
+        "verificationNone": "כתובת בלבד",
+        "verificationHmac": "חתימה (HMAC-SHA256)",
+        "verificationBodyToken": "טוקן בגוף הבקשה",
+        "verificationNoneHelper": "כל מי שמחזיק בכתובת יכול להפעיל הרצה.",
+        "verificationHmacHelper": "השולח חותם על גוף הבקשה הגולמי בסוד משותף. קריאה עם חתימה שגויה או חסרה נדחית.",
+        "verificationBodyTokenHelper": "השולח מציב בגוף הבקשה טוקן משותף. הוא נבדק ואז מוסר לפני שהעמית רואה את הנתונים.",
+        "secret": "סוד מה-Vault",
+        "secretPlaceholder": "לבחור משתנה",
+        "secretHelper": "מוצגים רק משתנים המשויכים לעמית הזה.",
+        "secretNone": "קודם צריך לשייך לעמית הזה סוד מה-Vault.",
+        "secretDetached": "{name} כבר לא משויך לעמית הזה, ולכן כל קריאה נדחית.",
+        "signatureHeader": "כותרת החתימה",
+        "signatureHeaderPlaceholder": "X-Signature",
+        "signaturePrefix": "קידומת החתימה",
+        "signaturePrefixHelper": "הטקסט שלפני החתימה, כמו sha256=. חתימות hex ו-base64 שתיהן עובדות.",
+        "tokenField": "שדה הטוקן",
+        "tokenFieldHelper": "השדה בגוף ה-JSON או הטופס שנושא את הטוקן.",
+        "deliveryHeader": "כותרת מזהה המשלוח",
+        "deliveryHeaderPlaceholder": "X-Delivery-Id",
+        "deliveryHeaderHelper": "משלוח שנשלח פעמיים מפעיל הרצה אחת בלבד.",
+        "headerInvalid": "אותיות, ספרות, מקפים וקווים תחתונים בלבד.",
+        "verificationNeedsUpdate": "המנוע של העמית הזה ישן מדי לאימות קריאות. צריך לעדכן אותו ואז לשמור שוב.",
+        "verificationUnreadableTitle": "כל קריאה נדחית",
+        "verificationUnreadable": "לא ניתן לקרוא את האימות של הטריגר הזה, ולכן אף קריאה לא מתחילה הרצה. יש לבחור מצב למטה ולשמור כדי להחליף אותו."
     },
     "triggerUrlField": {
         "label": "כתובת Webhook",
@@ -423,6 +466,7 @@
         "noSecret": "לטריגר הזה עדיין אין סוד, ולכן אין לו URL.",
         "getUrl": "לקבל URL",
         "helper": "כל מי שמחזיק את ה-URL הזה יכול להתחיל הרצה. יש להתייחס אליו כאל סוד. העתקה, תצוגה מקדימה בצ'אט או פתיחה בדפדפן לא מתחילות כלום.",
+        "verifiedHelper": "רק קריאות שעוברות את האימות למטה מתחילות הרצה. העתקה, תצוגה מקדימה בצ'אט או פתיחה בדפדפן לא מתחילות כלום.",
         "copy": "להעתיק את כתובת ה-webhook",
         "rotateConfirm": "להחליף את סוד ה-webhook?",
         "rotateDescription": "ה-URL הנוכחי מפסיק לעבוד מיד. צריך להדביק את החדש בכל מקום שממנו קוראים לטריגר הזה.",
@@ -861,6 +905,11 @@
             "title": "{name} בדרך חזרה",
             "description": "סביבת העבודה שלך משוחזרת. {name} יתעורר יחד איתה בעוד דקה או שתיים."
         },
+        "switchedOff": {
+            "title": "{name} כבוי",
+            "nothingLost": "הוא לא פועל ולא עולה כלום. ה-SOUL, הזיכרונות, המיומנויות, השגרות והקבצים שלו נשמרים כולם.",
+            "switchOn": "הפעלה"
+        },
         "slot": {
             "activateFailed": "לא הצלחנו להפעיל את העמית הזה",
             "backOnline": "{name} חזר לפעול",
@@ -950,6 +999,17 @@
         "saveFailed": "השמירה נכשלה",
         "name": "שם",
         "inactive": "העמית הזה לא פעיל, ולכן אי אפשר לטעון או לשנות את ההגדרות שלו.",
+        "active": {
+            "onLabel": "פועל",
+            "offLabel": "כבוי",
+            "onHelper": "הוא עונה, מריץ את השגרות שלו ומגיב לטריגרים שלו.",
+            "offHelper": "הוא לא פועל ולא עולה כלום. הכול נשמר.",
+            "noFreeSlot": "אין מקום פנוי לעמית בתוכנית שלך: כבה עמית אחר או שדרג.",
+            "switchedOn": "{name} הופעל",
+            "switchedOff": "{name} כובה",
+            "switchOnFailed": "לא ניתן היה להפעיל את העמית הזה",
+            "switchOffFailed": "לא ניתן היה לכבות את העמית הזה"
+        },
         "soul": {
             "label": "נשמה (הנחיית מערכת)",
             "dialogTitle": "לערוך את הנחיית המערכת",

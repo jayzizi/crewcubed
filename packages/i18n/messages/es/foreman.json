@@ -18,7 +18,18 @@
     "history": {
         "title": "Conversaciones",
         "close": "Cerrar",
-        "empty": "Aún no hay hilos."
+        "empty": "Aún no hay hilos.",
+        "moreForGeneral": "Más para General",
+        "clear": "Vaciar conversación",
+        "clearEmpty": "Aún no hay nada que vaciar",
+        "clearBusy": "Espera a que termine la respuesta",
+        "clearOutdated": "Actualiza la máquina de este workspace para vaciar General.",
+        "cleared": "General vaciado",
+        "clearConfirm": {
+            "title": "¿Vaciar General?",
+            "description": "Todos los mensajes de General se eliminan definitivamente, para ti y para {named, select, yes {{name}} other {tu Chief of Staff}}. Tus hilos se conservan.",
+            "confirm": "Vaciar"
+        }
     },
     "resize": "Cambiar tamaño del chat",
     "dock": {
@@ -81,7 +92,7 @@
             },
             "ai_provider": {
                 "title": "Conecta tu suscripción de IA",
-                "description": "Claude, ChatGPT, Gemini o tu propia clave de API."
+                "description": "Claude, ChatGPT, SuperGrok o tu propia clave de API."
             },
             "invite": {
                 "title": "Invita a un compañero",
@@ -108,7 +119,7 @@
         },
         "prompts": {
             "first_agent": "Ayúdame a crear mi primer coworker",
-            "ai_provider": "Ayúdame a conectar mi suscripción de Claude o ChatGPT, o una clave de API",
+            "ai_provider": "Ayúdame a conectar mi suscripción de Claude, ChatGPT o SuperGrok, o una clave de API",
             "invite": "Ayúdame a invitar a un compañero a mi workspace",
             "schedule": "Programa una tarea recurrente para uno de mis coworkers"
         }
@@ -174,5 +185,17 @@
             "title": "Crear un nuevo coworker",
             "description": "Para una tarea que nadie del equipo hace todavía"
         }
+    },
+    "subscriptionCard": {
+        "title": "Ejecuta tus coworkers con tu propio plan",
+        "creditLeft": "Quedan {left} de {total} créditos",
+        "ownPlan": "Con tu plan, una ejecución no cuesta créditos",
+        "connect": "Conectar",
+        "apiKey": "Usar una clave API",
+        "notNow": "Ahora no",
+        "connected": "{name} está conectado",
+        "connectedDetail": "Tus coworkers ya funcionan con él.",
+        "declined": "Por ahora sigues con los créditos de {brand}",
+        "connectLater": "Conectar un plan"
     }
 }

@@ -132,7 +132,9 @@
         "updatedJustNow": "Actualizat chiar acum",
         "updatedAgo": "Actualizat acum {age}",
         "used": "{percent} folosit",
-        "usedWithReset": "{percent} folosit, {reset}"
+        "usedWithReset": "{percent} folosit, {reset}",
+        "resetsToday": "se resetează la {time}",
+        "resetsOn": "se resetează {day} la {time}"
     },
     "meter": {
         "planLimit": "Limită {name} folosită",
@@ -217,11 +219,14 @@
         "lockDefault": "Acesta este modelul implicit. Alegeți mai întâi alt model implicit.",
         "lockLast": "Coworkerii au nevoie de cel puțin un model din această sursă.",
         "lockCustom": "Model personalizat. Eliminați-l mai jos.",
-        "available": "Coworkerii pot folosi",
-        "count": "{on} din {total}",
         "availableEmpty": "Trageți un model aici ca să-l poată folosi coworkerii.",
         "hidden": "Dezactivate",
-        "hiddenEmpty": "Trageți un model aici ca să nu-l folosească coworkerii."
+        "hiddenEmpty": "Trageți un model aici ca să nu-l folosească coworkerii.",
+        "picker": {
+            "title": "În selectorul de modele",
+            "hint": "Coworkerii le văd în această ordine."
+        },
+        "hiddenHint": "Coworkerii nu le pot alege."
     },
     "opencode": {
         "goTitle": "Incluse în OpenCode Go",
@@ -378,16 +383,34 @@
         "contextWindowHelper": "În tokeni, pentru modelele a căror dimensiune serverul nu o indică",
         "vision": "Modelele văd imagini",
         "visionHelper": "Necesar pentru capturi de ecran și computer",
+        "responsesApi": "Folosește API-ul Responses",
+        "responsesApiHelper": "Pentru modelele de raționament care refuză uneltele prin chat, ca GPT pe Azure",
         "probe": {
             "unreachableCloud": "{host} nu a putut fi accesat. Trebuie să fie o adresă publică ce răspunde.",
             "unreachableLocal": "{host} nu a putut fi accesat. Verificați dacă serverul rulează și poate fi accesat de motor.",
             "unauthorized": "Serverul a respins această cheie. Verificați dacă a fost copiată integral.",
-            "forbiddenNoKey": "Serverul a respins cererea fără cheie ({status}). În spatele unui tunel, Ollama are nevoie de --http-host-header localhost:11434 pe tunel, sau lipiți cheia pe care o așteaptă serverul.",
+            "unauthorizedHeaders": "Serverul a respins cererea ({status}). Verificați dacă cheia și anteturile au fost copiate integral.",
+            "cloudflareAccess": "Cloudflare Access a respins cererea. Adăugați tokenul său de serviciu ca anteturi: CF-Access-Client-Id și CF-Access-Client-Secret.",
+            "forbiddenNoKey": "Serverul a respins cererea fără cheie ({status}). În spatele unui tunel, Ollama are nevoie de --http-host-header localhost:11434 pe tunel. În spatele Cloudflare Access, adăugați tokenul său de serviciu ca anteturi. Altfel, lipiți cheia pe care o așteaptă serverul.",
             "notListed": "Acest server nu își listează modelele. Introduceți ID-ul celui de rulat.",
             "refused": "Serverul a refuzat {model}: {detail}",
             "refusedPlain": "Serverul a refuzat {model}.",
             "refusedUnnamedDetail": "Serverul a refuzat acest model: {detail}",
             "refusedUnnamed": "Serverul a refuzat acest model."
+        },
+        "headers": {
+            "add": "Adăugați anteturi",
+            "addOne": "Adăugați un antet",
+            "title": "Anteturi",
+            "helper": "Trimise cu fiecare cerere, de exemplu un token de serviciu Cloudflare Access",
+            "name": "Antet",
+            "value": "Valoare",
+            "saved": "Salvat, tastați pentru a înlocui",
+            "saveFailed": "Antetul nu a putut fi salvat.",
+            "invalid": "Verificați antetul {name}: are nevoie de o valoare din caractere simple, iar numele trebuie să conțină litere, cifre și cratime, să fie folosit o singură dată și să fie diferit de Authorization, Host sau Content-Type.",
+            "removeTitle": "Eliminați antetul {name}?",
+            "removeDescription": "Cererile către server nu îl vor mai conține. Un server care îl necesită le va respinge.",
+            "remove": "Eliminați"
         }
     },
     "grok": {

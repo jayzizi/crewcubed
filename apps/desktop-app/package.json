@@ -3,7 +3,7 @@
     "productName": "Crew Cubed",
     "description": "Crew Cubed for macOS, Windows and Linux",
     "license": "AGPL-3.0-only",
-    "version": "0.9.0",
+    "version": "0.10.0",
     "private": true,
     "type": "module",
     "author": {

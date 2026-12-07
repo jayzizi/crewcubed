@@ -156,6 +156,7 @@
         "startedBy": "Started by {name}",
         "moreFor": "More for {title}",
         "loadOlderFailed": "Couldn't load older threads. Try again",
+        "fromSlack": "Started in Slack",
         "archive": "Archive",
         "stopAndArchive": "Stop and archive",
         "archiveFor": "Archive {title}",
@@ -351,6 +352,23 @@
         "removeDescription": "The value is deleted from the engine. Any server using this variable stops working until you set it again.",
         "removeAction": "Remove"
     },
+    "agentVariables": {
+        "title": "Variables",
+        "hint": "Keys this coworker keeps on its machine. Values are never shown.",
+        "usedBy": "Used by {names}",
+        "unused": "Not used by any app",
+        "ownedByApp": "Set by {app}. Change it from the Apps tab.",
+        "empty": "Nothing saved yet. A key the coworker asks for in the chat lands here.",
+        "replaceLabel": "Replace {name}",
+        "placeholder": "Paste the new value",
+        "replaceHelper": "Overwrites the value on the machine. It is never shown.",
+        "save": "Save",
+        "cancel": "Cancel",
+        "removeLabel": "Delete {name}",
+        "removeConfirm": "Delete {name}?",
+        "removeDescription": "The value is erased from the machine. Whatever uses it stops working until it is set again.",
+        "removeAction": "Delete"
+    },
     "agentPanelTools": {
         "unreachable": "Could not reach the engine for this coworker.",
         "updateFailed": "Failed to update",
@@ -527,7 +545,32 @@
         "deleteConfirmUnnamed": "Delete this trigger?",
         "deleteDescription": "Its webhook URL stops responding right away. Anything still calling it starts failing.",
         "saveChanges": "Save changes",
-        "create": "Create trigger"
+        "create": "Create trigger",
+        "verification": "Verify the sender",
+        "verificationNone": "URL only",
+        "verificationHmac": "Signature (HMAC-SHA256)",
+        "verificationBodyToken": "Token in the body",
+        "verificationNoneHelper": "Anyone holding the URL can start a run.",
+        "verificationHmacHelper": "The sender signs the raw body with a shared secret. A call with a wrong or missing signature is refused.",
+        "verificationBodyTokenHelper": "The sender puts a shared token in the body. It is checked, then removed before the coworker sees the payload.",
+        "secret": "Secret from the Vault",
+        "secretPlaceholder": "Pick a variable",
+        "secretHelper": "Only variables attached to this coworker are listed.",
+        "secretNone": "Attach a secret from the Vault to this coworker first.",
+        "secretDetached": "{name} is no longer attached to this coworker, so every call is refused.",
+        "signatureHeader": "Signature header",
+        "signatureHeaderPlaceholder": "X-Signature",
+        "signaturePrefix": "Signature prefix",
+        "signaturePrefixHelper": "Text before the signature, like sha256=. Hex and base64 signatures both work.",
+        "tokenField": "Token field",
+        "tokenFieldHelper": "The field of the JSON or form body that carries the token.",
+        "deliveryHeader": "Delivery ID header",
+        "deliveryHeaderPlaceholder": "X-Delivery-Id",
+        "deliveryHeaderHelper": "A delivery sent twice starts only one run.",
+        "headerInvalid": "Letters, digits, dashes and underscores only.",
+        "verificationNeedsUpdate": "This coworker's engine is too old to verify calls. Update it, then save again.",
+        "verificationUnreadableTitle": "Every call is refused",
+        "verificationUnreadable": "This trigger's verification can't be read, so no call starts a run. Pick a mode below and save to replace it."
     },
     "triggerUrlField": {
         "label": "Webhook URL",
@@ -535,6 +578,7 @@
         "noSecret": "This trigger has no secret yet, so it has no URL.",
         "getUrl": "Get URL",
         "helper": "Anyone holding this URL can start a run. Treat it as a secret. Copying it, previewing it in a chat or opening it in a browser starts nothing.",
+        "verifiedHelper": "Only calls that pass the check below start a run. Copying it, previewing it in a chat or opening it in a browser starts nothing.",
         "copy": "Copy the webhook URL",
         "rotateConfirm": "Rotate the webhook secret?",
         "rotateDescription": "The current URL stops working right away. You have to paste the new one wherever this trigger is called from.",
@@ -973,6 +1017,11 @@
             "title": "{name} is on its way back",
             "description": "Your workspace is being restored. {name} wakes up with it in a minute or two."
         },
+        "switchedOff": {
+            "title": "{name} is switched off",
+            "nothingLost": "It does not run and costs nothing. Its SOUL, memories, skills, routines and files are all kept.",
+            "switchOn": "Switch on"
+        },
         "slot": {
             "activateFailed": "Could not activate this coworker",
             "backOnline": "{name} is back online",
@@ -1062,6 +1111,17 @@
         "saveFailed": "Failed to save",
         "name": "Name",
         "inactive": "This coworker is inactive, so its configuration cannot be loaded or changed.",
+        "active": {
+            "onLabel": "Switched on",
+            "offLabel": "Switched off",
+            "onHelper": "It answers, runs its routines and reacts to its triggers.",
+            "offHelper": "It does not run and costs nothing. Everything is kept.",
+            "noFreeSlot": "No free coworker slot on your plan: switch another coworker off or upgrade.",
+            "switchedOn": "{name} is switched on",
+            "switchedOff": "{name} is switched off",
+            "switchOnFailed": "Could not switch this coworker on",
+            "switchOffFailed": "Could not switch this coworker off"
+        },
         "soul": {
             "label": "Soul (system prompt)",
             "dialogTitle": "Edit the system prompt",

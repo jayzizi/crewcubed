@@ -107,6 +107,13 @@ describe('foremanEngineBrief', () => {
         expect(names('web')).toContain('open_vault')
     })
 
+    it('hands the plan card only to a turn read where it is drawn', () => {
+        const kinds = Object.fromEntries(foremanEngineBrief(state, { planCard: true }).tools.map(tool => [tool.name, tool.kind]))
+        expect(kinds.offer_subscription).toBe('intent')
+        expect(brief.tools.map(tool => tool.name)).not.toContain('offer_subscription')
+        expect(foremanCheckinBrief(state, 'pulse').tools.map(tool => tool.name)).not.toContain('offer_subscription')
+    })
+
     it('reads the Vault in a check-in, and changes nothing in it', () => {
         const names = foremanCheckinBrief(state, 'pulse', { vault: true }).tools.map(tool => tool.name)
         expect(names).toContain('list_vault')
@@ -133,6 +140,16 @@ describe('foremanEngineBrief', () => {
         const kinds = Object.fromEntries(brief.tools.map(tool => [tool.name, tool.kind]))
         for (const name of ['list_templates', 'install_template', 'install_shared_agent', 'start_agent_setup', 'analyze_website', 'upsert_trigger', 'test_trigger', 'coworker_db_query', 'space_db_query', 'create_agent_share', 'read_skill_file', 'list_connectors']) expect(kinds[name]).toBe('hub')
         expect(kinds.open_template_card).toBe('intent')
+    })
+
+    // A coworker that keeps running is stopped from the chat, never by deleting it (RER-678).
+    it('stops a coworker run on every box, but never in a check-in', () => {
+        expect(brief.tools.find(tool => tool.name === 'cancel_run')?.kind).toBe('hub')
+        expect(FOREMAN_ENGINE_HUB_TOOL_NAMES.has('cancel_run')).toBe(true)
+        expect((foremanEngineBrief(state, { vault: true }).toolsOnDemand ?? []).flatMap(group => group.tools)).not.toContain('cancel_run')
+        expect(foremanCheckinBrief(state, 'pulse', { vault: true, brainSkills: true }).tools.map(tool => tool.name)).not.toContain('cancel_run')
+        expect(brief.instructions).toContain('then cancel_run on each of its runs in running')
+        expect(brief.instructions).toContain('Its stillWorking lists the coworkers still at work')
     })
 
     // The brain is written by the engine's own builtins; the browser only shows the page.
@@ -202,6 +219,27 @@ describe('foremanEngineBrief', () => {
         const settled = foremanEngineBrief({ ...state, language: 'French', foreman: { language: 'Spanish' } }).instructions
         expect(settled).toContain('writing in Spanish')
         expect(settled).not.toContain('the language the app is shown to them in')
+    })
+
+    // An engine that drops agentId would connect the app to the Chief of Staff itself.
+    it('sends a paid app to its coworker through the card only when the engine keeps agentId', () => {
+        const paidApp = (brief: ReturnType<typeof foremanEngineBrief>) => ({
+            instructions: brief.instructions,
+            apps: brief.toolsOnDemand?.find(group => group.name === 'coworker_apps')?.description ?? '',
+            vault: brief.tools.find(tool => tool.name === 'add_vault_entry')?.description ?? '',
+        })
+        const older = paidApp(foremanEngineBrief(state, { vault: true }))
+        expect(older.instructions).toContain('goes to the coworker that needs it, never to you')
+        expect(older.instructions).not.toContain('agentId and the card connects it to them')
+        expect(older.apps).not.toContain('suggest_service')
+        expect(older.vault).toContain('open_vault without an entry, and they add it from there')
+
+        const current = paidApp(foremanEngineBrief(state, { vault: true, serviceTarget: true }))
+        expect(current.instructions).toContain("call suggest_service with that coworker's agentId")
+        expect(current.instructions).not.toContain('never to you')
+        expect(current.apps).toContain("offer it with suggest_service and the coworker's agentId")
+        expect(current.vault).toContain('offer it with suggest_service, with the agentId of the coworker that needs it')
+        expect(current.vault).not.toContain('open_vault without an entry')
     })
 
     it('tells it to ask with ask_user and to get an approval before deleting', () => {

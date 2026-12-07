@@ -18,7 +18,18 @@
     "history": {
         "title": "Gesprekken",
         "close": "Sluiten",
-        "empty": "Nog geen thread."
+        "empty": "Nog geen thread.",
+        "moreForGeneral": "Meer voor General",
+        "clear": "Gesprek wissen",
+        "clearEmpty": "Nog niets om te wissen",
+        "clearBusy": "Wacht tot het antwoord klaar is",
+        "clearOutdated": "Werk de machine van deze workspace bij om General te wissen.",
+        "cleared": "General gewist",
+        "clearConfirm": {
+            "title": "General wissen?",
+            "description": "Alle berichten in General worden definitief verwijderd, voor jou en voor {named, select, yes {{name}} other {je Chief of Staff}}. Je threads blijven bestaan.",
+            "confirm": "Wissen"
+        }
     },
     "resize": "Chatgrootte aanpassen",
     "dock": {
@@ -81,7 +92,7 @@
             },
             "ai_provider": {
                 "title": "Koppel je AI-abonnement",
-                "description": "Claude, ChatGPT, Gemini of je eigen API-sleutel."
+                "description": "Claude, ChatGPT, SuperGrok of je eigen API-sleutel."
             },
             "invite": {
                 "title": "Nodig een teamgenoot uit",
@@ -108,7 +119,7 @@
         },
         "prompts": {
             "first_agent": "Help me mijn eerste coworker te maken",
-            "ai_provider": "Help me mijn Claude- of ChatGPT-abonnement of een API-sleutel te koppelen",
+            "ai_provider": "Help me mijn Claude-, ChatGPT- of SuperGrok-abonnement of een API-sleutel te koppelen",
             "invite": "Help me een teamgenoot uit te nodigen in mijn workspace",
             "schedule": "Plan een terugkerende taak voor een van mijn coworkers"
         }
@@ -174,5 +185,17 @@
             "title": "Nieuwe coworker maken",
             "description": "Voor werk dat nog niemand in het team doet"
         }
+    },
+    "subscriptionCard": {
+        "title": "Laat je coworkers draaien op je eigen abonnement",
+        "creditLeft": "{left} van {total} credits over",
+        "ownPlan": "Met je abonnement kost een run geen credits",
+        "connect": "Koppelen",
+        "apiKey": "API-sleutel gebruiken",
+        "notNow": "Niet nu",
+        "connected": "{name} is gekoppeld",
+        "connectedDetail": "Je coworkers draaien er nu op.",
+        "declined": "Voorlopig blijf je op {brand}-credits",
+        "connectLater": "Abonnement koppelen"
     }
 }

@@ -132,7 +132,9 @@
         "updatedJustNow": "Actualizado ahora mismo",
         "updatedAgo": "Actualizado hace {age}",
         "used": "{percent} usado",
-        "usedWithReset": "{percent} usado, {reset}"
+        "usedWithReset": "{percent} usado, {reset}",
+        "resetsToday": "se reinicia a las {time}",
+        "resetsOn": "se reinicia el {day} a las {time}"
     },
     "meter": {
         "planLimit": "Límite {name} usado",
@@ -217,11 +219,14 @@
         "lockDefault": "Es el modelo predeterminado. Elige otro predeterminado primero.",
         "lockLast": "Los coworkers necesitan al menos un modelo de esta fuente.",
         "lockCustom": "Modelo personalizado. Quítalo más abajo.",
-        "available": "Tus coworkers pueden usar",
-        "count": "{on} de {total}",
         "availableEmpty": "Arrastra un modelo aquí para que los coworkers puedan usarlo.",
         "hidden": "Desactivados",
-        "hiddenEmpty": "Arrastra un modelo aquí para que los coworkers no lo usen."
+        "hiddenEmpty": "Arrastra un modelo aquí para que los coworkers no lo usen.",
+        "picker": {
+            "title": "En el selector de modelos",
+            "hint": "Los coworkers los ven en este orden."
+        },
+        "hiddenHint": "Los coworkers no pueden elegirlos."
     },
     "opencode": {
         "goTitle": "Incluido en OpenCode Go",
@@ -378,16 +383,34 @@
         "contextWindowHelper": "En tokens, para los modelos cuyo tamaño no indica el servidor",
         "vision": "Los modelos ven imágenes",
         "visionHelper": "Lo necesitan las capturas de pantalla y el ordenador",
+        "responsesApi": "Usar la API Responses",
+        "responsesApiHelper": "Para modelos de razonamiento que rechazan herramientas por chat, como GPT en Azure",
         "probe": {
             "unreachableCloud": "No se pudo acceder a {host}. Tiene que ser una dirección pública que responda.",
             "unreachableLocal": "No se pudo acceder a {host}. Comprueba que el servidor está en marcha y que el engine puede acceder a él.",
             "unauthorized": "El servidor rechazó esta clave. Comprueba que se copió entera.",
-            "forbiddenNoKey": "El servidor rechazó la solicitud sin clave ({status}). Detrás de un túnel, Ollama necesita --http-host-header localhost:11434 en el túnel, o pega la clave que espera el servidor.",
+            "unauthorizedHeaders": "El servidor rechazó la solicitud ({status}). Comprueba que la clave y los encabezados se copiaron enteros.",
+            "cloudflareAccess": "Cloudflare Access rechazó la solicitud. Añade su token de servicio como encabezados: CF-Access-Client-Id y CF-Access-Client-Secret.",
+            "forbiddenNoKey": "El servidor rechazó la solicitud sin clave ({status}). Detrás de un túnel, Ollama necesita --http-host-header localhost:11434 en el túnel. Detrás de Cloudflare Access, añade su token de servicio como encabezados. Si no, pega la clave que espera el servidor.",
             "notListed": "Este servidor no lista sus modelos. Escribe el id del que quieres usar.",
             "refused": "El servidor rechazó {model}: {detail}",
             "refusedPlain": "El servidor rechazó {model}.",
             "refusedUnnamedDetail": "El servidor rechazó este modelo: {detail}",
             "refusedUnnamed": "El servidor rechazó este modelo."
+        },
+        "headers": {
+            "add": "Añadir encabezados",
+            "addOne": "Añadir un encabezado",
+            "title": "Encabezados",
+            "helper": "Se envían con cada solicitud, como un token de servicio de Cloudflare Access",
+            "name": "Encabezado",
+            "value": "Valor",
+            "saved": "Guardado, escribe para reemplazarlo",
+            "saveFailed": "No se pudo guardar el encabezado.",
+            "invalid": "Revisa el encabezado {name}: necesita un valor de caracteres simples, y un nombre de letras, dígitos y guiones, usado una sola vez y distinto de Authorization, Host o Content-Type.",
+            "removeTitle": "¿Quitar el encabezado {name}?",
+            "removeDescription": "Las solicitudes al servidor dejarán de enviarlo. Un servidor que lo necesite las rechazará.",
+            "remove": "Quitar"
         }
     },
     "grok": {

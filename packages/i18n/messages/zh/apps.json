@@ -47,6 +47,12 @@
         },
         "lifetimeSlot": {
             "detail": "按月计费，独立于您的终身套餐"
+        },
+        "perCoworker": {
+            "subscriberTrial": "之后每位同事 {price}，随您的套餐计费",
+            "workspaceTrial": "之后每位同事 {price}，随您的套餐计费",
+            "lifetimeTrial": "之后每位同事 {price}，按月计费",
+            "buySlot": "每位同事 {price}"
         }
     },
     "connectHint": {
@@ -69,7 +75,8 @@
     "presentation": {
         "pitch": {
             "linkedin": "您的同事通过您的 LinkedIn 账号开发客户。它们替您撰写消息、建立联系并跟进。",
-            "whatsapp": "您的同事通过您的 WhatsApp 号码回复消息。它们替您阅读对话、回复并跟进。"
+            "whatsapp": "您的同事通过您的 WhatsApp 号码回复消息。它们替您阅读对话、回复并跟进。",
+            "slack": "您的同事以自己的名字加入您的 Slack。任何人都可以提及它们，或给它们发私信。"
         },
         "capabilities": {
             "linkedinMessages": {
@@ -95,6 +102,18 @@
             "whatsappCareful": {
                 "title": "谨慎使用您的号码",
                 "text": "遵守 WhatsApp 的每日限额，从不给陌生人发消息。"
+            },
+            "slackProfile": {
+                "title": "专属个人资料",
+                "text": "每个同事都是您 Slack 中的一个应用，有自己的名字和头像。"
+            },
+            "slackThreads": {
+                "title": "在话题中回复",
+                "text": "提及或私信即可启动同事，回复会出现在同一话题中。"
+            },
+            "slackApprovals": {
+                "title": "问题以按钮呈现",
+                "text": "审批和问题以按钮形式返回，对话也会保留在 {brand} 中。"
             }
         }
     },
@@ -104,9 +123,11 @@
         "freeSlotHint": {
             "subscriberTrial": "连接一个账号，免费 {days} 天",
             "workspaceTrial": "连接一个账号，试用期内 $0",
-            "default": "连接一个 {provider} 账号来使用它"
+            "default": "连接一个 {provider} 账号来使用它",
+            "slack": "将同事添加到 Slack 以占用此名额"
         },
         "addAnother": "添加另一个账号",
+        "addAnotherCoworker": "添加另一位同事",
         "addAnotherHint": "为您的套餐添加一个 {price} 的名额",
         "addAnotherHintLifetime": "添加一个 {price} 的名额",
         "status": {
@@ -122,7 +143,10 @@
             "rateLimited": "休息一天，{provider} 要求放慢速度",
             "unpaid": "其名额尚未付费",
             "unused": "还没有同事使用它。请在同事的服务中选择它。",
-            "usedBy": "使用者：{names}"
+            "usedBy": "使用者：{names}",
+            "slackIn": "已在 Slack 中",
+            "slackWaiting": "等待在 Slack 中授权",
+            "slackRemoved": "已从 Slack 移除，请重新授权"
         },
         "defaultName": "{provider} 账号",
         "reconnect": "重新连接",
@@ -143,6 +167,7 @@
         "connectedIcon": "{provider} 已连接",
         "title": "{app} 已开启",
         "body": "<b>{label}</b> 已连接。在同事的服务中选择它，即可投入使用。",
+        "bodySlack": "<b>{label}</b> 已加入您的 Slack。给它发私信，或邀请它进入频道并提及它。",
         "yourAccount": "您的账号",
         "done": "完成"
     },

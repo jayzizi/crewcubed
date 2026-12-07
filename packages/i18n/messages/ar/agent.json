@@ -44,6 +44,7 @@
         "startedBy": "بدأها {name}",
         "moreFor": "المزيد لـ {title}",
         "loadOlderFailed": "تعذّر تحميل المحادثات الأقدم. حاول مجددًا",
+        "fromSlack": "بدأت في Slack",
         "archive": "أرشفة",
         "stopAndArchive": "إيقاف وأرشفة",
         "archiveFor": "أرشفة {title}",
@@ -239,6 +240,23 @@
         "removeDescription": "تُحذف القيمة من المحرك. يتوقف أي خادم يستخدم هذا المتغير عن العمل حتى تضبطه مجددًا.",
         "removeAction": "إزالة"
     },
+    "agentVariables": {
+        "title": "المتغيرات",
+        "hint": "المفاتيح التي يحتفظ بها هذا الزميل على جهازه. لا تُعرض القيم أبدًا.",
+        "usedBy": "يستخدمه {names}",
+        "unused": "لا يستخدمه أي تطبيق",
+        "ownedByApp": "حدّدها {app}. غيّرها من علامة التبويب Apps.",
+        "empty": "لم يُحفظ شيء بعد. يظهر هنا أي مفتاح يطلبه الزميل في المحادثة.",
+        "replaceLabel": "استبدال {name}",
+        "placeholder": "الصق القيمة الجديدة",
+        "replaceHelper": "تستبدل القيمة على الجهاز. لا تُعرض أبدًا.",
+        "save": "حفظ",
+        "cancel": "إلغاء",
+        "removeLabel": "حذف {name}",
+        "removeConfirm": "حذف {name}؟",
+        "removeDescription": "تُمحى القيمة من الجهاز. يتوقف ما يستخدمها عن العمل حتى تُضبط مجددًا.",
+        "removeAction": "حذف"
+    },
     "agentPanelTools": {
         "unreachable": "تعذّر الوصول إلى محرك هذا الزميل.",
         "updateFailed": "فشل التحديث",
@@ -415,7 +433,32 @@
         "deleteConfirmUnnamed": "حذف هذا المشغّل؟",
         "deleteDescription": "يتوقف URL الخاص بـ Webhook عن الاستجابة فورًا. وكل ما لا يزال يستدعيه يبدأ بالفشل.",
         "saveChanges": "حفظ التغييرات",
-        "create": "إنشاء المشغّل"
+        "create": "إنشاء المشغّل",
+        "verification": "التحقق من المرسل",
+        "verificationNone": "عنوان URL فقط",
+        "verificationHmac": "التوقيع (HMAC-SHA256)",
+        "verificationBodyToken": "رمز في المحتوى",
+        "verificationNoneHelper": "يمكن لأي شخص يملك عنوان URL بدء تشغيل.",
+        "verificationHmacHelper": "يوقّع المرسل المحتوى الخام بسرّ مشترك. يُرفض أي استدعاء بتوقيع خاطئ أو مفقود.",
+        "verificationBodyTokenHelper": "يضع المرسل رمزًا مشتركًا في المحتوى. يُتحقق منه ثم يُحذف قبل أن يرى الزميل البيانات.",
+        "secret": "سرّ من Vault",
+        "secretPlaceholder": "اختر متغيرًا",
+        "secretHelper": "تُعرض فقط المتغيرات المرتبطة بهذا الزميل.",
+        "secretNone": "اربط أولًا سرًّا من Vault بهذا الزميل.",
+        "secretDetached": "لم يعد {name} مرتبطًا بهذا الزميل، لذلك يُرفض كل استدعاء.",
+        "signatureHeader": "ترويسة التوقيع",
+        "signatureHeaderPlaceholder": "X-Signature",
+        "signaturePrefix": "بادئة التوقيع",
+        "signaturePrefixHelper": "النص الذي يسبق التوقيع، مثل sha256=. يعمل كل من توقيع hex وbase64.",
+        "tokenField": "حقل الرمز",
+        "tokenFieldHelper": "الحقل في محتوى JSON أو النموذج الذي يحمل الرمز.",
+        "deliveryHeader": "ترويسة معرّف التسليم",
+        "deliveryHeaderPlaceholder": "X-Delivery-Id",
+        "deliveryHeaderHelper": "التسليم المرسل مرتين يبدأ تشغيلًا واحدًا فقط.",
+        "headerInvalid": "حروف وأرقام وشرطات وشرطات سفلية فقط.",
+        "verificationNeedsUpdate": "محرك هذا الزميل قديم جدًا للتحقق من الاستدعاءات. حدّثه ثم احفظ مرة أخرى.",
+        "verificationUnreadableTitle": "يُرفض كل استدعاء",
+        "verificationUnreadable": "لا يمكن قراءة إعداد التحقق لهذا المشغّل، لذلك لا يبدأ أي استدعاء تشغيلًا. اختر وضعًا أدناه واحفظ لاستبداله."
     },
     "triggerUrlField": {
         "label": "URL الخاص بـ Webhook",
@@ -423,6 +466,7 @@
         "noSecret": "لا يملك هذا المشغّل سرًا بعد، لذا لا يملك URL.",
         "getUrl": "الحصول على URL",
         "helper": "يمكن لأي شخص يملك هذا URL بدء تشغيل. تعامل معه كسرّ. نسخه أو معاينته في محادثة أو فتحه في متصفح لا يبدأ أي شيء.",
+        "verifiedHelper": "لا يبدأ التشغيلَ إلا الاستدعاءاتُ التي تجتاز التحقق أدناه. نسخه أو معاينته في محادثة أو فتحه في متصفح لا يبدأ أي شيء.",
         "copy": "نسخ URL الخاص بـ Webhook",
         "rotateConfirm": "تدوير سر Webhook؟",
         "rotateDescription": "يتوقف URL الحالي عن العمل فورًا. عليك لصق URL الجديد في كل مكان يُستدعى منه هذا المشغّل.",
@@ -861,6 +905,11 @@
             "title": "{name} في طريق العودة",
             "description": "تتم استعادة مساحة العمل. يستيقظ {name} معها خلال دقيقة أو دقيقتين."
         },
+        "switchedOff": {
+            "title": "{name} متوقف",
+            "nothingLost": "لا يعمل ولا يكلّف شيئًا. يُحتفظ بـ SOUL وذكرياته ومهاراته وروتيناته وملفاته كلها.",
+            "switchOn": "تشغيل"
+        },
         "slot": {
             "activateFailed": "تعذّر تفعيل هذا الزميل",
             "backOnline": "عاد {name} إلى العمل",
@@ -950,6 +999,17 @@
         "saveFailed": "فشل الحفظ",
         "name": "الاسم",
         "inactive": "هذا الزميل غير نشط، لذا لا يمكن تحميل تهيئته أو تغييرها.",
+        "active": {
+            "onLabel": "قيد التشغيل",
+            "offLabel": "متوقف",
+            "onHelper": "يجيب ويشغّل روتيناته ويتفاعل مع مشغّلاته.",
+            "offHelper": "لا يعمل ولا يكلّف شيئًا. يُحتفظ بكل شيء.",
+            "noFreeSlot": "لا يوجد مكان شاغر لزميل في خطتك: أوقف زميلًا آخر أو قم بالترقية.",
+            "switchedOn": "تم تشغيل {name}",
+            "switchedOff": "تم إيقاف {name}",
+            "switchOnFailed": "تعذّر تشغيل هذا الزميل",
+            "switchOffFailed": "تعذّر إيقاف هذا الزميل"
+        },
         "soul": {
             "label": "الروح (موجّه النظام)",
             "dialogTitle": "تعديل موجّه النظام",

@@ -5,6 +5,7 @@ import { memberActor } from '@/app/api/_auth/access'
 import { membersReachingBox } from '@/app/api/_auth/box-reach'
 import { selectWorkspaceMembers } from '@/app/api/_auth/workspace-members'
 import type { Database } from '@/app/api/database.types'
+import { relayToSlack } from '@/app/api/_services/slack-outbound.service'
 import { BANNER_WARM_INLINE_MS, alertBanner, buildUnsubscribeUrl, emailPortrait, pushNotification, sendNotificationEmail } from '@rerun/cloud/email'
 import { brandAppUrl, brandNotificationUrl } from '@/lib/brand/urls'
 import { workspaceBrand } from '@/lib/brand/workspace'
@@ -12,9 +13,9 @@ import { seedSessionTitle } from '@/lib/chat/session-title'
 import type { NotificationPayload } from '@/lib/engine/types'
 import { ACCOUNT_REFUSED_ERROR_CODE, RERUN_BUDGET_ERROR_CODE, suppressesErrorEmail } from '@/lib/notifications/budget-notice'
 import { recipientLocale } from '@/lib/i18n/recipient-locale'
-import { ALERT_STATE_OF_KIND, awaitedApp, DAILY_EMAIL_CAP, DAILY_EMAIL_WINDOW_MS, holdsARun, incidentMessage, opensConversation } from '@/lib/notifications/incident-email'
+import { ALERT_STATE_OF_KIND, awaitedApp, holdsARun, incidentMessage, opensConversation } from '@/lib/notifications/incident-email'
 import { incidentKeyFor, resolvedIncidentKeysFor } from '@/lib/notifications/incidents'
-import { agentReplyOf, automatedRunOutcome, automatedRunReport, completionStatus, isQuietCompletion, isRunCompletion, isSilentRoutineEnd, storedKind, type StoredNotification } from '@/lib/notifications/inbound'
+import { agentReplyOf, automatedRunOutcome, automatedRunReport, completionStatus, isQuietCompletion, isRunCompletion, isSilentRoutineEnd, limitResumesAt, storedKind, type StoredNotification } from '@/lib/notifications/inbound'
 import { coworkerRuleOf, normalizeNotificationPrefs } from '@/lib/notifications/prefs'
 import { isPresent } from '@/lib/notifications/presence'
 import { emailReasonSentence } from '@/lib/notifications/reason-copy'
@@ -27,10 +28,12 @@ import { copyToShippedForemanRow, openForemanRoutineThread } from '@/lib/foreman
 import { isCheckinAnnouncement, openCheckinThread } from '@/lib/foreman/checkin-thread'
 import { generateRunTitle } from '@/lib/ai/generate-run-title'
 import { createServiceRoleClient } from '@/supabase/serviceRole'
-import { selectCount, selectMany, selectMaybeSingle } from '@/supabase/supabase-helpers'
+import { selectMany, selectMaybeSingle } from '@/supabase/supabase-helpers'
 import { alertSignedOutAccounts, closeReconnectedAccounts } from './ai-account-alert.service'
 import { ensureSessionRow } from './chat.service'
+import { attempted, sendWithinCap } from './email-cap.service'
 import { recordAgentReply } from './session-preview.service'
+import { alertOnRunEnd } from './run-alert.service'
 import { participantIdOf, recordSessionParticipant, writeNotificationPrefs } from './notification-audience.service'
 import { loadPresence } from './presence.service'
 import { authenticateEngineToken } from './workspace-engine.service'
@@ -43,7 +46,6 @@ import { captureServer, deterministicUuid } from '@rerun/analytics/server'
 import { emailTranslator } from '@rerun/emails/i18n'
 
 type NotificationInsert = Database['public']['Tables']['notifications']['Insert']
-type DispatchInsert = Database['public']['Tables']['notification_email_dispatches']['Insert']
 type SessionUpdate = Database['public']['Tables']['sessions']['Update']
 type SessionSource = Database['public']['Enums']['session_source']
 type ServiceRoleClient = ReturnType<typeof createServiceRoleClient>
@@ -77,13 +79,15 @@ export async function recordNotification(token: string, payload: NotificationPay
     const notification: StoredNotification = { ...payload, kind }
 
     // A stopped run still has to clear the conversation's "working" state, but it is not news: the
-    // person who pressed Stop does not need "Run finished" in their inbox and in their mailbox.
-    if (isCancelled(notification)) {
+    // person who pressed Stop does not need "Run finished" in their inbox and in their mailbox. Nor
+    // does a run paused on its plan: the chat says when it carries on, and nothing failed.
+    if (isCancelled(notification) || limitResumesAt(notification)) {
         await applySessionStatus(supabase, agent ?? null, notification)
         return { ok: true }
     }
     if (isQuietCompletion(notification)) {
         if (!engine.isSandbox) await resolveIncidents(supabase, resolvedIncidentKeysFor({ event: notification.event, kind: notification.kind, agentId: notification.agentId, source: notification.source, metadata: notification.metadata, sessionId: notification.sessionId }))
+        if (agent) after(() => alertOnRunEnd(engine.workspaceId, { agent, event: notification.event, failed: false, engineSessionId: notification.sessionId ?? null, metadata: notification.metadata ?? null }))
         return { ok: true }
     }
     // What the apps and the notification rules call this coworker.
@@ -121,6 +125,9 @@ export async function recordNotification(token: string, payload: NotificationPay
     const engineSessionId = notification.sessionId
     if (reply && agentId && engineSessionId) after(() => recordAgentReply(agentId, engineSessionId, reply))
 
+    // After the response, like the rest: the alerts a member set count the rows just written.
+    if (agent && isRunCompletion(notification.event) && (notification.kind === 'error' || notification.kind === 'done')) after(() => alertOnRunEnd(engine.workspaceId, { agent, event: notification.event, failed: notification.kind === 'error', engineSessionId: notification.sessionId ?? null, metadata: notification.metadata ?? null }))
+
     // A run of the Chief of Staff says nothing about whether the team the workspace hired is put to use.
     if (!engine.isSandbox && agent?.kind !== 'foreman') await reportChatRun(engine.workspaceId, agent?.id ?? notification.agentId, notification)
 
@@ -131,6 +138,9 @@ export async function recordNotification(token: string, payload: NotificationPay
     // Both after the response: they ask the machine that is waiting for it.
     if (!engine.isSandbox && notification.kind === 'error' && notification.metadata?.errorCode === ACCOUNT_REFUSED_ERROR_CODE) after(() => alertSignedOutAccounts(engine.workspaceId, provider))
     if (!engine.isSandbox && notification.kind === 'done' && isRunCompletion(notification.event) && provider && provider !== RERUN_CONNECTION_ID) after(() => closeReconnectedAccounts(engine.workspaceId, provider))
+    // A conversation started in Slack answers there too, from the coworker's own app.
+    const conversationId = audience.conversationId
+    if (agent && conversationId) after(() => relayToSlack(supabase, { workspaceId: engine.workspaceId, agent: { id: agent.id, engine_agent_id: payload.agentId }, conversationId, notification }).catch(err => console.error('[apps:slack] the answer did not reach Slack', err)))
     if (!engine.isSandbox && !isSilentRoutineEnd(notification)) {
         const sourceKey = incidentKeyFor({ event: notification.event, kind: notification.kind, agentId: notification.agentId, source: notification.source, metadata: notification.metadata, sessionId: notification.sessionId })
         await pushNotification(supabase, { workspaceId: engine.workspaceId, agentId: address, agentName: agent?.name ?? 'your coworker', conversationId: audience.conversationId, sourceKey, notification, recipients, members: audience.members, notificationIds: Object.fromEntries(Object.keys(recipients).map(userId => [userId, stored.id])) })
@@ -227,6 +237,19 @@ async function notifyingAgent(supabase: ServiceRoleClient, workspaceId: number, 
     return (await selectMaybeSingle(supabase, 'agents', ['id', 'name', 'space_id', 'kind'] as const, { workspace_id: workspaceId, engine_agent_id: engineAgentId })).data
 }
 
+// A run of a paused conversation, the engine's own once the plan reset or one someone started: the
+// pause is over, and the conversation works again, which the chat attaches to. Only a paused row
+// matches. The engine waits for this start to be delivered before such a run goes on, so a new pause
+// of that same run always lands after it.
+export async function liftLimitPause(workspaceId: number, engineAgentId: string, engineSessionId: string): Promise<void> {
+    const supabase = createServiceRoleClient()
+    const agent = await notifyingAgent(supabase, workspaceId, engineAgentId)
+    if (!agent) return
+    const { data: updated, error } = await supabase.from('sessions').update<SessionUpdate>({ status: 'working', limit_resumes_at: null }).eq('agent_id', agent.id).eq('engine_session_id', engineSessionId).not('limit_resumes_at', 'is', null).select('id')
+    if (error) console.error('[notification] failed to lift the paused session', error)
+    if (agent.kind === 'foreman') for (const row of updated ?? []) await copyToShippedForemanRow(row.id)
+}
+
 function isCancelled(notification: StoredNotification): boolean {
     return (notification.metadata as { status?: unknown } | null)?.status === 'cancelled'
 }
@@ -238,7 +261,7 @@ async function applySessionStatus(supabase: ServiceRoleClient, agent: { id: stri
     try {
         // An archived conversation stays idle: the end of the run its archiving stopped must not bring
         // it back among what waits on someone.
-        let query = supabase.from('sessions').update<SessionUpdate>({ status }, { count: 'exact' }).eq('agent_id', agentId).eq('engine_session_id', notification.sessionId).is('archived_at', null)
+        let query = supabase.from('sessions').update<SessionUpdate>({ status, limit_resumes_at: limitResumesAt(notification) }, { count: 'exact' }).eq('agent_id', agentId).eq('engine_session_id', notification.sessionId).is('archived_at', null)
         // The other awaiting_* states hold because the run stopped on them and never emitted its
         // `done`. An `info` notification does not stop the run, so that `done` does arrive, seconds
         // later: without this guard it would clear the acknowledgement the notification just asked for.
@@ -418,32 +441,7 @@ async function emailIncident(supabase: ServiceRoleClient, context: IncidentConte
         })
         return ok
     }
-    if (!(await attempted(() => sendWithinCap(supabase, context, { kind, key, userId, now }, send)))) await dropIncident(supabase, userId, key)
-}
-
-// A person of an organization may have several of its workspaces: the one the notification is in goes
-// with the link.
-function attempted(send: () => Promise<boolean>): Promise<boolean> {
-    return send().catch((err: unknown) => {
-        console.error('[notification] failed to send the incident', err)
-        return false
-    })
-}
-
-// Recorded before it is counted, so two coworkers stopping at once cannot both take the last email of
-// the day, and struck off again when it did not leave.
-async function sendWithinCap(supabase: ServiceRoleClient, context: IncidentContext, { kind, key, userId, now }: Pick<IncidentEmail, 'kind' | 'key' | 'userId' | 'now'>, send: () => Promise<boolean>): Promise<boolean> {
-    const { data: dispatch, error } = await supabase
-        .from('notification_email_dispatches')
-        .insert<DispatchInsert>({ notification_id: context.notificationId, user_id: userId, workspace_id: context.workspaceId, source_key: key, kind, status: 'sent' })
-        .select('id')
-        .single()
-    if (error) throw new Error(error.message)
-
-    const { data: count } = await selectCount(supabase, 'notification_email_dispatches', { user_id: userId, status: 'sent', created_at: { gte: new Date(now.getTime() - DAILY_EMAIL_WINDOW_MS).toISOString() } })
-    const sent = (count ?? 0) <= DAILY_EMAIL_CAP && (await attempted(send))
-    if (!sent) await supabase.from('notification_email_dispatches').delete().eq('id', dispatch.id)
-    return sent
+    if (!(await attempted(() => sendWithinCap(supabase, { notificationId: context.notificationId, workspaceId: context.workspaceId, kind, key, userId, now }, send)))) await dropIncident(supabase, userId, key)
 }
 
 async function resolveIncidents(supabase: ServiceRoleClient, keys: string[]): Promise<void> {

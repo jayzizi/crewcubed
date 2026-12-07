@@ -6,6 +6,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { WorkspaceContext } from '@/app/api/_auth/ownership'
 import type { Database } from '@/app/api/database.types'
 import { forgetMachine } from '@/lib/engine/engine-memory'
+import { pageOfMessages } from '@/lib/engine/message-page'
 import type { EngineMessage, EngineRun } from '@/lib/engine/types'
 import { fakeSupabase, tableResolver, writeMethodOf, type FakeSupabase, type SupabaseResolver } from '@/test/supabase-fake'
 
@@ -22,6 +23,7 @@ const engine = vi.hoisted(() => ({
     reconnectRun: vi.fn<typeof import('@/lib/engine/client').reconnectRun>(),
     cancelRun: vi.fn<typeof import('@/lib/engine/client').cancelRun>(),
     getSessionMessages: vi.fn<typeof import('@/lib/engine/client').getSessionMessages>(),
+    getSessionMessagePage: vi.fn<typeof import('@/lib/engine/client').getSessionMessagePage>(),
     listRuns: vi.fn<typeof import('@/lib/engine/client').listRuns>(),
     listSkillProposals: vi.fn<typeof import('@/lib/engine/client').listSkillProposals>(),
     getRunSteps: vi.fn<typeof import('@/lib/engine/client').getRunSteps>(),
@@ -29,6 +31,7 @@ const engine = vi.hoisted(() => ({
     // The box's /health is not part of the conversation under test.
     supportsForemanVault: vi.fn(async () => false),
     supportsBrainSkillAudience: vi.fn(async () => false),
+    supportsServiceTarget: vi.fn(async () => false),
 }))
 
 vi.mock('@/app/api/_auth/ownership', async importOriginal => ({
@@ -51,6 +54,11 @@ vi.mock('@/supabase/session/getServerSession', async importOriginal => {
         },
     }
 })
+// An engine that predates paging answers the whole conversation, which the hub cuts the same way.
+beforeEach(() => {
+    engine.getSessionMessagePage.mockImplementation(async (conn, agentId, sessionId, query) => pageOfMessages(await engine.getSessionMessages(conn, agentId, sessionId), query))
+})
+
 vi.mock('@/lib/engine/client', async importOriginal => ({ ...(await importOriginal<typeof import('@/lib/engine/client')>()), ...engine }))
 vi.mock('@/lib/services/embed', () => ({ embedTextShared: async () => null }))
 vi.mock('@/lib/ai/generate-title', () => ({ generateSessionTitle: async () => 'Bakeries to call' }))
@@ -287,6 +295,14 @@ describe('the Chief of Staff on the engine', () => {
         const thread = (await expectContract(mobileApi.getForemanConversation, await callRoute(GET, mobileApi.getForemanConversation, { query: { sessionId: 'fm-thread' } }))) as { sessionId: string; title: string; activeRunId: string | null }
         expect(thread).toMatchObject({ sessionId: 'fm-thread', title: 'Quarterly plan', activeRunId: 'run-43' })
         expect(engine.getSessionMessages).toHaveBeenCalledWith(expect.anything(), FOREMAN_AGENT_ID, 'eng-fm-2')
+    })
+
+    it('opens on the last turns of General when asked a page at a time', async () => {
+        const { GET } = await import('@/app/api/chat/foreman/engine/route')
+        const general = (await expectContract(mobileApi.getForemanConversation, await callRoute(GET, mobileApi.getForemanConversation, { query: { paged: '1' } }))) as { sessionId: string; messages: UIMessage[]; olderCursor: string | null }
+        expect(general.sessionId).toBe('fm-general')
+        expect(general.olderCursor).toBeNull()
+        expect(engine.getSessionMessagePage).toHaveBeenCalledWith(expect.anything(), FOREMAN_AGENT_ID, 'eng-fm-1', { turns: 30 })
     })
 
     it('opens empty when the conversation cannot be read', async () => {

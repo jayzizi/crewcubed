@@ -22,7 +22,9 @@
             "message_received": "מגיעה הודעה",
             "accepted_invitation": "הזמנה מתקבלת על ידי הנמען",
             "invitation_received": "מתקבלת הזמנה"
-        }
+        },
+        "slackOwnApp": "ב-Slack, העמית הוא אפליקציה נפרדת, בשם שלו. אפשר להוסיף אותו מ-Slack Pro.",
+        "slackOpen": "לפתוח את Slack Pro"
     },
     "authMethod": {
         "label": {
@@ -177,6 +179,7 @@
         "loadFailed": "לא ניתן לטעון את {name}.",
         "notFoundSkipped": "לא נמצא בקטלוג, דולג.",
         "notNow": "לא עכשיו",
+        "unreachable": "אי אפשר להגיע לעמית הזה מהצ׳אט הזה.",
         "connect": "לחבר",
         "cancel": "ביטול",
         "connected": "{name} חובר",
@@ -188,7 +191,15 @@
         "nextApp": "האפליקציה הבאה",
         "fromVault": "כבר ב-Vault",
         "useAccount": "להשתמש ב-{label}",
-        "connectNew": "חשבון חדש"
+        "connectNew": "חשבון חדש",
+        "otherAccountHint": "כדי לבחור חשבון אחר, קודם צריך להתנתק מ-{name} בדפדפן הזה.",
+        "computer": {
+            "divider": "או בחינם",
+            "or": "או",
+            "use": "להשתמש ב-{site} במחשב",
+            "chosenTitle": "במחשב, ב-{site}",
+            "chosenHint": "אני פותח אותו ומעביר לך את שלב ההתחברות."
+        }
     },
     "signInPopup": {
         "connecting": "מתחבר ל-{name}…",
@@ -205,5 +216,15 @@
         "dev": "פיתוח",
         "productivity": "פרודוקטיביות",
         "other": "אחר"
+    },
+    "thirdParty": {
+        "filter": "סינון",
+        "direct": "ישיר",
+        "premium": "פרימיום",
+        "through": "עובר דרך {name}",
+        "directHint": "ללא צד שלישי",
+        "premiumHint": "אפליקציות בתשלום כמו LinkedIn Pro",
+        "hiddenByFilter": "{count, plural, one {אפליקציה אחת מוסתרת על ידי הסינון} other {# אפליקציות מוסתרות על ידי הסינון}}",
+        "clearFilters": "ניקוי הסינון"
     }
 }

@@ -37,7 +37,7 @@ Once your team is built, the Chief of Staff waits in a corner of the board as an
 
 When it needs you while its chat is closed, the orb shows a card: **Needs your answer** or **Needs your approval**, with **Answer** or **Review** to open it and **Later** to put it aside.
 
-In the **Classic** view of the workspace, the Chief of Staff sits at the top of the list of coworkers, with the last thing said in your conversations with it. Click it and its chat takes the middle, laid out like a coworker's: **General** and the threads you opened as tabs, **+** for a new one beside them, and the speech bubble button at the end of the bar for every conversation, with **Needs you** to keep the ones waiting on you. The open threads are the same on [all your devices](/concepts#session). When the page reloads, after an update for example, the chat comes back on the conversation you left on that device; one you picked since on another device is offered from **General** with **Continue**. To rename a thread, double-click its tab, or right-click the tab and pick **Rename**: the new name shows on every device. Closing one that still works asks first. In the speech bubble list, hover a thread to archive it, or open its **…** menu to rename, archive or delete it, as in a coworker's [Threads](/concepts#archive-and-delete-a-thread); the archived ones fold into **Archived** at the bottom, where **Restore** brings one back. **General** stays on top and is never archived. Its **…** menu opens a new conversation or its card. On your phone, see [iPhone and Android app](/iphone-app).
+In the **Classic** view of the workspace, the Chief of Staff sits at the top of the list of coworkers, with the last thing said in your conversations with it. Click it and its chat takes the middle, laid out like a coworker's: **General** and the threads you opened as tabs, **+** for a new one beside them, and the speech bubble button at the end of the bar for every conversation, with **Needs you** to keep the ones waiting on you. The open threads are the same on [all your devices](/concepts#session). When the page reloads, after an update for example, the chat comes back on the conversation you left on that device; one you picked since on another device is offered from **General** with **Continue**. To rename a thread, double-click its tab, or right-click the tab and pick **Rename**: the new name shows on every device. Closing one that still works asks first. In the speech bubble list, hover a thread to archive it, or open its **…** menu to rename, archive or delete it, as in a coworker's [Threads](/concepts#archive-and-delete-a-thread); the archived ones fold into **Archived** at the bottom, where **Restore** brings one back. **General** stays on top and is never archived; the **…** at the end of its line in that list clears it (see [Clear General](#clear-general)). The **…** menu of the Chief of Staff's tile opens a new conversation or its card. On your phone, see [iPhone and Android app](/iphone-app).
 
 <Shot src="/images/chief-of-staff/simple-view" alt="The classic view: the Chief of Staff and the coworkers grouped by Box on the left, the Chief of Staff chat in the middle" />
 
@@ -92,7 +92,7 @@ The card opens the screens a coworker's card opens, on what the Chief of Staff k
 
 | On the card | What it holds |
 | --- | --- |
-| **Apps** | The apps of the library it works with, the entries of the [Vault](/vault) attached to it and its MCP servers, as on a coworker's **Apps** tab. An app connected here goes to the Vault, attached to the Chief of Staff. A [paid app](/billing#paid-apps) (LinkedIn Pro, WhatsApp Pro) is attached to it as to a coworker, and a new message wakes it up when you ask for it, in a thread like the run of one of its routines. An admin can also ask it to add or remove one itself: it declares the app, and you finish the sign-in here. See [Apps](/agents/apps) |
+| **Apps** | The apps of the library it works with, the entries of the [Vault](/vault) attached to it and its MCP servers, as on a coworker's **Apps** tab. An app connected here goes to the Vault, attached to the Chief of Staff. A [paid app](/billing#paid-apps) (LinkedIn Pro, WhatsApp Pro) is attached to it as to a coworker, and a new message wakes it up when you ask for it, in a thread like the run of one of its routines. An admin can also ask it to add or remove one itself: it declares the app, and you finish the sign-in here. Ask it to connect an app for a coworker (*connect my WhatsApp to Nova*) and the card in its chat connects the app to that coworker, a paid app's account picked or added right there. See [Apps](/agents/apps) |
 | **Skills** | The skills it follows. See [Skills](/agents/skills) |
 | **Knowledge** | What it remembers. See [Memory](/concepts#memory) |
 | **Routines** | Its own scheduled tasks and webhook triggers. See [Automations](/agents/automations) |
@@ -159,6 +159,12 @@ Your main conversation is **General**. Click **New conversation** to open a thre
 
 A thread that waits on your answer or your approval shows **Needs you** on its line in General. Click the line to answer it right there, the way you answer a coworker's thread from its General (see [Human in the loop](/agents/human-in-the-loop)), or **Open conversation** to go to the thread.
 
+### Clear General
+
+Click a message in a conversation with the Chief of Staff to select it, then **Delete** (or <kbd>⌫</kbd>) removes it for good after asking, as in a coworker's chat (see [Edit, delete and copy a message](/concepts#edit-delete-and-copy-a-message)). **Copy** copies its text. The bar of a selected message has no Edit nor Copy link, and Regenerate stays in the row under an answer that is not selected.
+
+To empty **General** at once, open **Conversations**, then the **…** menu of **General** and pick **Clear conversation**. After you confirm, every message of General is deleted for good, on the workspace's machine too: the Chief of Staff no longer sees it, and your next message starts a new General. Your threads stay; delete them one by one from the same list. What the Chief of Staff already saved elsewhere stays too: its memory, [your instructions](#your-instructions) and the pages of the [Brain](/brain). **Clear conversation** waits while it is answering in General, and needs a machine updated since it shipped. Only your own General is cleared: your teammates keep theirs. The nightly [backups](/concepts#backups) of the machine still hold it until they expire.
+
 Each member of the workspace has their own conversations with the Chief of Staff. It acts with your own rights: a member who cannot manage a Box cannot have it change that Box either. See [Teams and workspaces](/teams).
 
 ### Its model
@@ -175,9 +181,10 @@ Ask in plain words. The Chief of Staff does the work itself, then puts a row und
 | **Propose a team** | Lays out your Boxes by team, client or project and proposes the coworkers for each |
 | **Install a template** | Installs a free template from the library into a Box. For a paid template, it opens the template card so you buy it yourself. See [Templates](/templates/install) |
 | **Set up apps** | Finds the app in the library and attaches it, then leaves you a row to sign in from the coworker's **Apps** tab. It never asks for a password or a key in the chat. See [Apps](/agents/apps) |
-| **Manage the Vault** | Says what the [Vault](/vault) holds, whether each entry works and which coworkers have it, then lends an entry to a coworker or to every coworker, takes it back, or renames an account. It adds an app of the library or a custom MCP server, then opens the Vault on it for you to sign in or type the key, and does the same for an entry whose sign-in expired. A secret or an API key you want in the Vault, or a new one for an entry, is typed in its masked form: the value goes straight to the Vault and never enters the chat. Before deleting one, it names the coworkers that lose it and waits for your yes. It acts with your rights: what you cannot change in the Vault, it cannot either |
+| **Manage the Vault** | Says what the [Vault](/vault) holds, whether each entry works and which coworkers have it, then lends an entry to a coworker or to every coworker, takes it back, or renames an account or a secret. It adds an app of the library or a custom MCP server, then opens the Vault on it for you to sign in or type the key, and does the same for an entry whose sign-in expired. A secret or an API key you want in the Vault, or a new one for an entry, is typed in its masked form: the value goes straight to the Vault and never enters the chat. Before deleting one, it names the coworkers that lose it and waits for your yes. It acts with your rights: what you cannot change in the Vault, it cannot either |
 | **Know your company** | Reads the website you give it, names the workspace after your company and fills the [Brain](/brain) from it. Admins only |
 | **Brief a coworker** | Sends it a task, follows the run and reports back |
+| **Stop a coworker** | Stops the run of a coworker that is still working, right away, without deleting it, then says how it ended and which coworkers are still at work, such as the next one in a chain it had already handed work to. What the coworker did before it stopped stays done, and you can run it again. It stops only what you may stop yourself |
 | **Answer your inbox** | Answers the questions, approvals and skill proposals your coworkers left waiting on you, in your name, once you told it what to say. See [Answer your inbox](#answer-your-inbox) |
 | **Schedule or trigger work** | Creates scheduled tasks and webhook triggers, on a coworker or on itself. See [Automations](/agents/automations) |
 | **Keep data** | Stores what it collects in a database of its own and shows it as a table in the chat, whose button opens the table on its card. See [Data](/agents/data) |
@@ -190,6 +197,7 @@ Ask in plain words. The Chief of Staff does the work itself, then puts a row und
 | **Work on your computer** | Runs a command, reads or writes files, or starts a long job on a computer you linked, named with `#`, once you said yes. See [Computers](/computers) |
 | **Invite your team** | Asks you for the addresses, shows them back, and sends the invitations you confirm. Admins only. See [Teams and workspaces](/teams) |
 | **Open a setting** | Opens the right panel (billing, members, notifications, AI providers, API keys) for you to change it yourself |
+| **Run on your own plan** | Leaves a card to connect your Claude, ChatGPT, SuperGrok or OpenCode plan, or an API key, so your coworkers stop spending Rerun credit. See [Run your coworkers on your own plan](#run-your-coworkers-on-your-own-plan) |
 | **Answer a question about Rerun** | Searches these docs and answers with the link of the passage it used |
 | **Pass a request to the Rerun team** | On Rerun Cloud, when you ask for something Rerun cannot do yet or hit a bug of Rerun, says what works today and drafts a request you send, edit or skip. See [Human in the loop](/agents/human-in-the-loop#the-pauses) |
 
@@ -221,7 +229,7 @@ New workspaces get a **Getting started** checklist in the bottom-left corner of 
 | --- | --- |
 | **Verify your phone number** | Only for an account whose signup asked for one |
 | **Create your first coworker** | A coworker is created in the workspace |
-| **Plug in your AI subscription** | Claude, ChatGPT, Gemini or your own API key is connected |
+| **Plug in your AI subscription** | A Claude, ChatGPT or SuperGrok subscription, or your own API key, is connected |
 | **Invite a teammate** | An invitation is sent, or a second member joins |
 | **Schedule a recurring task** | A coworker gets a scheduled task |
 | **Add a payment method** | A card is added. Nothing is charged today |
@@ -229,6 +237,18 @@ New workspaces get a **Getting started** checklist in the bottom-left corner of 
 Click a step to get it done: the phone opens your account, the payment method opens the card form, the AI subscription and the invitation open their settings panel, and the other steps send a request to the Chief of Staff, who walks you through. Until the list is done or hidden, the Chief of Staff also offers its next step in its chat, one at a time, once it has answered what you asked.
 
 Click **Hide** to put the list away, and bring it back from **Getting started** in the **Help** menu.
+
+### Run your coworkers on your own plan
+
+Right after it creates your first coworker, before that coworker starts its setup, the Chief of Staff leaves a card under its answer. The card shows the Rerun credits you have left and one row per plan this workspace can use: **Claude Pro or Max**, **ChatGPT Plus or Pro**, **SuperGrok** and **OpenCode Go**. On your own plan, a run costs no credit.
+
+- **Connect** on a row opens [AI providers](/agents/configure#the-ai-providers-dialog) on that plan. Once it is connected, the card says so.
+- **Use an API key** opens AI providers on its list, where you add a key.
+- **Not now** folds the card. The Chief of Staff stops suggesting it, and offers it one more time only, when less than a fifth of your credit is left.
+
+The card shows in the web and desktop apps. In the mobile app, the Chief of Staff points you to AI providers instead.
+
+The card only lists what your workspace can run: Grok and OpenCode appear where the machine supports them, and a lifetime plan restricted from Claude does not see Claude. Without metered credit, a self-hosted install for example, the card shows no credit meter.
 
 ### The reward
 

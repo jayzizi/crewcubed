@@ -47,6 +47,12 @@
         },
         "lifetimeSlot": {
             "detail": "בחיוב חודשי, בנפרד מתוכנית ה-lifetime שלך"
+        },
+        "perCoworker": {
+            "subscriberTrial": "לאחר מכן {price} לכל עמית, בחיוב יחד עם התוכנית שלך",
+            "workspaceTrial": "לאחר מכן {price} לכל עמית, בחיוב יחד עם התוכנית שלך",
+            "lifetimeTrial": "לאחר מכן {price} לכל עמית, בחיוב חודשי",
+            "buySlot": "{price} לכל עמית"
         }
     },
     "connectHint": {
@@ -69,7 +75,8 @@
     "presentation": {
         "pitch": {
             "linkedin": "העמיתים שלך מאתרים לקוחות פוטנציאליים מחשבון ה-LinkedIn שלך. הם כותבים, מתחברים ועוקבים בשבילך.",
-            "whatsapp": "העמיתים שלך עונים ממספר ה-WhatsApp שלך. הם קוראים את השיחה, משיבים ועוקבים בשבילך."
+            "whatsapp": "העמיתים שלך עונים ממספר ה-WhatsApp שלך. הם קוראים את השיחה, משיבים ועוקבים בשבילך.",
+            "slack": "העמיתים שלך מצטרפים ל-Slack שלך בשם שלהם. כל אחד יכול לתייג אותם או לשלוח להם הודעה ישירה."
         },
         "capabilities": {
             "linkedinMessages": {
@@ -95,6 +102,18 @@
             "whatsappCareful": {
                 "title": "זהיר עם המספר שלך",
                 "text": "נשאר בתוך המגבלות היומיות של WhatsApp ולעולם לא כותב לזרים."
+            },
+            "slackProfile": {
+                "title": "פרופיל משלהם",
+                "text": "כל עמית הוא אפליקציה ב-Slack שלך, עם השם והפנים שלו."
+            },
+            "slackThreads": {
+                "title": "תשובות בשרשור",
+                "text": "תיוג או הודעה ישירה מפעילים את העמית, והתשובה מגיעה לאותו שרשור."
+            },
+            "slackApprovals": {
+                "title": "שאלות ככפתורים",
+                "text": "אישורים ושאלות חוזרים ככפתורים, והשיחה נמצאת גם ב-{brand}."
             }
         }
     },
@@ -104,9 +123,11 @@
         "freeSlotHint": {
             "subscriberTrial": "לחבר חשבון, בחינם למשך {days} ימים",
             "workspaceTrial": "לחבר חשבון, $0 בתקופת הניסיון",
-            "default": "לחבר חשבון {provider} כדי למלא אותה"
+            "default": "לחבר חשבון {provider} כדי למלא אותה",
+            "slack": "אפשר להוסיף עמית ל-Slack כדי למלא את המשבצת"
         },
         "addAnother": "להוסיף חשבון נוסף",
+        "addAnotherCoworker": "להוסיף עמית נוסף",
         "addAnotherHint": "מוסיף לתוכנית שלך משבצת ב-{price}",
         "addAnotherHintLifetime": "מוסיף משבצת ב-{price}",
         "status": {
@@ -122,7 +143,10 @@
             "rateLimited": "בהפסקה ליום אחד, {provider} ביקש להאט",
             "unpaid": "המשבצת שלו לא שולמה",
             "unused": "עדיין אף עמית לא משתמש בו. אפשר לבחור אותו בשירותים של עמית.",
-            "usedBy": "בשימוש של {names}"
+            "usedBy": "בשימוש של {names}",
+            "slackIn": "ב-Slack",
+            "slackWaiting": "ממתין לאישור ב-Slack",
+            "slackRemoved": "הוסר מ-Slack, צריך לאשר שוב"
         },
         "defaultName": "חשבון {provider}",
         "reconnect": "לחבר מחדש",
@@ -143,6 +167,7 @@
         "connectedIcon": "{provider} מחובר",
         "title": "{app} פעיל",
         "body": "<b>{label}</b> מחובר. אפשר לבחור אותו בשירותים של עמית כדי להפעיל אותו.",
+        "bodySlack": "<b>{label}</b> נמצא ב-Slack שלך. שלח לו הודעה ישירה, או הזמן אותו לערוץ ותייג אותו.",
         "yourAccount": "החשבון שלך",
         "done": "סיום"
     },

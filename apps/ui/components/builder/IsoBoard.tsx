@@ -27,12 +27,14 @@ import { useDiscoveriesStore } from '@/stores/discoveries.store'
 import { useTeamCursors } from '@/supabase/useTeamCursors'
 import { usePageAttention } from '@/hooks/usePageAttention'
 import { useWorkspaceAccess } from '@/hooks/useWorkspaceAccess'
+import { useWorkspaceFeature } from '@/components/workspace/workspace-features'
 import { useBoxViewer, useManageableSpaceIds } from '@/hooks/useBoxAccess'
 import { boxContainerFor, boxTileFor, emptyBoardOffersBox, placementNeedsBoxFirst } from '@/lib/board/box-controls'
 import { flushCamera, readCamera, writeCamera } from '@/lib/camera-storage'
 import { attentionCountByAgent } from '@/lib/board/attention'
 import { useNextRuns } from '@/hooks/useNextRuns'
 import { useUnseenGroups } from '@/hooks/useUnseenGroups'
+import { wasOpenedHere } from '@/hooks/useSessionTabs'
 import { useUnseenRunsStore } from '@/stores/unseen-runs.store'
 import { containerFromSpace, linksFromSessions, tileFromAgent } from '@/lib/board/iso-adapter'
 import { useKitTranslations } from '@rerun/ui/locale'
@@ -79,6 +81,7 @@ export function IsoBoard({ onRequestRecruitAgent, onRequestBoxAgent, initialSpac
     const tToasts = useTranslations('builder.boardToasts')
     const { workspace } = useSession()
     const { access: workspaceAccess, needsMachineReason } = useWorkspaceAccess()
+    const createCoworkers = useWorkspaceFeature('createCoworkers')
     const { cursors, onPointerWorldMove } = useTeamCursors(workspace?.id)
     const agents = useBoardStore(s => s.agents)
     const spaces = useBoardStore(s => s.spaces)
@@ -167,7 +170,7 @@ export function IsoBoard({ onRequestRecruitAgent, onRequestBoxAgent, initialSpac
     const agentIdeas = useAgentIdeas()
     const industry = useOnboardingIndustry()
     const tSuggestions = useTranslations('agentSuggestions')
-    const invitesAgents = hydrated && !!workspace && !isSandbox && !needsMachineReason && !guidedByForeman && !startingFirstAgent && !placement && !placingAgentId && mode !== 'space'
+    const invitesAgents = hydrated && !!workspace && createCoworkers && !isSandbox && !needsMachineReason && !guidedByForeman && !startingFirstAgent && !placement && !placingAgentId && mode !== 'space'
     const boxInvites = useMemo(() => {
         const invites = new Map<string, Pick<Container, 'cta' | 'ctaExamples'>>()
         if (!invitesAgents) return invites
@@ -202,7 +205,9 @@ export function IsoBoard({ onRequestRecruitAgent, onRequestBoxAgent, initialSpac
                                   ? { ...PLACEHOLDER_CONTAINER, variant: 'default' as const, placeholderLabel: undefined, readOnly: memberWithoutBox }
                                   : parkedTitle
                                     ? { ...PLACEHOLDER_CONTAINER, placeholderLabel: t('installTemplate', { title: parkedTitle }) }
-                                    : memberWithoutBox
+                                    : !createCoworkers
+                                      ? { ...PLACEHOLDER_CONTAINER, variant: 'default' as const, placeholderLabel: undefined, readOnly: true }
+                                      : memberWithoutBox
                                       ? { ...MEMBER_PLACEHOLDER_CONTAINER, placeholderLabel: t('createBox') }
                                       : { ...PLACEHOLDER_CONTAINER, placeholderLabel: t('recruitFirst') },
                       ]
@@ -213,7 +218,7 @@ export function IsoBoard({ onRequestRecruitAgent, onRequestBoxAgent, initialSpac
                       const numbered = number ? { ...container, label: t('numberedBox', { number, name: container.label ?? '' }) } : container
                       return boxContainerFor(invite ? { ...numbered, ...invite } : numbered, manageableSpaceIds.has(space.id), tErrors('boxManagerOnly'))
                   }),
-        [showPlaceholder, emptyOnboardingBoard, isSandbox, workspaceAccess, startingFirstAgent, placing, parkedTitle, memberWithoutBox, realSpaces, boxInvites, shortcutNumbers, manageableSpaceIds, t, tKit, tErrors]
+        [showPlaceholder, emptyOnboardingBoard, isSandbox, workspaceAccess, startingFirstAgent, placing, parkedTitle, memberWithoutBox, createCoworkers, realSpaces, boxInvites, shortcutNumbers, manageableSpaceIds, t, tKit, tErrors]
     )
     const containers = boardContainers
 
@@ -231,13 +236,14 @@ export function IsoBoard({ onRequestRecruitAgent, onRequestBoxAgent, initialSpac
         if (foreman.open) foreman.close()
     }, [belowMd, guidedByForeman])
     const unseenGroups = useUnseenGroups()
-    // A coworker with results opens on the newest one: opening it is what marks it read, and the
-    // runs of the same scheduled task go with it.
+    // A coworker opened in this browser before comes back on the conversation left on screen, its
+    // results still counted on its badge. Only the first time does it open on the newest result:
+    // opening it is what marks it read, and the runs of the same scheduled task go with it.
     const handleTileSelect = useCallback(
         (id: string | null) => {
             dismissForemanSheet()
             const latest = id ? unseenGroups.find(group => group.agentId === id) : undefined
-            if (!id || !latest) {
+            if (!id || !latest || wasOpenedHere(id)) {
                 selectAgent(id)
                 return
             }
@@ -457,7 +463,7 @@ export function IsoBoard({ onRequestRecruitAgent, onRequestBoxAgent, initialSpac
     // Ajout d'une Box par une face d'une Box existante. Fermé pendant l'onboarding (le placeholder
     // n'est pas une vraie Box), en sandbox (la Box y est posée toute seule) et pendant un
     // placement d'agent, où le board est déjà en train de raconter autre chose.
-    const canAddSpace = !!workspace && !isSandbox && !showPlaceholder && !placing
+    const canAddSpace = !!workspace && createCoworkers && !isSandbox && !showPlaceholder && !placing
     const handleContainerAdd = useCallback((spaceId: string, side: ContainerSide) => setClaimTarget({ spaceId, side }), [])
     const handleContainerAddPreview = useCallback(
         (spaceId: string, side: ContainerSide) => {
@@ -493,7 +499,7 @@ export function IsoBoard({ onRequestRecruitAgent, onRequestBoxAgent, initialSpac
                     placingTile={placingTile}
                     placementContainerId={placement?.spaceId ?? (showPlaceholder ? PLACEHOLDER_ID : null)}
                     clampPlacementToContainer={showPlaceholder}
-                    canDraw={!!workspace}
+                    canDraw={!!workspace && createCoworkers}
                     drawColor={SPACE_COLOR}
                     showViewControls
                     viewControlsPlacement="top-right"

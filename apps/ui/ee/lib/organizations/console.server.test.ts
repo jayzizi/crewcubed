@@ -14,7 +14,7 @@ vi.mock('next/navigation', () => ({
     },
 }))
 vi.mock('@/supabase/serviceRole', () => ({ createServiceRoleClient: () => mocks.client }))
-vi.mock('@/supabase/session/getServerSession', () => ({ getSessionIdentity: mocks.getSessionIdentity, getAuthUser: vi.fn(), getServerSession: vi.fn(), getSessionWorkspace: vi.fn() }))
+vi.mock('@/supabase/session/getServerSession', () => ({ getSessionIdentity: mocks.getSessionIdentity, getAuthUser: vi.fn(), getServerSession: vi.fn() }))
 vi.mock('@/lib/brand/server', () => ({ getBrand: async () => RERUN_BRAND }))
 vi.mock('@rerun/cloud/organizations', () => ({ get ORGANIZATIONS_ENABLED() { return mocks.enabled } }))
 vi.mock('@rerun/cloud/organizations.server', () => ({ organizationBrandOfWorkspace: async () => null, readOrganizationMachine: async () => null, readOrganizationMachines: async () => new Map() }))

@@ -1,4 +1,4 @@
-import { RERUN_BRAND } from '@rerun/contracts'
+import { DEFAULT_WORKSPACE_SETTINGS, RERUN_BRAND } from '@rerun/contracts'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { ADMIN, CLIENT, EMAILS, HAVRE, NORDLYS, organizationWorld, OWNER, RIVAL, RIVAL_CLIENT, RIVAL_WORKSPACE, STRANGER, type OrganizationWorld } from '@/ee/test/organization-world'
@@ -90,13 +90,19 @@ const CONSOLE: Record<string, { args: Call; reads?: true; min: 'admin' | 'owner'
     listOrganizationApiKeysAction: { args: () => [], reads: true, min: 'admin', workspace: false },
     createOrganizationApiKeyAction: { args: () => [{ name: 'CI', access: 'write', expiresInDays: null }], min: 'owner', workspace: false },
     revokeOrganizationApiKeyAction: { args: (_id, _person, invitation) => [invitation], min: 'owner', workspace: false },
+    loadOrganizationDefaultsAction: { args: () => [], reads: true, min: 'admin', workspace: false },
+    saveOrganizationDefaultsAction: { args: () => [DEFAULT_WORKSPACE_SETTINGS], min: 'admin', workspace: false },
+    loadWorkspaceAccessAction: { args: id => [id], reads: true, min: 'admin', workspace: true },
+    saveWorkspaceAccessAction: { args: id => [id, null], min: 'admin', workspace: true },
+    loadOrganizationModelsAction: { args: () => [], reads: true, min: 'admin', workspace: false },
+    saveOrganizationModelsAction: { args: () => [{ monthlyCapUsd: 50 }], min: 'owner', workspace: false },
 }
 // Open to whoever holds the link, and to the person it was sent to.
 const BY_INVITATION = ['loadOrganizationInvitationAction', 'acceptOrganizationInvitationAction']
 
 const names = Object.keys(CONSOLE)
 // Act on the caller's own organization, whatever they are given.
-const ON_ITSELF = ['inviteOrganizationTeamMemberAction', 'updateOrganizationBrandAction', 'addOrganizationDomainAction', 'setOrganizationEmailDomainAction', 'checkOrganizationEmailDomainAction', 'removeOrganizationEmailDomainAction', 'createOrganizationApiKeyAction']
+const ON_ITSELF = ['inviteOrganizationTeamMemberAction', 'updateOrganizationBrandAction', 'addOrganizationDomainAction', 'setOrganizationEmailDomainAction', 'checkOrganizationEmailDomainAction', 'removeOrganizationEmailDomainAction', 'createOrganizationApiKeyAction', 'saveOrganizationModelsAction']
 const writes = names.filter(name => !CONSOLE[name].reads)
 const onWorkspaces = names.filter(name => CONSOLE[name].workspace)
 const ownerOnly = names.filter(name => CONSOLE[name].min === 'owner')
@@ -210,11 +216,23 @@ describe('a suspended organization', () => {
         world.rows('organizations')[0].status = 'suspended'
     })
 
-    it.each(writes)('%s is refused', async name => {
+    // Its keys still read: taking one away is the one change left to its owner.
+    const STILL_OPEN = ['revokeOrganizationApiKeyAction']
+
+    it.each(writes.filter(name => !STILL_OPEN.includes(name)))('%s is refused', async name => {
         const before = snapshot()
         expect(await run(name, CONSOLE[name].args(CLIENT, ADMIN, TEAM_INVITE))).toMatchObject({ ok: false, code: 'organizationSuspended' })
         expect(snapshot()).toBe(before)
         expect(written()).toEqual([])
+    })
+
+    it('still lets an owner revoke an API key, and no one else', async () => {
+        world.rows('organization_api_keys').push({ id: TEAM_INVITE, organization_id: NORDLYS, name: 'CI', key_prefix: 'rko_abc', key_hash: 'hash', access: 'read', created_by: OWNER, created_at: '1', expires_at: null, revoked_at: null, last_used_at: null })
+        signedIn(ADMIN)
+        expect(await run('revokeOrganizationApiKeyAction', [TEAM_INVITE])).toMatchObject({ ok: false, code: 'organizationOwnerOnly' })
+        signedIn(OWNER)
+        expect(await run('revokeOrganizationApiKeyAction', [TEAM_INVITE])).toMatchObject({ ok: true })
+        expect(world.rows('organization_api_keys')[0].revoked_at).toEqual(expect.any(String))
     })
 
     it.each(names.filter(name => CONSOLE[name].reads))('%s still answers', async name => {

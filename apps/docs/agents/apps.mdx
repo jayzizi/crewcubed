@@ -26,9 +26,11 @@ A coworker can hold several accounts of the same app, each with its own label (f
     - **Library**: every other app, each with **Add**. An app the coworker already holds, or that the Vault offers, is not listed again.
 
     **Search apps…** filters the three sections at once, and a section with nothing left disappears. Rerun tells you what an app needs before you commit.
+
+    The filter button (a funnel icon) next to the search narrows the **Library**: its menu has two checkboxes. **Direct** hides the apps that [go through a third party](#apps-that-go-through-a-third-party), **Premium** keeps only the [paid apps](#paid-apps). **Premium** only shows when your plan offers paid apps. Both can be checked at once, and a number on the button shows how many are on. When the filter hides every app the search found, the list says how many and offers **Clear filters**.
   </Tab>
   <Tab title="Ask the coworker">
-    Name the service in the chat. The coworker searches the library itself and raises a setup card for you to finish. When the Vault already holds an account of that app, the card offers to use it. The coworker never asks you to paste a key into the conversation.
+    Name the service in the chat. The coworker searches the library itself and raises a setup card for you to finish, paid apps included. When the Vault already holds an account of that app, the card offers to use it. When the coworker has a computer and the app works in a website you have an account on, the card also offers **Use** the site **on the computer**: see [Human in the loop](/agents/human-in-the-loop#the-pauses). The coworker never asks you to paste a key into the conversation.
   </Tab>
   <Tab title="From the Vault">
     Open the workspace menu, then **Vault**, and add the app there. Then pick the coworkers that use it, or **Every coworker**. See [Vault](/vault#add-to-the-vault).
@@ -68,6 +70,10 @@ A coworker attaches or uploads a file of its own workspace or of the shared spac
 
 Connected to Outlook, a coworker also reads, sends from and files the mail of a shared mailbox, or of a colleague's mailbox, that your account was granted in Exchange (Full Access to read, Send As or Send on Behalf to send). Name the mailbox by its address in your request (`support@acme.com`). Your Microsoft 365 admin may have to approve the shared mailbox permissions the first time you connect. An Outlook connection made before November 24, 2026 does not carry them: click the Outlook tile in the coworker's **Apps** tab, then **Reconnect**, to sign in again.
 
+## Outlook folders and subfolders
+
+Connected to Outlook, a coworker reaches every folder of the mailbox, however deep: it lists the subfolders of a folder, reads the mail of a nested folder, files a message into it and creates a subfolder. Name the folder by its path in your request (`Inbox/Marketing/Leads`); the coworker walks down to it one level at a time. It never deletes a folder. This works on a connection made before the feature too, with no need to reconnect.
+
 ## How an app authenticates
 
 A service can offer several ways to connect, and you pick one at install time.
@@ -81,6 +87,10 @@ A service can offer several ways to connect, and you pick one at install time.
 | **Local command** | **Local** | The app runs a local MCP command on your workspace's machine |
 | **Workspace account** | **Workspace account** | Pick an account already connected to the workspace. This is how a [paid app](#paid-apps) is attached |
 | **None** | **Connect** | No credentials required. It works right away |
+
+### Apps that go through a third party
+
+An app whose only way to connect is **Composio** sends its data through Composio, a third party, on every call. In the catalog of the **Apps** tab and of the Vault, its name carries a shield: hover or tap it to read **Goes through Composio**. To keep your data between Rerun and the service, check **Direct** in the filter menu (the funnel icon next to the search): those apps leave the list. An app that offers another method next to Composio is not marked.
 
 ### The connection test
 
@@ -120,12 +130,13 @@ An MCP server of your own shows a live status instead: **Connected** with its nu
 
 ## Paid apps
 
-On Rerun Cloud, two apps are sold by the account rather than included:
+On Rerun Cloud, three apps are sold by the slot rather than included:
 
 | App | What it does |
 | --- | --- |
 | **LinkedIn Pro** | Your coworkers prospect from your LinkedIn account. They search and read profiles, posts and comments without spending Rerun credits, send messages and invitations and follow up at a recommended daily pace that keeps the account safe. They also search job postings, see who posted them, and apply with Easy Apply when you approve the job and the answers. A reply or an accepted invitation wakes the coworker up |
 | **WhatsApp Pro** | Your coworkers answer from your WhatsApp number, with text, files and voice notes. A new message wakes the coworker up. It keeps to a recommended daily pace and never writes to strangers |
+| **Slack Pro** | A coworker joins your Slack as an app of its own, under its name: anyone can mention it or send it a DM, it answers in the thread and asks its approvals with buttons. Each coworker in Slack takes one slot. See [Slack Pro](/agents/slack) |
 
 Each connected account takes one paid slot on your plan: see [Paid apps](/billing#paid-apps) for the price and the trial rules. Only an admin can manage paid apps.
 
@@ -136,7 +147,7 @@ Each account has a recommended daily pace, for example 25 invitations and 100 pr
 
 When WhatsApp only drops the connection of a number for a moment, nothing changes on your side: the coworker is told to try again a few minutes later. When LinkedIn or WhatsApp signs an account out, the workspace gets a notice, its admins an email, and the account reads **Signed out**. If the cut was only a passing outage and the account comes back on its own, Rerun puts it back to **Connected** within the hour, with no sign-in from you. If it still reads **Signed out** after that, reconnect it under **Apps** in the workspace menu.
 
-An account is connected once for the workspace. Once it is, its app shows under **Apps** in the workspace menu, where you add a slot, reconnect or disconnect it. A LinkedIn profile or a WhatsApp number is connected to one workspace at a time: to move it to another workspace, disconnect it under **Apps** in the first one, then connect it in the new one. A paid app is attached coworker by coworker: in the **Apps** of each coworker that should use it, click the app's tile, then **Account**, and tick its accounts under **Acts as**. When every account a coworker acts with is signed out, its tile reads **Needs sign-in** and **Connect** opens the same list, the account marked **Needs attention**: reconnect it under **Apps** in the workspace menu. Each ticked account has its own **Wake this coworker when**, where you choose which events start a run. An account already connected costs nothing more, whatever the number of coworkers that use it. To remove the last account of a coworker, uninstall the app from it. With several accounts, the coworker names the one it acts with at every step: when you have not said which one, nothing is sent and it asks you. See [Automations](/agents/automations#wake-on-a-reply).
+An account is connected once for the workspace. Once it is, its app shows under **Apps** in the workspace menu, where you add a slot, reconnect or disconnect it. A LinkedIn profile or a WhatsApp number is connected to one workspace at a time: to move it to another workspace, disconnect it under **Apps** in the first one, then connect it in the new one. A paid app is attached coworker by coworker: in the **Apps** of each coworker that should use it, click the app's tile, then **Account**, and tick its accounts under **Acts as**. When every account a coworker acts with is signed out, its tile reads **Needs sign-in** and **Connect** opens the same list, the account marked **Needs attention**: reconnect it under **Apps** in the workspace menu. Each ticked account has its own **Wake this coworker when**, where you choose which events start a run. A number or a profile you disconnect and then connect again in the same workspace within 7 days goes back to the coworkers that used it and still have the app, with their **Wake this coworker when** choices and, on WhatsApp, who answers which sender. An account already connected costs nothing more, whatever the number of coworkers that use it. To remove the last account of a coworker, uninstall the app from it. With several accounts, the coworker names the one it acts with at every step: when you have not said which one, nothing is sent and it asks you. See [Automations](/agents/automations#wake-on-a-reply).
 
 ### One WhatsApp number for the team
 
@@ -165,6 +176,15 @@ That holds everywhere:
   Never paste an API key, a password or a token into the chat. The conversation is stored and sent to the model. If a coworker ever asks you to, refuse and use the masked form instead.
 </Warning>
 
+### Its variables
+
+**Settings** > **General** > **Variables** lists every key the coworker keeps on the machine: those it asked for through the masked form, those you set on one of its MCP servers and those an app wrote. Only the names show, never the values. Under each name, **Used by** names the apps and servers that read it, and **Not used by any app** marks a key nothing reads yet, such as one the coworker asked for to call an API from a script.
+
+- **Replace** (the pencil) opens a masked field: paste the new value and press **Save**. It overwrites the value on the machine.
+- **Delete** (the bin) erases the value from the machine, after you confirm. Whatever reads it stops working until it is set again.
+
+A key an app wrote when you connected it is greyed out too: change it from the **Apps** tab, so the app and its key stay in step. Only a member who manages the coworker can replace or delete a key; the others see the list with both buttons greyed out. Keys of the [Vault](/vault) are not listed here: manage them in the Vault. Deleting a coworker deletes its folder on the machine, and every one of its variables with it.
+
 ## Missing an app
 
 Two ways forward.
@@ -182,6 +202,8 @@ Rerun finds the authorization server in one of three ways, in this order:
 - the server publishes its protected-resource document under `/.well-known/oauth-protected-resource`;
 - it names that document, on its own origin, in the `WWW-Authenticate: Bearer resource_metadata="…"` header of its `401`. A server hosted as a Supabase Edge Function does this;
 - with neither, its domain or a parent domain publishes the authorization server's metadata, under `/.well-known/oauth-authorization-server` or `/.well-known/openid-configuration`.
+
+Rerun asks for the scopes the protected-resource document lists (`scopes_supported`), else the ones of the authorization server, and registers its client with them. A server of the Vault that later refuses a call with `403` and `WWW-Authenticate: Bearer error="insufficient_scope", scope="…"` gets those scopes asked too, at the next sign-in and every one after it, unless its authorization server refuses them (`invalid_scope`), and then they are dropped: see [a coworker needs more permissions](/vault#a-coworker-needs-more-permissions).
 
 Rerun accepts the authorization, token and registration endpoints the server publishes, on its own domain or on another one (Fathom's sign-in page is on `fathom.video` for `api.fathom.ai`), as long as they are on the public internet: an endpoint on a private address is refused. Rerun names the server to the authorization server by its address (the OAuth `resource` parameter), on the sign-in and again each time it renews the token. When the `resource` of its protected-resource document is on the same domain and names the address you entered, or a parent path of it (`https://mcp.example.com/` for `https://mcp.example.com/mcp`), Rerun uses the one in the document.
 

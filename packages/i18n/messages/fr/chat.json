@@ -85,7 +85,8 @@
     "conversation": {
         "emptyTitle": "Aucun message pour l'instant",
         "emptyDescription": "Démarrez une conversation pour voir les messages ici",
-        "scrollToLatest": "Aller au dernier message"
+        "scrollToLatest": "Aller au dernier message",
+        "loadOlderFailed": "Impossible de charger les messages plus anciens. Réessayer"
     },
     "brainProposal": {
         "create": "Nouvelle page du Brain : {title}",
@@ -234,6 +235,12 @@
         "limitUntil": "Limite {plan} atteinte · {model} jusqu’à {time}",
         "limitUntilDate": "Limite {plan} atteinte · {model} jusqu’au {date}, {time}",
         "back": "{plan} est réinitialisé. Retour sur {model}."
+    },
+    "limitPause": {
+        "resumesAt": "reprise à {time}",
+        "resumesOn": "reprise le {date}, {time}",
+        "resuming": "reprise en cours",
+        "switch": "Changer de modèle"
     },
     "scheduledRun": {
         "label": "Exécution planifiée",

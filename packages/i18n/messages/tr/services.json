@@ -22,7 +22,9 @@
             "message_received": "Bir mesaj geldiğinde",
             "accepted_invitation": "Bir davet kabul edildiğinde",
             "invitation_received": "Bir davet alındığında"
-        }
+        },
+        "slackOwnApp": "Slack'te coworker, kendi adıyla ayrı bir uygulamadır. Onu Slack Pro'dan ekleyin.",
+        "slackOpen": "Slack Pro'yu aç"
     },
     "authMethod": {
         "label": {
@@ -177,6 +179,7 @@
         "loadFailed": "{name} yüklenemedi.",
         "notFoundSkipped": "Katalogda bulunamadı, atlandı.",
         "notNow": "Şimdi değil",
+        "unreachable": "Bu sohbetten bu coworker'a ulaşılamıyor.",
         "connect": "Bağla",
         "cancel": "İptal",
         "connected": "{name} bağlandı",
@@ -188,7 +191,15 @@
         "nextApp": "Sonraki uygulama",
         "fromVault": "Zaten Vault'ta",
         "useAccount": "Kullan: {label}",
-        "connectNew": "Yeni hesap"
+        "connectNew": "Yeni hesap",
+        "otherAccountHint": "Başka bir hesap seçmek için önce bu tarayıcıda şu uygulamadan çıkış yapın: {name}",
+        "computer": {
+            "divider": "Veya ücretsiz",
+            "or": "Veya",
+            "use": "Bilgisayarda kullan: {site}",
+            "chosenTitle": "Bilgisayarda: {site}",
+            "chosenHint": "Siteyi ben açarım, girişi size bırakırım."
+        }
     },
     "signInPopup": {
         "connecting": "Bağlanılıyor: {name}…",
@@ -205,5 +216,15 @@
         "dev": "Geliştirici",
         "productivity": "Verimlilik",
         "other": "Diğer"
+    },
+    "thirdParty": {
+        "filter": "Filtrele",
+        "direct": "Doğrudan",
+        "premium": "Premium",
+        "through": "{name} üzerinden geçer",
+        "directHint": "Aracı yok",
+        "premiumHint": "LinkedIn Pro gibi ücretli uygulamalar",
+        "hiddenByFilter": "{count, plural, one {Filtre # uygulamayı gizliyor} other {Filtre # uygulamayı gizliyor}}",
+        "clearFilters": "Filtreleri temizle"
     }
 }

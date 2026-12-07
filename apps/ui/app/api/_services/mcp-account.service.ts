@@ -1,4 +1,6 @@
 import { agentKindPolicy, agentScriptInputSchema, connectorSkillReadOnlyError, scriptOfInput, scriptRunsOnRef, type AgentScriptInput, type ScheduleScript, COWORKER_PALETTE, COWORKER_STICKER_MAX_CHARS, COWORKER_STICKER_SIZE, coworkerLookSchema, type CoworkerLook, FOREMAN_AGENT_ID, FOREMAN_DISPLAY_NAME, effortFor, isRecord, isSetupAnswered, MAX_TEXT_WRITE_CHARS, parseCoworkerLook, providerSchema, type ReasoningEffort, sleep, triggerMethodSchema, verbositySchema } from '@rerun/contracts'
+import { activateAgent, deactivateAgent } from '@/app/api/_services/agent-activation.service'
+import { assertToolAllowed, turnRulesFor } from '@/lib/workspace/features.server'
 import { AccessDeniedError, agentRowIdOfAnyId, assertAgentInWorkspace, assertRunInReach, callableEngineAgentIds, runSessionsInReach, isAdminActor, keepVisible, manageableSpaceIds, spaceAccessMap, visibleAgentIds, visibleSpaceIds, type Actor } from '@/app/api/_auth/access'
 import type { Database, Json } from '@/app/api/database.types'
 import {
@@ -59,6 +61,7 @@ import { describeSkillFiles, normalizeSkillFilePath, planSkillFileRemovals, read
 import { connectorSkillOwners, readRegistry } from '@/lib/services/registry'
 import { slugify } from '@/lib/slugify'
 import { MAX_TRIGGER_BODY_BYTES, triggerWebhookUrl } from '@/lib/triggers/webhook'
+import { followCoworkerInSlack } from '@/lib/apps/slack/profile'
 import { createServiceRoleClient } from '@/supabase/serviceRole'
 import { selectCount, selectMany, selectMaybeSingle } from '@/supabase/supabase-helpers'
 import { changeAgentHandle, createAgent, deleteAgent, moveAgentToBox, readAgentLook, renameAgent, setAgentLook } from './agent.service'
@@ -429,6 +432,7 @@ async function withAgentRowId(workspaceId: number, args: Record<string, unknown>
 
 export async function dispatchAccountTool(actor: Actor, name: string, rawArgs: Record<string, unknown>, { actorUserId = null }: { actorUserId?: string | null } = {}): Promise<unknown> {
     const workspaceId = actor.workspaceId
+    await assertToolAllowed(actor, name, rawArgs)
     const args = await withAgentRowId(workspaceId, rawArgs)
     const followerId = actor.kind === 'user' && actor.organizationStaff ? null : actorUserId
     switch (name) {
@@ -570,16 +574,25 @@ export async function dispatchAccountTool(actor: Actor, name: string, rawArgs: R
 
         case 'update_agent': {
             const agentId = requireString(args.agentId, 'agentId')
-            const { conn, engineAgentId } = await resolveAgentTarget(agentId, 'manage', actor)
+            const active = typeof args.active === 'boolean' ? args.active : undefined
             const soul = typeof args.soul === 'string' ? args.soul : undefined
             if (soul !== undefined && !soul.trim()) throw new Error('soul cannot be empty. Pass the full new system prompt, or leave soul out to keep the current one.')
+            const look = 'look' in args ? readLook(args.look) : undefined
+            if (active !== undefined) await assertAgentInWorkspace(agentId, 'manage', actor)
+            // Switched on first: the target below refuses a coworker that is off. Switched off last,
+            // so the other changes still reach its engine.
+            if (active === true) await activateAgent(agentId)
+            if (active !== undefined && !Object.keys(args).some(key => key !== 'agentId' && key !== 'active')) {
+                if (active === false) await deactivateAgent(agentId)
+                return { agentId, updated: ['active'], active }
+            }
+            const { conn, engineAgentId } = await resolveAgentTarget(agentId, 'manage', actor)
 
             // Checked before the rename and the move below: a refused pin or look must leave nothing done.
             const namesEffort = args.effort !== undefined
             const current = namesModelPin(args) || namesEffort ? await engineGetAgent(conn, engineAgentId) : null
             const checked = await checkedModelPin(conn, engineAgentId, args, current)
             const effort = current ? readEffort(args, checked?.pin, coworkerEffortTarget(checked?.pin, current), current.config.model ? current.config.effort : null) : undefined
-            const look = 'look' in args ? readLook(args.look) : undefined
             const patch: EngineAgentConfigPatch & { soul?: string; install?: string } = readConfigPatch(args, checked?.pin)
             if (effort !== undefined) patch.effort = effort
             const description = asString(args.description)
@@ -609,15 +622,19 @@ export async function dispatchAccountTool(actor: Actor, name: string, rawArgs: R
                 if (description !== undefined) {
                     const supabase = createServiceRoleClient()
                     await supabase.from('agents').update<Database['public']['Tables']['agents']['Update']>({ description }).eq('id', agentId)
+                    await followCoworkerInSlack(supabase, agentId, { profile: true }).catch(err => console.warn('[apps:slack] the Slack app keeps the old description for now', err instanceof Error ? err.message : err))
                 }
             }
+
+            if (active === false) await deactivateAgent(agentId)
 
             const identity = rehandled ?? renamed
             const handleMoved = Boolean(rehandled) || Boolean(renamed?.handleChanged)
             const identityUpdated = [...(renamed ? ['name'] : []), ...(handleMoved ? ['handle'] : [])]
             return {
                 agentId,
-                updated: [...identityUpdated, ...Object.keys(patch), ...(moved ? ['spaceId'] : []), ...(look !== undefined ? ['look'] : [])],
+                updated: [...identityUpdated, ...Object.keys(patch), ...(moved ? ['spaceId'] : []), ...(look !== undefined ? ['look'] : []), ...(active !== undefined ? ['active'] : [])],
+                ...(active !== undefined ? { active } : {}),
                 ...(moved?.ok ? { spaceId: requestedSpaceId, position: moved.position } : {}),
                 ...(identity ? { name: identity.name, handle: identity.handle } : {}),
                 ...(patched && current ? { runsOn: projectRunsOn(patched, checked?.connections ?? (await engineListConnections(conn)).connections) } : {}),
@@ -953,13 +970,13 @@ export async function dispatchAccountTool(actor: Actor, name: string, rawArgs: R
             const waitSeconds = clamp(asNumber(args.waitSeconds), DEFAULT_WAIT_SECONDS, MAX_WAIT_SECONDS)
             if (agentId === FOREMAN_AGENT_ID) return await messageChiefOfStaff(actor, requireString(args.message, 'message'), asString(args.sessionId), waitSeconds)
 
-            const [{ conn, engineAgentId }, callableAgentIds, recipient] = await Promise.all([resolveAgentTarget(agentId, 'use', actor), callableEngineAgentIds(actor), assertAgentInWorkspace(agentId, 'use', actor)])
+            const [{ conn, engineAgentId }, callableAgentIds, recipient, { privateSetup }] = await Promise.all([resolveAgentTarget(agentId, 'use', actor), callableEngineAgentIds(actor), assertAgentInWorkspace(agentId, 'use', actor), turnRulesFor(actor)])
             // Its conversations are each member's own: they go through the door that opens one of the member's.
             if (agentKindPolicy(recipient.kind).conversations === 'per-member') throw new Error(`Talk to the ${FOREMAN_DISPLAY_NAME} with agentId "${FOREMAN_AGENT_ID}".`)
 
             const continued = asString(args.sessionId)
             if (continued && (await conversationArchivedOn(agentId, continued))) throw new Error(ARCHIVED_CONVERSATION)
-            const res = await startChat(conn, engineAgentId, { message: requireString(args.message, 'message'), sessionId: continued, source: 'api', callableAgentIds }, null)
+            const res = await startChat(conn, engineAgentId, { message: requireString(args.message, 'message'), sessionId: continued, source: 'api', callableAgentIds, ...(privateSetup ? { privateSetup } : {}) }, null)
             if (await refusedAsArchived(res)) throw new Error(ARCHIVED_CONVERSATION)
             if (!res.ok) throw new Error(`The coworker could not be reached: ${res.status} ${await res.text().catch(() => '')}`.trim())
 

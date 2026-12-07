@@ -2,14 +2,14 @@
     "nav": {
         "label": "Organización",
         "workspaces": "Workspaces",
+        "access": "Acceso",
+        "models": "Modelos",
         "credit": "Crédito",
         "team": "Equipo",
         "brand": "Marca",
         "domains": "Dominios",
         "api": "API",
-        "back": "Volver a la app",
         "reserve": "{amount} <hint>en reserva</hint>",
-        "account": "Tu cuenta",
         "switch": "{name}, cambiar de workspace",
         "alerts": "{count, plural, one {# te necesita} other {# te necesitan}}",
         "billing": "Facturación",
@@ -17,7 +17,7 @@
     },
     "suspended": {
         "title": "Esta organización está suspendida",
-        "description": "Sus workspaces están detenidos y no se puede cambiar nada."
+        "description": "Sus workspaces están detenidos. Solo un propietario puede pagar y revocar claves de API."
     },
     "blocked": {
         "suspended": "Esta organización está suspendida",
@@ -700,6 +700,154 @@
             "title": "Tu suscripción terminó",
             "description": "Tus workspaces de clientes están archivados y se eliminan el {date}.",
             "action": "Suscribirme de nuevo"
+        }
+    },
+    "access": {
+        "title": "Acceso",
+        "hint": "Lo que tus clientes pueden hacer en sus workspaces. Cada workspace sigue estos valores predeterminados, salvo que cambies los suyos.",
+        "unsaved": "Cambios sin guardar",
+        "discard": "Descartar",
+        "presets": {
+            "label": "Empezar desde",
+            "full": "Acceso completo",
+            "standard": "Estándar",
+            "useOnly": "Solo uso"
+        },
+        "coworkerConfig": {
+            "title": "Coworkers",
+            "label": "Configuración de coworkers",
+            "description": "Instrucciones, skills, memoria y herramientas",
+            "edit": "Editar",
+            "view": "Ver",
+            "hidden": "Oculta"
+        },
+        "groups": {
+            "workspace": "Workspace",
+            "coworkers": "Creación",
+            "sharing": "Compartir y desarrolladores"
+        },
+        "features": {
+            "billing": {
+                "label": "Facturación",
+                "description": "Enlace de facturación e indicador de crédito"
+            },
+            "aiProviders": {
+                "label": "Proveedores de IA",
+                "description": "Sus propios modelos y suscripciones"
+            },
+            "modelPicker": {
+                "label": "Elección de modelo",
+                "description": "Elegir el modelo de un coworker o un chat"
+            },
+            "inviteMembers": {
+                "label": "Invitar personas",
+                "description": "Añadir miembros al workspace"
+            },
+            "brain": {
+                "label": "Brain",
+                "description": "Conocimiento de la empresa y archivos compartidos"
+            },
+            "vault": {
+                "label": "Vault",
+                "description": "Claves y apps que comparten los coworkers"
+            },
+            "usage": {
+                "label": "Consumo",
+                "description": "Gasto y actividad"
+            },
+            "auditLog": {
+                "label": "Registro de auditoría",
+                "description": "Quién hizo qué en el workspace"
+            },
+            "createCoworkers": {
+                "label": "Crear coworkers",
+                "description": "Añadir, instalar y eliminar coworkers y Boxes"
+            },
+            "computer": {
+                "label": "Computadora",
+                "description": "Pantalla, archivos y terminal de un coworker"
+            },
+            "connectApps": {
+                "label": "Apps",
+                "description": "Conectar apps, servicios y servidores MCP"
+            },
+            "routines": {
+                "label": "Rutinas",
+                "description": "Tareas programadas y disparadores"
+            },
+            "shareLinks": {
+                "label": "Enlaces para compartir",
+                "description": "Compartir un coworker por enlace"
+            },
+            "publish": {
+                "label": "Páginas publicadas",
+                "description": "Publicar archivos como páginas web"
+            },
+            "apiKeys": {
+                "label": "Claves de API",
+                "description": "Claves de API y acceso MCP"
+            },
+            "webhooks": {
+                "label": "Webhooks",
+                "description": "Enviar eventos a otras herramientas"
+            }
+        },
+        "lockedByConfig": "Desactivado mientras la configuración de coworkers esté oculta",
+        "detail": {
+            "useDefaults": "Usar tus valores predeterminados",
+            "useDefaultsHint": "Se definen en la página <link>Acceso</link>"
+        },
+        "leave": {
+            "title": "¿Salir sin guardar?",
+            "description": "Se perderán tus cambios de acceso.",
+            "confirm": "Salir",
+            "stay": "Quedarse"
+        }
+    },
+    "models": {
+        "title": "Modelos",
+        "hint": "De dónde sacan sus modelos los coworkers de tus workspaces.",
+        "source": {
+            "title": "Pagado con",
+            "rerunCredit": {
+                "label": "Tu crédito",
+                "summary": "El crédito que repartes paga todos los modelos"
+            },
+            "ownKey": {
+                "label": "Tu clave de OpenRouter",
+                "summary": "Tu clave paga los modelos, tu crédito solo los datos de pago"
+            }
+        },
+        "key": {
+            "title": "Clave de OpenRouter",
+            "label": "Clave",
+            "replace": "Nueva clave",
+            "current": "Clave que termina en {hint}",
+            "helper": "Verificada con OpenRouter y guardada cifrada. Nunca llega a tus clientes.",
+            "save": "Guardar clave",
+            "remove": "Eliminar clave",
+            "removeConfirm": {
+                "title": "¿Eliminar tu clave de OpenRouter?",
+                "description": "Todos los workspaces vuelven a usar tu crédito. Uno sin crédito se detiene."
+            }
+        },
+        "keyError": {
+            "refused": "OpenRouter rechazó tu clave: los coworkers de tus clientes están detenidos. Pega una nueva.",
+            "outOfFunds": "Tu clave de OpenRouter se quedó sin fondos: los coworkers de tus clientes están detenidos hasta que añadas más."
+        },
+        "tiers": {
+            "title": "Modelos",
+            "hint": "El modelo de OpenRouter detrás de cada nivel que eligen tus clientes. Si lo dejas vacío, se mantiene el modelo predeterminado.",
+            "fast": "Rápido",
+            "balanced": "Equilibrado",
+            "smart": "Inteligente"
+        },
+        "cap": {
+            "title": "Límite mensual",
+            "label": "Por workspace, en dólares",
+            "helper": "Un workspace que gasta este importe de tu clave en un mes natural se detiene hasta el siguiente.",
+            "none": "Sin límite",
+            "invalid": "Introduce un importe mayor que 0"
         }
     }
 }

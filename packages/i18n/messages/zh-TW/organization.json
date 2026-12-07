@@ -2,14 +2,14 @@
     "nav": {
         "label": "組織",
         "workspaces": "工作區",
+        "access": "存取權",
+        "models": "模型",
         "credit": "點數",
         "team": "團隊",
         "brand": "品牌",
         "domains": "網域",
         "api": "API",
-        "back": "返回應用程式",
         "reserve": "{amount} <hint>儲備中</hint>",
-        "account": "您的帳號",
         "switch": "{name}，切換工作區",
         "alerts": "{count, plural, other {# 項需要您處理}}",
         "billing": "帳單",
@@ -17,7 +17,7 @@
     },
     "suspended": {
         "title": "此組織已停權",
-        "description": "其工作區已停止，無法進行任何變更。"
+        "description": "其工作區已停止。只有擁有者仍可付款及撤銷 API 金鑰。"
     },
     "blocked": {
         "suspended": "此組織已停權",
@@ -700,6 +700,154 @@
             "title": "您的訂閱已結束",
             "description": "您的客戶工作區已封存，並將於 {date} 刪除。",
             "action": "重新訂閱"
+        }
+    },
+    "access": {
+        "title": "存取權",
+        "hint": "您的客戶可以在其工作區中做哪些事。除非您另行變更，每個工作區都會沿用這些預設值。",
+        "unsaved": "有未儲存的變更",
+        "discard": "捨棄",
+        "presets": {
+            "label": "起始方案",
+            "full": "完整存取",
+            "standard": "標準",
+            "useOnly": "僅使用"
+        },
+        "coworkerConfig": {
+            "title": "同事",
+            "label": "同事設定",
+            "description": "指示、技能、記憶和工具",
+            "edit": "編輯",
+            "view": "檢視",
+            "hidden": "隱藏"
+        },
+        "groups": {
+            "workspace": "工作區",
+            "coworkers": "組建團隊",
+            "sharing": "分享與開發人員"
+        },
+        "features": {
+            "billing": {
+                "label": "帳單",
+                "description": "帳單連結和點數用量"
+            },
+            "aiProviders": {
+                "label": "AI 供應商",
+                "description": "自己的模型和訂閱"
+            },
+            "modelPicker": {
+                "label": "模型選擇",
+                "description": "為同事或對話選擇模型"
+            },
+            "inviteMembers": {
+                "label": "邀請成員",
+                "description": "將成員加入工作區"
+            },
+            "brain": {
+                "label": "Brain",
+                "description": "公司知識和共用檔案"
+            },
+            "vault": {
+                "label": "Vault",
+                "description": "同事共用的金鑰和應用程式"
+            },
+            "usage": {
+                "label": "用量",
+                "description": "支出和活動"
+            },
+            "auditLog": {
+                "label": "稽核記錄",
+                "description": "誰在工作區裡做了什麼"
+            },
+            "createCoworkers": {
+                "label": "建立同事",
+                "description": "新增、安裝和刪除同事及 Boxes"
+            },
+            "computer": {
+                "label": "電腦",
+                "description": "同事的螢幕、檔案和終端機"
+            },
+            "connectApps": {
+                "label": "應用程式",
+                "description": "連結應用程式、服務和 MCP 伺服器"
+            },
+            "routines": {
+                "label": "例行工作",
+                "description": "排程任務和觸發條件"
+            },
+            "shareLinks": {
+                "label": "分享連結",
+                "description": "透過連結分享同事"
+            },
+            "publish": {
+                "label": "已發布頁面",
+                "description": "將檔案發布為網頁"
+            },
+            "apiKeys": {
+                "label": "API 金鑰",
+                "description": "API 金鑰和 MCP 存取"
+            },
+            "webhooks": {
+                "label": "Webhooks",
+                "description": "將事件傳送到其他工具"
+            }
+        },
+        "lockedByConfig": "同事設定隱藏時無法使用",
+        "detail": {
+            "useDefaults": "使用您的預設值",
+            "useDefaultsHint": "在<link>存取權</link>頁面設定"
+        },
+        "leave": {
+            "title": "要離開而不儲存嗎？",
+            "description": "您對存取權所做的變更將會遺失。",
+            "confirm": "離開",
+            "stay": "留下"
+        }
+    },
+    "models": {
+        "title": "模型",
+        "hint": "您各工作區的同事從哪裡取得模型。",
+        "source": {
+            "title": "付費方式",
+            "rerunCredit": {
+                "label": "您的點數",
+                "summary": "您分配的點數支付所有模型費用"
+            },
+            "ownKey": {
+                "label": "您的 OpenRouter 金鑰",
+                "summary": "您的金鑰支付模型費用，點數僅用於付費資料"
+            }
+        },
+        "key": {
+            "title": "OpenRouter 金鑰",
+            "label": "金鑰",
+            "replace": "新金鑰",
+            "current": "金鑰末碼 {hint}",
+            "helper": "經 OpenRouter 驗證後加密儲存，絕不會傳給您的客戶。",
+            "save": "儲存金鑰",
+            "remove": "移除金鑰",
+            "removeConfirm": {
+                "title": "移除您的 OpenRouter 金鑰？",
+                "description": "所有工作區將改回使用您的點數。沒有點數的工作區會停止運作。"
+            }
+        },
+        "keyError": {
+            "refused": "OpenRouter 拒絕了您的金鑰：您客戶的同事已停止運作。請貼上新的金鑰。",
+            "outOfFunds": "您的 OpenRouter 金鑰餘額已用完：在您儲值之前，您客戶的同事將停止運作。"
+        },
+        "tiers": {
+            "title": "模型",
+            "hint": "客戶所選各等級背後的 OpenRouter 模型。留空則沿用預設模型。",
+            "fast": "快速",
+            "balanced": "平衡",
+            "smart": "智慧"
+        },
+        "cap": {
+            "title": "每月上限",
+            "label": "每個工作區，以美元計",
+            "helper": "工作區在一個日曆月內用您的金鑰花費達到此金額後，將停止運作至下個月。",
+            "none": "無上限",
+            "invalid": "請輸入大於 0 的金額"
         }
     }
 }

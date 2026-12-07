@@ -22,7 +22,9 @@
             "message_received": "Er komt een bericht binnen",
             "accepted_invitation": "Een uitnodiging wordt geaccepteerd",
             "invitation_received": "Er komt een uitnodiging binnen"
-        }
+        },
+        "slackOwnApp": "In Slack is de coworker een eigen app, onder zijn naam. Voeg hem toe via Slack Pro.",
+        "slackOpen": "Slack Pro openen"
     },
     "authMethod": {
         "label": {
@@ -119,6 +121,7 @@
         "loadFailed": "{name} kon niet worden geladen.",
         "notFoundSkipped": "Niet gevonden in de catalogus, overgeslagen.",
         "notNow": "Niet nu",
+        "unreachable": "Deze coworker is vanuit deze chat niet bereikbaar.",
         "connect": "Koppelen",
         "cancel": "Annuleren",
         "connected": "{name} gekoppeld",
@@ -130,7 +133,15 @@
         "nextApp": "Volgende app",
         "fromVault": "Al in de Vault",
         "useAccount": "{label} gebruiken",
-        "connectNew": "Nieuw account"
+        "connectNew": "Nieuw account",
+        "otherAccountHint": "Log eerst uit bij {name} in deze browser om een ander account te kiezen.",
+        "computer": {
+            "divider": "Of gratis",
+            "or": "Of",
+            "use": "{site} op de computer gebruiken",
+            "chosenTitle": "Op de computer, in {site}",
+            "chosenHint": "Ik open het en geef je de inlogstap door."
+        }
     },
     "signInPopup": {
         "connecting": "Verbinden met {name}…",
@@ -205,5 +216,15 @@
         },
         "close": "Sluiten",
         "tryAgain": "Opnieuw proberen"
+    },
+    "thirdParty": {
+        "filter": "Filter",
+        "direct": "Direct",
+        "premium": "Premium",
+        "through": "Loopt via {name}",
+        "directHint": "Geen tussenpartij",
+        "premiumHint": "Betaalde apps zoals LinkedIn Pro",
+        "hiddenByFilter": "{count, plural, one {# app wordt verborgen door het filter} other {# apps worden verborgen door het filter}}",
+        "clearFilters": "Filters wissen"
     }
 }

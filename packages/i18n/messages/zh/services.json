@@ -22,7 +22,9 @@
             "message_received": "收到消息",
             "accepted_invitation": "邀请被接受",
             "invitation_received": "收到邀请"
-        }
+        },
+        "slackOwnApp": "在 Slack 中，同事是一个独立的应用，使用自己的名字。请从 Slack Pro 添加。",
+        "slackOpen": "打开 Slack Pro"
     },
     "authMethod": {
         "label": {
@@ -177,6 +179,7 @@
         "loadFailed": "无法加载 {name}。",
         "notFoundSkipped": "目录中未找到，已跳过。",
         "notNow": "暂不",
+        "unreachable": "无法从此对话访问这位同事。",
         "connect": "连接",
         "cancel": "取消",
         "connected": "{name} 已连接",
@@ -188,7 +191,15 @@
         "nextApp": "下一个应用",
         "fromVault": "已在 Vault 中",
         "useAccount": "使用 {label}",
-        "connectNew": "新账号"
+        "connectNew": "新账号",
+        "otherAccountHint": "请先在此浏览器中退出 {name}，再选择其他账号。",
+        "computer": {
+            "divider": "或者免费使用",
+            "or": "或",
+            "use": "在电脑上使用 {site}",
+            "chosenTitle": "在电脑上，使用 {site}",
+            "chosenHint": "我来打开，登录这一步交给您。"
+        }
     },
     "signInPopup": {
         "connecting": "正在连接 {name}…",
@@ -205,5 +216,15 @@
         "dev": "开发者",
         "productivity": "效率",
         "other": "其他"
+    },
+    "thirdParty": {
+        "filter": "筛选",
+        "direct": "直连",
+        "premium": "高级",
+        "through": "经由 {name}",
+        "directHint": "无第三方",
+        "premiumHint": "LinkedIn Pro 等付费应用",
+        "hiddenByFilter": "{count, plural, other {筛选隐藏了 # 个应用}}",
+        "clearFilters": "清除筛选"
     }
 }

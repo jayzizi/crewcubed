@@ -1,4 +1,4 @@
-import { TRANSCRIPT_UPDATED_AT_HEADER, mobileApi, type AgentView, type ConversationReply, type ConversationReplyResult, type Conversation, type ConversationMessage, type MessageFeedbackCategory, type MessageFeedbackEntry, type MessageFeedbackRating, type MessageFeedbackScope, type SkillProposal, type SkillProposalDecision } from '@rerun/contracts'
+import { TRANSCRIPT_UPDATED_AT_HEADER, mobileApi, type AgentView, type ConversationReply, type ConversationReplyResult, type Conversation, type ConversationMessage, type GeneralThreadPage, type MessageFeedbackCategory, type MessageFeedbackEntry, type MessageFeedbackRating, type MessageFeedbackScope, type SkillProposal, type SkillProposalDecision } from '@rerun/contracts'
 
 import { hub, hubConditional } from '@/api/client'
 
@@ -6,6 +6,11 @@ type Caller = { accessToken: string; workspaceId: number }
 
 export async function fetchAgentView(caller: Caller, agentId: string): Promise<AgentView> {
     return hub(mobileApi.getAgent, { ...caller, params: { id: agentId } })
+}
+
+// The threads of a coworker's General opened at or before `before`, newest first.
+export async function fetchGeneralThreads(caller: Caller, agentId: string, before?: string): Promise<GeneralThreadPage> {
+    return hub(mobileApi.listGeneralThreads, { ...caller, params: { id: agentId }, query: before ? { before } : {} })
 }
 
 export async function fetchAgentConversations(caller: Caller, agentId: string): Promise<Conversation[]> {
@@ -19,6 +24,18 @@ export type TranscriptRead = { messages: ConversationMessage[] | null; etag: str
 export async function fetchMessages(caller: Caller, sessionId: string, etag: string | null = null): Promise<TranscriptRead> {
     const read = await hubConditional(mobileApi.getConversationMessages, { ...caller, params: { id: sessionId }, etag })
     return { messages: read.payload, etag: read.etag, updatedAt: read.headers.get(TRANSCRIPT_UPDATED_AT_HEADER) }
+}
+
+// A page of the conversation: its last turns, the turns `before` a message, or what follows `from`
+// one. `updatedAt` as on the whole transcript.
+export type PageQuery = { before?: string; from?: string; turns?: number }
+export type PageRead = { messages: ConversationMessage[]; olderCursor: string | null; from: string | null; updatedAt: string | null }
+
+export async function fetchConversationPage(caller: Caller, sessionId: string, { before, from, turns }: PageQuery): Promise<PageRead> {
+    const query = { ...(before && { before }), ...(from !== undefined && { from }), ...(turns !== undefined && { turns: String(turns) }) }
+    const read = await hubConditional(mobileApi.getConversationPage, { ...caller, params: { id: sessionId }, query, etag: null })
+    const page = read.payload ?? { messages: [], olderCursor: null, from: null }
+    return { ...page, updatedAt: read.headers.get(TRANSCRIPT_UPDATED_AT_HEADER) }
 }
 
 export async function fetchActiveRun(caller: Caller, sessionId: string): Promise<string | null> {

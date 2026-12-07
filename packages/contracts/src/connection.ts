@@ -4,6 +4,10 @@ import { OPENCODE_DEFAULT_MODEL, isFreeOpencodeModel, providerModelSchema, type 
 import { OPENCODE_SNAPSHOT } from './opencode-snapshot.js'
 import { reasoningEffortSchema } from './reasoning-effort.js'
 
+// The API a `custom` endpoint is spoken to in. Azure's reasoning models refuse tools over chat
+// completions and take them over Responses.
+const customWireSchema = z.enum(['chat', 'responses'])
+
 // A named credential held by the box rather than by an agent. Agents point at one through
 // `config.connectionId`, so plugging a subscription once is enough for every agent on the box, and
 // a single refresh lineage serves all of them instead of one per agent.
@@ -23,6 +27,8 @@ export const connectionConfigSchema = z.object({
     // endpoint's own listing gives none for; null is how a PATCH clears it.
     contextWindow: z.number().int().positive().nullable().optional(),
     vision: z.boolean().optional(),
+    // Absent is `chat`, what every endpoint was spoken to in before the choice existed.
+    wire: customWireSchema.optional(),
     createdAt: z.string(),
 })
 export type ConnectionConfig = z.infer<typeof connectionConfigSchema>
@@ -104,6 +110,9 @@ export const connectionSummarySchema = connectionConfigSchema.extend({
     // What a `custom` endpoint listed at `GET /models` when the box last asked. Null on every other
     // provider, before the first answer, and on an engine older than it.
     discoveredModels: z.array(discoveredModelSchema).nullable().default(null),
+    // The names of the headers a `custom` endpoint is sent, never their values. Empty on every other
+    // provider, and on an engine older than them.
+    customHeaders: z.array(z.string()).default([]),
 })
 export type ConnectionSummary = z.infer<typeof connectionSummarySchema>
 
@@ -140,6 +149,7 @@ export const createConnectionSchema = z.object({
     extraModels: z.array(z.string()).default([]),
     contextWindow: z.number().int().positive().nullable().optional(),
     vision: z.boolean().optional(),
+    wire: customWireSchema.optional(),
     keys: z.record(z.string(), z.string()).default({}),
 })
 export type CreateConnectionInput = z.infer<typeof createConnectionSchema>
@@ -153,6 +163,7 @@ export const updateConnectionSchema = z.object({
     extraModels: z.array(z.string()).optional(),
     contextWindow: z.number().int().positive().nullable().optional(),
     vision: z.boolean().optional(),
+    wire: customWireSchema.optional(),
 })
 export type UpdateConnectionInput = z.infer<typeof updateConnectionSchema>
 
@@ -274,7 +285,7 @@ export const DEFAULT_CONNECTION_MODELS: Record<z.infer<typeof providerSchema>, s
     ],
     codex: ['gpt-6-sol', 'gpt-6.1-sol', 'gpt-6.2-sol', 'gpt-6.2-astra', 'gpt-6-astra', 'gpt-6.1-terra', 'gpt-6-luna', 'gpt-5.6-sol', 'gpt-5.6-terra', 'gpt-5.6-luna'],
     openai: ['gpt-6-astra', 'gpt-6.2-astra', 'gpt-6.2-sol', 'gpt-6.1-sol', 'gpt-6-sol', 'gpt-6.1-terra', 'gpt-6-luna', 'gpt-5.6-sol', 'gpt-5.5', 'gpt-5.4', 'gpt-5.4-mini'],
-    google: ['gemini-4-argon', 'gemini-3.8-flash', 'gemini-3.6-flash', 'gemini-3.5-flash-lite'],
+    google: ['gemini-4-carbon', 'gemini-3.8-flash', 'gemini-3.6-flash', 'gemini-3.5-flash-lite'],
     openrouter: [
         'anthropic/claude-fable-5.2',
         'anthropic/claude-fable-5.1',

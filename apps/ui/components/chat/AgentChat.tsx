@@ -13,6 +13,8 @@ import { ChatScreen } from '@/components/chat/ChatScreen'
 import { BudgetExhaustedNotice } from '@rerun/cloud/billing.client'
 import { useWorkspaceManager } from '@/components/brand/useWorkspaceManager'
 import { ProviderErrorNotice } from '@/components/chat/ProviderErrorNotice'
+import { LimitPauseDivider } from '@/components/chat/LimitPauseDivider'
+import { useSessionLimitPause } from '@/hooks/useSessionLimitPause'
 import type { SubscriptionProvider } from '@/lib/engine/subscription-providers'
 import { ComposerSubscriptionCta } from '@/components/chat/ComposerSubscriptionCta'
 import { InstallGate } from '@/components/chat/InstallGate'
@@ -41,12 +43,16 @@ import { FeatureRequestConversationProvider } from '@/components/chat/feature-re
 import { SkeletonChat } from '@/components/ui/skeleton'
 
 import { cancelRunAction, getRunAction, updateAgentConfigAction } from '@/app/api/_actions/agent.actions'
-import { acknowledgeSessionAlertAction, cancelSessionRunsAction, fetchSessionActiveRun, fetchSessionMessages, finalizeSessionAction, restoreConversationAction, runHeldMessageAction } from '@/app/api/_actions/session.actions'
-import { fetchSessionSnapshot, fetchSessionTranscript } from '@/lib/chat/session-snapshot'
+import { acknowledgeSessionAlertAction, cancelSessionRunsAction, fetchSessionActiveRun, finalizeSessionAction, restoreConversationAction, runHeldMessageAction } from '@/app/api/_actions/session.actions'
+import { fetchSessionPage, fetchSessionSnapshot, fetchSessionTail } from '@/lib/chat/session-snapshot'
+import { useConversationWindow } from '@/hooks/useConversationWindow'
+import { OlderMessagesEdge } from '@/components/chat/OlderMessagesEdge'
+import type { ThreadFeed } from '@/hooks/useAgentThreads'
+import { useGeneralWindow } from '@/hooks/useGeneralWindow'
 import type { SessionUsageSeed } from '@/app/api/_services/chat.service'
-import type { ThreadRow } from '@/app/api/_services/conversation.service'
 import { draftConversationId, readAgentModel, useAgentModel } from '@/hooks/useAgentModel'
 import { useCanPickAgentModel } from '@/hooks/useBoxAccess'
+import { useModelsOnOrganizationKey, useWorkspaceFeatures } from '@/components/workspace/workspace-features'
 import { useSideQuestion, useSideQuestionCommands } from '@/hooks/useSideQuestion'
 import { refreshWorkspaceConnections, useWorkspaceConnections } from '@/hooks/useWorkspaceConnections'
 import { useArriveByTop } from '@/hooks/useArriveByTop'
@@ -72,7 +78,7 @@ import { turnRanOutOfPaidCredit } from '@/lib/chat/paid-data-credit'
 import { authorIdOf, authorShortName, authorTurnsOf, FORMER_MEMBER } from '@/lib/chat/message-author'
 import { mergeQueued, shouldFlush, shouldKeepQueue } from '@/lib/chat/queued-message'
 import { classifyChatError, installInFlightOf, teammateRunOf, unwrapChatError } from '@/lib/chat-error'
-import { findPendingAlert, findPendingHitl, HITL_CANCELLED, pendingApprovals, pendingFeatureRequest, pendingMcpSignIn, pendingQuestions, pendingSecrets, pendingTakeover, serializeApprovalDecisions, serializeSpendDecision, type SpendDecision } from '@/lib/chat-hitl'
+import { findPendingAlert, findPendingHitl, HITL_CANCELLED, pendingApprovals, pendingFeatureRequest, pendingMcpSignIn, pendingQuestions, pendingSecrets, pendingServices, pendingTakeover, serializeApprovalDecisions, serializeSpendDecision, type SpendDecision } from '@/lib/chat-hitl'
 import { lastUserText } from '@/lib/chat-payload'
 import { historyCovers, needsReconcile } from '@/lib/chat/transcript-reconcile'
 import { browserPermission } from '@/lib/notifications/browser'
@@ -88,7 +94,7 @@ import { track } from '@rerun/analytics/client'
 import { AnimatePresence, motion } from 'motion/react'
 import { DefaultChatTransport } from 'ai'
 import { useTranslations } from 'next-intl'
-import type { KeyboardEvent, ReactNode } from 'react'
+import type { KeyboardEvent, ReactNode, RefObject } from 'react'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { scrollFadeMask, useScrollEdges } from '@rerun/ui/primitives'
 import { toast } from 'sonner'
@@ -141,7 +147,7 @@ type AgentChatProps = {
     // Opens a blank conversation with this coworker, the way out of one it cannot reach.
     onNewConversation?: () => void
     // General only: the coworker's threads, each hung under the message it was opened after.
-    threads?: ThreadRow[]
+    threadFeed?: ThreadFeed
     onOpenThread?: (sessionId: string, title: string) => void
     composerPlaceholder?: string
     // Floats between the transcript and the composer.
@@ -150,7 +156,7 @@ type AgentChatProps = {
 
 const NO_SIDE_COMMANDS: MentionSlashCommand[] = []
 
-export function AgentChat({ uid, active, agentId, agentName, sessionId, sessionPending = false, onSessionCreated, initialRunId, arrival = 0, focusMessageId, mentionAgents = [], mentionSkills = [], mentionPeople = null, sessionWorking = false, sessionIdle = false, alertPending = false, body, header, suppressEmptyState = false, setup, onSetupSkipped, onOpenInstall, onRunFinished, onSessionInserted, onSessionStatusChange, onMessageSent, onNewConversation, threads, onOpenThread, composerPlaceholder, aboveComposer }: AgentChatProps) {
+export function AgentChat({ uid, active, agentId, agentName, sessionId, sessionPending = false, onSessionCreated, initialRunId, arrival = 0, focusMessageId, mentionAgents = [], mentionSkills = [], mentionPeople = null, sessionWorking = false, sessionIdle = false, alertPending = false, body, header, suppressEmptyState = false, setup, onSetupSkipped, onOpenInstall, onRunFinished, onSessionInserted, onSessionStatusChange, onMessageSent, onNewConversation, threadFeed, onOpenThread, composerPlaceholder, aboveComposer }: AgentChatProps) {
     const t = useTranslations('chat.agentChat')
     const tHitlCue = useTranslations('chat.hitlCue')
     const errorText = useErrorText()
@@ -304,6 +310,21 @@ export function AgentChat({ uid, active, agentId, agentName, sessionId, sessionP
         },
     })
 
+    const messagesRef = useRef(messages)
+    useEffect(() => {
+        messagesRef.current = messages
+    }, [messages])
+
+    // A long conversation holds its last turns, the older ones read as the person scrolls up.
+    const conversationRef = useRef<ConversationHandle | null>(null)
+    const scrollRef = useMemo<RefObject<HTMLElement | null>>(() => ({ get current() { return conversationRef.current?.scrollRef.current ?? null } }), [])
+    const fetchTail = useCallback((from: string | null, turns?: number) => (sessionId ? fetchSessionTail(sessionId, from, turns) : Promise.resolve(null)), [sessionId])
+    const fetchOlder = useCallback((before: string) => (sessionId ? fetchSessionPage(sessionId, before) : Promise.reject(new Error('No conversation'))), [sessionId])
+    const conversationWindow = useConversationWindow({ conversationId: sessionId, messages, messagesRef, setMessages, fetchTail, fetchOlder, seekId: focusMessageId })
+    const { readHistory, applyHistory, openOn } = conversationWindow
+    const generalWindow = useGeneralWindow({ messages, messageFeed: conversationWindow, threadFeed, seekId: focusMessageId })
+    const readHistoryOrNothing = useCallback(() => readHistory().catch(() => []), [readHistory])
+
     // The very first message anyone sends is where the browser notification permission is asked
     // for, through the store's one-shot dialog. A run kicked off elsewhere is not a message the
     // user typed, so it stays out of this.
@@ -328,7 +349,6 @@ export function AgentChat({ uid, active, agentId, agentName, sessionId, sessionP
 
     // Scrolling up unsticks the conversation for good, so speaking up has to re-arm the follow:
     // otherwise the message just sent, and the answer streaming under it, land off-screen.
-    const conversationRef = useRef<ConversationHandle | null>(null)
     const [scroller, setScroller] = useState<HTMLElement | null>(null)
     const [chatRoot, setChatRoot] = useState<HTMLElement | null>(null)
     useEffect(() => {
@@ -490,7 +510,8 @@ export function AgentChat({ uid, active, agentId, agentName, sessionId, sessionP
     // A failure read back from the engine on reopening, rather than one this tab just streamed. It
     // was reported when it happened, and a budget refusal is over once the credit has room again:
     // a payment made since must not meet the same notice on the way back.
-    const rerunCredit = useMemo(() => rerunCreditOf(workspace), [workspace])
+    const modelsOnOrganizationKey = useModelsOnOrganizationKey()
+    const rerunCredit = useMemo(() => rerunCreditOf(workspace, { modelsOnOrganizationKey }), [workspace, modelsOnOrganizationKey])
     const manager = useWorkspaceManager()
     const creditHasRoom = !rerunCredit.paused && rerunCredit.budgetMicros > rerunCredit.usedMicros
     const creditHasRoomRef = useRef(creditHasRoom)
@@ -567,6 +588,7 @@ export function AgentChat({ uid, active, agentId, agentName, sessionId, sessionP
                 // now, and writing the persisted history back would wipe what it has emitted.
                 if (snapshot.messages.length > 0 && !attachedRunRef.current) {
                     setMessages(snapshot.messages as Parameters<typeof setMessages>[0])
+                    openOn(snapshot)
                 }
                 if (snapshot.usage) setSeededUsage(snapshot.usage)
                 seedProposalsRef.current(sessionId, snapshot.proposals)
@@ -584,7 +606,7 @@ export function AgentChat({ uid, active, agentId, agentName, sessionId, sessionP
                 setHistoryReadFor(sessionId)
                 setSnapshotPendingFor(null)
             })
-    }, [active, sessionId, messages.length, setMessages, initialRunId, showReplayedRunError])
+    }, [active, sessionId, messages.length, setMessages, initialRunId, showReplayedRunError, openOn])
     // From the first frame a conversation is on screen, not once the effect above has asked for its
     // history: the empty state would flash in between, as if the conversation had nothing in it.
     const historyAwaited = historyLoading || (messages.length === 0 && (sessionPending || (active && !!sessionId && !initialRunId && historyReadFor !== sessionId)))
@@ -599,7 +621,7 @@ export function AgentChat({ uid, active, agentId, agentName, sessionId, sessionP
             return {
                 runId,
                 getRun: () => getRunAction(agentId, runId),
-                fetchMessages: () => fetchSessionMessages(sid),
+                fetchMessages: readHistoryOrNothing,
                 onSettled: async ({ errored, errorText }) => {
                     // The run's end belongs to the engine's notification: a run that stopped on a card has
                     // already put the session in `awaiting_*`, and settling here must not close that card.
@@ -610,16 +632,15 @@ export function AgentChat({ uid, active, agentId, agentName, sessionId, sessionP
             }
         },
         resumeStream,
-        setMessages: setMessages as (messages: never[]) => void,
+        setMessages: applyHistory as (messages: never[]) => void,
         clearError,
     })
 
-    const fetchOpenSession = useCallback(() => (sessionId ? fetchSessionTranscript(sessionId) : Promise.resolve([])), [sessionId])
     useTranscriptCatchUp({
         idle: status === 'ready' && !reconnecting,
         messages,
-        fetchMessages: fetchOpenSession,
-        setMessages,
+        fetchMessages: readHistory,
+        setMessages: applyHistory,
         row: { table: 'sessions', id: sessionId, channelId: `session-transcript-${uid}`, enabled: active },
     })
 
@@ -794,6 +815,7 @@ export function AgentChat({ uid, active, agentId, agentName, sessionId, sessionP
     // the coworker, which is the composer's picker rather than the credentials dialog. Someone who may
     // not change the coworker's model sees the way out greyed, with the reason.
     const canPickModel = useCanPickAgentModel(agentId)
+    const features = useWorkspaceFeatures()
     const tModels = useTranslations('agent.modelsShared')
     // Only a spent plan picks the stopped turn back up on the model chosen: the other errors may have
     // failed before the engine stored the message, and Retry is what sends it again.
@@ -832,7 +854,7 @@ export function AgentChat({ uid, active, agentId, agentName, sessionId, sessionP
     // A Claude or ChatGPT plan already plugged into the Box, the Box default first. A conversation
     // that ran into the Rerun credit while one is there was pinned to Rerun: the way out is to run it
     // on that plan, not to sign in to it again.
-    const { connections, boxDefault } = useWorkspaceConnections()
+    const { connections, boxDefault, grokOffered } = useWorkspaceConnections()
     const ownConnection = useMemo(() => {
         const own = connections.filter(connection => connection.connected && connection.id !== RERUN_CONNECTION_ID)
         return own.find(connection => connection.id === boxDefault?.connectionId) ?? own[0] ?? null
@@ -892,11 +914,6 @@ export function AgentChat({ uid, active, agentId, agentName, sessionId, sessionP
         }
     }, [active, sessionId, sessionWorking, attachRunId, status, snapshotPendingFor])
 
-    const messagesRef = useRef(messages)
-    useEffect(() => {
-        messagesRef.current = messages
-    }, [messages])
-
     // Load the persisted messages (retrying while the engine hasn't written the first one yet),
     // then replay the run stream from its start via /api/chat/resume, and read the transcript back
     // once the run is over so nothing the replay got wrong survives it.
@@ -914,9 +931,9 @@ export function AgentChat({ uid, active, agentId, agentName, sessionId, sessionP
             setHistoryLoading(true)
             try {
                 for (let i = 0; i < 5; i++) {
-                    const data = await fetchSessionMessages(sessionId).catch(() => [])
+                    const data = await readHistoryOrNothing()
                     if (data.length > 0) {
-                        if (mountedRef.current) setMessages(data as Parameters<typeof setMessages>[0])
+                        if (mountedRef.current) applyHistory(data)
                         break
                     }
                     await wait()
@@ -940,18 +957,18 @@ export function AgentChat({ uid, active, agentId, agentName, sessionId, sessionP
             // the replay by a moment. The live transcript is read after the fetch, once React has
             // rendered the replay's last write. A send that left from this tab meanwhile owns it.
             for (let i = 0; i < 5 && mountedRef.current; i++) {
-                const data = await fetchSessionMessages(sessionId).catch(() => [])
+                const data = await readHistoryOrNothing()
                 if (!mountedRef.current || sendingRef.current) return
                 const live = messagesRef.current
                 if (!needsReconcile(live)) return
                 if (historyCovers(live, data)) {
-                    setMessages(data as Parameters<typeof setMessages>[0])
+                    applyHistory(data)
                     return
                 }
                 await wait()
             }
         })()
-    }, [attachRunId, initialRunId, active, sessionId, agentId, resumeStream, setMessages, showReplayedRunError])
+    }, [attachRunId, initialRunId, active, sessionId, agentId, resumeStream, readHistoryOrNothing, applyHistory, showReplayedRunError])
 
     // A message edited or a reply asked again: the engine drops the message and what followed, and
     // the message of the user is sent again in its place.
@@ -967,7 +984,7 @@ export function AgentChat({ uid, active, agentId, agentName, sessionId, sessionP
     )
     const stopFollowing = useCallback(() => conversationRef.current?.stopScroll(), [])
     const focusComposer = useCallback(() => composerRef.current?.focus(), [])
-    const messageActions = useMessageActions({ active, agentId, agentName, sessionId, messages, setMessages, replay: replayTurn, busy: status === 'submitted' || status === 'streaming', rootRef: chatRootRef, stopFollowing, inputRef, focusMessageId, arrival, error, clearError })
+    const messageActions = useMessageActions({ active, agentId, agentName, sessionId, messages, setMessages, readHistory: readHistoryOrNothing, applyHistory, replay: replayTurn, busy: status === 'submitted' || status === 'streaming', rootRef: chatRootRef, stopFollowing, inputRef, focusMessageId, arrival, error, clearError })
     // Inline, this arrow would be a new prop on every render and would defeat the transcript's memo.
     const { regenerateReply: handleRegenerate, onComposerKeyDown } = messageActions
     const composerTextareaProps = useMemo(
@@ -1073,6 +1090,11 @@ export function AgentChat({ uid, active, agentId, agentName, sessionId, sessionP
 
     const displayedError = runError || (error && !reconnecting) ? unwrapChatError(runError ?? error?.message) : null
     const errorKind = displayedError === null ? null : classifyChatError(displayedError)
+    const limitResumesAt = useSessionLimitPause(sessionId, errorKind === 'usage_limit', () => {
+        replayedRunErrorRef.current = null
+        setRunError(null)
+        clearError()
+    })
     const outOfPaidCredit = useMemo(() => turnRanOutOfPaidCredit(messages), [messages])
 
     // A queue found waiting when the chat opened only stays waiting while the run it was queued
@@ -1155,6 +1177,7 @@ export function AgentChat({ uid, active, agentId, agentName, sessionId, sessionP
                         <div className="h-full" style={{ maskImage: scrollMask, WebkitMaskImage: scrollMask }}>
                             <ConversationContent className="mx-auto w-full max-w-[var(--chat-column,none)]">
                                 {historyAwaited && <SkeletonChat className="py-2" />}
+                                <OlderMessagesEdge rootRef={scrollRef} {...generalWindow.edge} />
                                 <ChatTranscript
                                     messages={messages}
                                     agentId={agentId}
@@ -1163,6 +1186,7 @@ export function AgentChat({ uid, active, agentId, agentName, sessionId, sessionP
                                     streaming={status === 'streaming' || status === 'submitted'}
                                     showLoader={showLoader}
                                     historyAwaited={historyAwaited}
+                                    windowStart={generalWindow.windowStart}
                                     hitlPending={!!pendingHitl}
                                     pendingHitlToolCallId={pendingHitl?.toolCallId}
                                     pendingMcpSignIn={pendingHitl?.kind === 'mcp' ? pendingMcpSignIn(pendingHitl.input).name : undefined}
@@ -1182,11 +1206,11 @@ export function AgentChat({ uid, active, agentId, agentName, sessionId, sessionP
                                     onDecideProposal={skillProposals.decide}
                                     pinnedProposalIds={skillProposals.pinnedIds}
                                     mentions={mentionTokens}
-                                    threads={threads}
+                                    threads={threadFeed?.threads}
                                     onOpenThread={openThread}
                                     profileOf={profileOf}
                                 />
-                                {messages.length === 0 && !threads?.length && !suppressEmptyState && !historyAwaited && !showInstallGate && (
+                                {messages.length === 0 && !threadFeed?.threads.length && !suppressEmptyState && !historyAwaited && !showInstallGate && (
                                     <ConversationEmptyState>
                                         <AgentBuddy agentId={agentId} mood={buddyMood} size={96} closesEyesAtRest />
                                         <div className="space-y-1">
@@ -1210,7 +1234,7 @@ export function AgentChat({ uid, active, agentId, agentName, sessionId, sessionP
                                         {pendingHitl.kind === 'feature' && <FeatureRequestBlock request={pendingFeatureRequest(pendingHitl.input)} toolCallId={pendingHitl.toolCallId} onSent={text => sendMessage({ text })} onSkip={() => sendMessage({ text: HITL_CANCELLED.feature })} />}
                                         {pendingHitl.kind === 'spend' && <SpendRequestBlock input={pendingHitl.input} output={pendingHitl.output} onSubmit={decision => void submitSpend(decision)} />}
                                         {pendingHitl.kind === 'mcp' && agentId && <McpSignInBlock inline agentId={agentId} {...pendingMcpSignIn(pendingHitl.input)} onDone={summary => sendMessage({ text: summary })} onSkip={() => sendMessage({ text: HITL_CANCELLED.mcp })} />}
-                                        {pendingHitl.kind === 'service' && agentId && <ServiceSuggestionBlock inline agentId={agentId} services={(Array.isArray(pendingHitl.input.services) ? pendingHitl.input.services : []) as { slug: string; reason?: string }[]} onDone={summary => sendMessage({ text: summary })} />}
+                                        {pendingHitl.kind === 'service' && agentId && <ServiceSuggestionBlock inline agentId={agentId} services={pendingServices(pendingHitl.input)} onDone={summary => sendMessage({ text: summary })} />}
                                     </motion.div>
                                 )}
                                 {screenShown && (
@@ -1236,9 +1260,11 @@ export function AgentChat({ uid, active, agentId, agentName, sessionId, sessionP
                                         </MessageContent>
                                     </Message>
                                 )}
-                                {displayedError !== null && errorKind !== null && (
+                                {displayedError !== null && errorKind === 'usage_limit' && limitResumesAt ? (
+                                    <LimitPauseDivider message={displayedError} resumesAt={limitResumesAt} onSwitchModel={features.modelPicker ? switchModelAndContinue : undefined} switchDisabledReason={canPickModel ? undefined : tModels('boxManageReason')} />
+                                ) : displayedError !== null && errorKind !== null && (
                                     <Message from="assistant">
-                                        <MessageContent>{errorKind === 'budget' ? <BudgetExhaustedNotice onConnectProvider={connectProvider} ownConnection={runOnOwnConnection} trialing={workspace?.subscription_status === 'trialing' || resumeAfterUpgrade} paused={!!workspace?.rerun_credit_paused_at} noCredit={rerunCredit.budgetMicros === 0} lifetime={isLifetimePlan(workspace)} claudePlanOffered={isClaudePlanOffered(workspace)} manager={manager} {...trialUpgrade} /> : <ProviderErrorNotice kind={errorKind} message={displayedError} onSwitchModel={errorKind === 'usage_limit' ? switchModelAndContinue : switchModel} switchDisabledReason={canPickModel ? undefined : tModels('boxManageReason')} onReconnect={reconnectProvider} onStopRun={handleStop} onContinue={continueInterruptedRun} onRetry={canRetry ? retryLastTurn : undefined} onNewConversation={onNewConversation} onRestore={sessionId ? () => void restoreAndRetry() : undefined} />}</MessageContent>
+                                        <MessageContent>{errorKind === 'budget' ? <BudgetExhaustedNotice onConnectProvider={features.aiProviders ? connectProvider : undefined} ownConnection={features.modelPicker ? runOnOwnConnection : undefined} trialing={workspace?.subscription_status === 'trialing' || resumeAfterUpgrade} paused={!!workspace?.rerun_credit_paused_at} noCredit={rerunCredit.budgetMicros === 0} lifetime={isLifetimePlan(workspace)} claudePlanOffered={isClaudePlanOffered(workspace)} manager={manager} {...trialUpgrade} /> : <ProviderErrorNotice kind={errorKind} message={displayedError} onSwitchModel={!features.modelPicker ? undefined : errorKind === 'usage_limit' ? switchModelAndContinue : switchModel} switchDisabledReason={canPickModel ? undefined : tModels('boxManageReason')} onReconnect={features.aiProviders ? reconnectProvider : undefined} onStopRun={handleStop} onContinue={continueInterruptedRun} onRetry={canRetry ? retryLastTurn : undefined} onNewConversation={onNewConversation} onRestore={sessionId ? () => void restoreAndRetry() : undefined} />}</MessageContent>
                                     </Message>
                                 )}
                             </ConversationContent>
@@ -1291,7 +1317,7 @@ export function AgentChat({ uid, active, agentId, agentName, sessionId, sessionP
                             ) : (
                                 <motion.div key="composer" initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.28, ease: [0.4, 0, 0.2, 1] }} className="overflow-hidden pb-px">
                                     <ChatComposer ref={composerRef} uid={uid} active={active} placeholder={composerPlaceholder} uploadTarget={uploadTarget} status={status} busy={showLoader} onSend={text => sendMessage({ text })} onSent={() => onMessageSentRef.current?.()} onStop={handleStop} onUploadingChange={setUploading} queue={{ items: queue, pending: stopping, enqueue: enqueueFromComposer, onSendNow: id => void sendQueuedNow(id), onRemove: removeQueued, onClear: clearQueued }} gate={{ ready: modelReady, onBlocked: blockSend, hint: modelHint }} modelSlot={<ModelSelector agentId={agentId} agentName={agentName} conversationId={conversationId} pickerKey={uid} onPicked={handlePicked} onReadyChange={setModelReady} onOwnConnectionChange={setHasOwnConnection} onConnectionChange={setActiveConnectionId} onRefusedModelChange={setRefusedModel} />} contextSlot={contextStats && <Context usedTokens={contextStats.used} maxTokens={contextStats.max ?? modelContextWindow(contextStats.model, contextStats.provider)} usage={contextStats.usage} modelId={contextStats.model} />} textareaRef={inputRef} textareaProps={composerTextareaProps} mentionTokens={mentionTokens} commands={mentionCommands} quote={quoteReply.quote} onClearQuote={quoteReply.clear} onShowQuoteSource={quoteReply.showSource} side={side} />
-                                    <ComposerSubscriptionCta open={!hasOwnConnection} claudePlanOffered={isClaudePlanOffered(workspace)} onClick={connectSubscription} />
+                                    <ComposerSubscriptionCta open={!hasOwnConnection && features.aiProviders} claudePlanOffered={isClaudePlanOffered(workspace)} grokOffered={grokOffered} onClick={connectSubscription} />
                                 </motion.div>
                             )}
                         </AnimatePresence>
