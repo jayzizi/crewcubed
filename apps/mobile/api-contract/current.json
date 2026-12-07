@@ -204,6 +204,17 @@
                         "schema": {
                             "type": "string"
                         }
+                    },
+                    {
+                        "in": "query",
+                        "name": "paged",
+                        "required": false,
+                        "schema": {
+                            "enum": [
+                                "1"
+                            ],
+                            "type": "string"
+                        }
                     }
                 ],
                 "responses": {
@@ -1813,6 +1824,10 @@
                                                         ],
                                                         "type": "object"
                                                     },
+                                                    "limitResumesAt": {
+                                                        "nullable": true,
+                                                        "type": "string"
+                                                    },
                                                     "originAgentId": {
                                                         "nullable": true,
                                                         "type": "string"
@@ -2257,6 +2272,12 @@
                                                         "paidDataAlwaysAllow": {
                                                             "default": false,
                                                             "type": "boolean"
+                                                        },
+                                                        "pinnedDisplay": {
+                                                            "default": null,
+                                                            "nullable": true,
+                                                            "pattern": "^:\\d+$",
+                                                            "type": "string"
                                                         },
                                                         "proactive": {
                                                             "default": {},
@@ -2807,6 +2828,10 @@
                                                     "mine"
                                                 ],
                                                 "type": "object"
+                                            },
+                                            "limitResumesAt": {
+                                                "nullable": true,
+                                                "type": "string"
                                             },
                                             "originAgentId": {
                                                 "nullable": true,
@@ -5403,6 +5428,144 @@
                 "x-mobile-api": "listAgentSkills"
             }
         },
+        "/api/v1/agents/{id}/threads": {
+            "get": {
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "id",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "in": "query",
+                        "name": "before",
+                        "required": false,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "before": {
+                                            "nullable": true,
+                                            "type": "string"
+                                        },
+                                        "threads": {
+                                            "items": {
+                                                "properties": {
+                                                    "automationName": {
+                                                        "nullable": true,
+                                                        "type": "string"
+                                                    },
+                                                    "createdAt": {
+                                                        "type": "string"
+                                                    },
+                                                    "firstMessage": {
+                                                        "nullable": true,
+                                                        "type": "string"
+                                                    },
+                                                    "id": {
+                                                        "type": "string"
+                                                    },
+                                                    "originAgentId": {
+                                                        "nullable": true,
+                                                        "type": "string"
+                                                    },
+                                                    "originAgentName": {
+                                                        "nullable": true,
+                                                        "type": "string"
+                                                    },
+                                                    "outcome": {
+                                                        "enum": [
+                                                            "done",
+                                                            "nothing",
+                                                            "failed"
+                                                        ],
+                                                        "nullable": true,
+                                                        "type": "string"
+                                                    },
+                                                    "source": {
+                                                        "enum": [
+                                                            "dashboard",
+                                                            "builder",
+                                                            "schedule",
+                                                            "agent",
+                                                            "delegate",
+                                                            "api",
+                                                            "trigger"
+                                                        ],
+                                                        "type": "string"
+                                                    },
+                                                    "status": {
+                                                        "enum": [
+                                                            "idle",
+                                                            "working",
+                                                            "error",
+                                                            "waiting_human",
+                                                            "awaiting_question",
+                                                            "awaiting_approval",
+                                                            "awaiting_connector",
+                                                            "awaiting_ack"
+                                                        ],
+                                                        "type": "string"
+                                                    },
+                                                    "title": {
+                                                        "type": "string"
+                                                    },
+                                                    "updatedAt": {
+                                                        "type": "string"
+                                                    }
+                                                },
+                                                "required": [
+                                                    "id",
+                                                    "title",
+                                                    "status",
+                                                    "source",
+                                                    "createdAt",
+                                                    "updatedAt",
+                                                    "originAgentId",
+                                                    "originAgentName",
+                                                    "automationName",
+                                                    "outcome",
+                                                    "firstMessage"
+                                                ],
+                                                "type": "object"
+                                            },
+                                            "type": "array"
+                                        }
+                                    },
+                                    "required": [
+                                        "threads",
+                                        "before"
+                                    ],
+                                    "type": "object"
+                                }
+                            }
+                        },
+                        "description": "Success"
+                    },
+                    "default": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HubError"
+                                }
+                            }
+                        },
+                        "description": "Any other failure"
+                    }
+                },
+                "x-mobile-api": "listGeneralThreads"
+            }
+        },
         "/api/v1/agents/{id}/vault": {
             "get": {
                 "parameters": [
@@ -6650,6 +6813,13 @@
                                     },
                                     "vision": {
                                         "type": "boolean"
+                                    },
+                                    "wire": {
+                                        "enum": [
+                                            "chat",
+                                            "responses"
+                                        ],
+                                        "type": "string"
                                     }
                                 },
                                 "type": "object"
@@ -8110,6 +8280,86 @@
                                                     ],
                                                     "type": "string"
                                                 },
+                                                "features": {
+                                                    "properties": {
+                                                        "aiProviders": {
+                                                            "type": "boolean"
+                                                        },
+                                                        "apiKeys": {
+                                                            "type": "boolean"
+                                                        },
+                                                        "auditLog": {
+                                                            "type": "boolean"
+                                                        },
+                                                        "billing": {
+                                                            "type": "boolean"
+                                                        },
+                                                        "brain": {
+                                                            "type": "boolean"
+                                                        },
+                                                        "computer": {
+                                                            "type": "boolean"
+                                                        },
+                                                        "connectApps": {
+                                                            "type": "boolean"
+                                                        },
+                                                        "coworkerConfig": {
+                                                            "enum": [
+                                                                "edit",
+                                                                "view",
+                                                                "hidden"
+                                                            ],
+                                                            "type": "string"
+                                                        },
+                                                        "createCoworkers": {
+                                                            "type": "boolean"
+                                                        },
+                                                        "inviteMembers": {
+                                                            "type": "boolean"
+                                                        },
+                                                        "modelPicker": {
+                                                            "type": "boolean"
+                                                        },
+                                                        "publish": {
+                                                            "type": "boolean"
+                                                        },
+                                                        "routines": {
+                                                            "type": "boolean"
+                                                        },
+                                                        "shareLinks": {
+                                                            "type": "boolean"
+                                                        },
+                                                        "usage": {
+                                                            "type": "boolean"
+                                                        },
+                                                        "vault": {
+                                                            "type": "boolean"
+                                                        },
+                                                        "webhooks": {
+                                                            "type": "boolean"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "billing",
+                                                        "aiProviders",
+                                                        "modelPicker",
+                                                        "inviteMembers",
+                                                        "brain",
+                                                        "vault",
+                                                        "usage",
+                                                        "auditLog",
+                                                        "createCoworkers",
+                                                        "computer",
+                                                        "connectApps",
+                                                        "routines",
+                                                        "shareLinks",
+                                                        "publish",
+                                                        "apiKeys",
+                                                        "webhooks",
+                                                        "coworkerConfig"
+                                                    ],
+                                                    "type": "object"
+                                                },
                                                 "iconUrl": {
                                                     "nullable": true,
                                                     "type": "string"
@@ -9481,6 +9731,226 @@
                 "x-mobile-api": "deleteConversationMessage"
             }
         },
+        "/api/v1/conversations/{id}/page": {
+            "get": {
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "id",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "in": "query",
+                        "name": "before",
+                        "required": false,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "in": "query",
+                        "name": "from",
+                        "required": false,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "in": "query",
+                        "name": "turns",
+                        "required": false,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "from": {
+                                            "nullable": true,
+                                            "type": "string"
+                                        },
+                                        "messages": {
+                                            "items": {
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "string"
+                                                    },
+                                                    "metadata": {
+                                                        "properties": {
+                                                            "attachments": {
+                                                                "items": {
+                                                                    "properties": {
+                                                                        "mediaType": {
+                                                                            "type": "string"
+                                                                        },
+                                                                        "name": {
+                                                                            "type": "string"
+                                                                        },
+                                                                        "path": {
+                                                                            "type": "string"
+                                                                        }
+                                                                    },
+                                                                    "required": [
+                                                                        "name",
+                                                                        "path",
+                                                                        "mediaType"
+                                                                    ],
+                                                                    "type": "object"
+                                                                },
+                                                                "type": "array"
+                                                            },
+                                                            "authorId": {
+                                                                "type": "string"
+                                                            },
+                                                            "createdAt": {
+                                                                "type": "string"
+                                                            },
+                                                            "install": {
+                                                                "properties": {
+                                                                    "agentName": {
+                                                                        "type": "string"
+                                                                    }
+                                                                },
+                                                                "required": [
+                                                                    "agentName"
+                                                                ],
+                                                                "type": "object"
+                                                            },
+                                                            "relayedBy": {
+                                                                "enum": [
+                                                                    "foreman"
+                                                                ],
+                                                                "type": "string"
+                                                            },
+                                                            "scheduledRun": {
+                                                                "properties": {
+                                                                    "name": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "slug": {
+                                                                        "type": "string"
+                                                                    }
+                                                                },
+                                                                "required": [
+                                                                    "slug",
+                                                                    "name"
+                                                                ],
+                                                                "type": "object"
+                                                            },
+                                                            "voice": {
+                                                                "properties": {
+                                                                    "durationMs": {
+                                                                        "type": "number"
+                                                                    },
+                                                                    "peaks": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "src": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "transcript": {
+                                                                        "type": "string"
+                                                                    }
+                                                                },
+                                                                "required": [
+                                                                    "transcript",
+                                                                    "src",
+                                                                    "durationMs"
+                                                                ],
+                                                                "type": "object"
+                                                            }
+                                                        },
+                                                        "type": "object"
+                                                    },
+                                                    "parts": {
+                                                        "items": {
+                                                            "additionalProperties": {},
+                                                            "properties": {
+                                                                "type": {
+                                                                    "type": "string"
+                                                                }
+                                                            },
+                                                            "required": [
+                                                                "type"
+                                                            ],
+                                                            "type": "object"
+                                                        },
+                                                        "type": "array"
+                                                    },
+                                                    "role": {
+                                                        "enum": [
+                                                            "user",
+                                                            "assistant"
+                                                        ],
+                                                        "type": "string"
+                                                    }
+                                                },
+                                                "required": [
+                                                    "id",
+                                                    "role",
+                                                    "parts"
+                                                ],
+                                                "type": "object"
+                                            },
+                                            "type": "array"
+                                        },
+                                        "olderCursor": {
+                                            "nullable": true,
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "messages",
+                                        "olderCursor",
+                                        "from"
+                                    ],
+                                    "type": "object"
+                                }
+                            }
+                        },
+                        "description": "Success"
+                    },
+                    "404": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "additionalProperties": {},
+                                    "properties": {
+                                        "error": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "error"
+                                    ],
+                                    "type": "object"
+                                }
+                            }
+                        },
+                        "description": "A failure the app tells apart"
+                    },
+                    "default": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HubError"
+                                }
+                            }
+                        },
+                        "description": "Any other failure"
+                    }
+                },
+                "x-mobile-api": "getConversationPage"
+            }
+        },
         "/api/v1/conversations/{id}/reply": {
             "post": {
                 "parameters": [
@@ -10044,6 +10514,10 @@
                                                 ],
                                                 "type": "object"
                                             },
+                                            "limitResumesAt": {
+                                                "nullable": true,
+                                                "type": "string"
+                                            },
                                             "originAgentId": {
                                                 "nullable": true,
                                                 "type": "string"
@@ -10529,6 +11003,86 @@
                                                         "assigned"
                                                     ],
                                                     "type": "string"
+                                                },
+                                                "features": {
+                                                    "properties": {
+                                                        "aiProviders": {
+                                                            "type": "boolean"
+                                                        },
+                                                        "apiKeys": {
+                                                            "type": "boolean"
+                                                        },
+                                                        "auditLog": {
+                                                            "type": "boolean"
+                                                        },
+                                                        "billing": {
+                                                            "type": "boolean"
+                                                        },
+                                                        "brain": {
+                                                            "type": "boolean"
+                                                        },
+                                                        "computer": {
+                                                            "type": "boolean"
+                                                        },
+                                                        "connectApps": {
+                                                            "type": "boolean"
+                                                        },
+                                                        "coworkerConfig": {
+                                                            "enum": [
+                                                                "edit",
+                                                                "view",
+                                                                "hidden"
+                                                            ],
+                                                            "type": "string"
+                                                        },
+                                                        "createCoworkers": {
+                                                            "type": "boolean"
+                                                        },
+                                                        "inviteMembers": {
+                                                            "type": "boolean"
+                                                        },
+                                                        "modelPicker": {
+                                                            "type": "boolean"
+                                                        },
+                                                        "publish": {
+                                                            "type": "boolean"
+                                                        },
+                                                        "routines": {
+                                                            "type": "boolean"
+                                                        },
+                                                        "shareLinks": {
+                                                            "type": "boolean"
+                                                        },
+                                                        "usage": {
+                                                            "type": "boolean"
+                                                        },
+                                                        "vault": {
+                                                            "type": "boolean"
+                                                        },
+                                                        "webhooks": {
+                                                            "type": "boolean"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "billing",
+                                                        "aiProviders",
+                                                        "modelPicker",
+                                                        "inviteMembers",
+                                                        "brain",
+                                                        "vault",
+                                                        "usage",
+                                                        "auditLog",
+                                                        "createCoworkers",
+                                                        "computer",
+                                                        "connectApps",
+                                                        "routines",
+                                                        "shareLinks",
+                                                        "publish",
+                                                        "apiKeys",
+                                                        "webhooks",
+                                                        "coworkerConfig"
+                                                    ],
+                                                    "type": "object"
                                                 },
                                                 "iconUrl": {
                                                     "nullable": true,
@@ -11923,6 +12477,86 @@
                                                     "assigned"
                                                 ],
                                                 "type": "string"
+                                            },
+                                            "features": {
+                                                "properties": {
+                                                    "aiProviders": {
+                                                        "type": "boolean"
+                                                    },
+                                                    "apiKeys": {
+                                                        "type": "boolean"
+                                                    },
+                                                    "auditLog": {
+                                                        "type": "boolean"
+                                                    },
+                                                    "billing": {
+                                                        "type": "boolean"
+                                                    },
+                                                    "brain": {
+                                                        "type": "boolean"
+                                                    },
+                                                    "computer": {
+                                                        "type": "boolean"
+                                                    },
+                                                    "connectApps": {
+                                                        "type": "boolean"
+                                                    },
+                                                    "coworkerConfig": {
+                                                        "enum": [
+                                                            "edit",
+                                                            "view",
+                                                            "hidden"
+                                                        ],
+                                                        "type": "string"
+                                                    },
+                                                    "createCoworkers": {
+                                                        "type": "boolean"
+                                                    },
+                                                    "inviteMembers": {
+                                                        "type": "boolean"
+                                                    },
+                                                    "modelPicker": {
+                                                        "type": "boolean"
+                                                    },
+                                                    "publish": {
+                                                        "type": "boolean"
+                                                    },
+                                                    "routines": {
+                                                        "type": "boolean"
+                                                    },
+                                                    "shareLinks": {
+                                                        "type": "boolean"
+                                                    },
+                                                    "usage": {
+                                                        "type": "boolean"
+                                                    },
+                                                    "vault": {
+                                                        "type": "boolean"
+                                                    },
+                                                    "webhooks": {
+                                                        "type": "boolean"
+                                                    }
+                                                },
+                                                "required": [
+                                                    "billing",
+                                                    "aiProviders",
+                                                    "modelPicker",
+                                                    "inviteMembers",
+                                                    "brain",
+                                                    "vault",
+                                                    "usage",
+                                                    "auditLog",
+                                                    "createCoworkers",
+                                                    "computer",
+                                                    "connectApps",
+                                                    "routines",
+                                                    "shareLinks",
+                                                    "publish",
+                                                    "apiKeys",
+                                                    "webhooks",
+                                                    "coworkerConfig"
+                                                ],
+                                                "type": "object"
                                             },
                                             "iconUrl": {
                                                 "nullable": true,

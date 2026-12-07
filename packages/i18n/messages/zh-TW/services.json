@@ -22,7 +22,9 @@
             "message_received": "收到訊息",
             "accepted_invitation": "邀請被接受",
             "invitation_received": "收到邀請"
-        }
+        },
+        "slackOwnApp": "在 Slack 中，同事是一個獨立的應用程式，使用自己的名字。請從 Slack Pro 新增。",
+        "slackOpen": "開啟 Slack Pro"
     },
     "authMethod": {
         "label": {
@@ -177,6 +179,7 @@
         "loadFailed": "無法載入 {name}。",
         "notFoundSkipped": "目錄中找不到，已略過。",
         "notNow": "稍後再說",
+        "unreachable": "無法從此對話存取這位同事。",
         "connect": "連結",
         "cancel": "取消",
         "connected": "已連結 {name}",
@@ -188,7 +191,15 @@
         "nextApp": "下一個 App",
         "fromVault": "已在 Vault 中",
         "useAccount": "使用 {label}",
-        "connectNew": "新帳號"
+        "connectNew": "新帳號",
+        "otherAccountHint": "請先在此瀏覽器登出 {name}，再選擇其他帳號。",
+        "computer": {
+            "divider": "或者免費使用",
+            "or": "或",
+            "use": "在電腦上使用 {site}",
+            "chosenTitle": "在電腦上，使用 {site}",
+            "chosenHint": "我來開啟，登入這一步交給您。"
+        }
     },
     "signInPopup": {
         "connecting": "正在連結 {name}…",
@@ -205,5 +216,15 @@
         "dev": "開發者",
         "productivity": "生產力",
         "other": "其他"
+    },
+    "thirdParty": {
+        "filter": "篩選",
+        "direct": "直連",
+        "premium": "進階",
+        "through": "經由 {name}",
+        "directHint": "無第三方",
+        "premiumHint": "LinkedIn Pro 等付費應用程式",
+        "hiddenByFilter": "{count, plural, other {篩選隱藏了 # 個應用程式}}",
+        "clearFilters": "清除篩選"
     }
 }

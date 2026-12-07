@@ -257,6 +257,41 @@ CREATE TABLE IF NOT EXISTS members (
 );
 `
 
+// The audit log of the workspace, kept in the Chief of Staff's file like the members: who changed a
+// role, approved an action, published a page, touched the Vault or a soul. Rows are only ever added.
+const AUDIT_EVENTS_DDL = `
+CREATE TABLE IF NOT EXISTS audit_events (
+    id TEXT PRIMARY KEY,
+    at TEXT NOT NULL,
+    action TEXT NOT NULL,
+    actor_kind TEXT NOT NULL,
+    actor_id TEXT,
+    actor_name TEXT,
+    actor_email TEXT,
+    target TEXT NOT NULL,
+    before TEXT,
+    after TEXT,
+    box TEXT,
+    source TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS audit_events_at_idx ON audit_events (at);
+`
+
+// The conversations whose run stopped on a spent subscription with no backup to take over: each
+// carries on by itself at `resumes_at`, on the model and under the trigger it was paused with.
+// `paused_since` is when the first of its pauses began, so a plan that never comes back ends it.
+const LIMIT_RESUMES_DDL = `
+CREATE TABLE IF NOT EXISTS limit_resumes (
+    session_id TEXT PRIMARY KEY,
+    run_id TEXT NOT NULL,
+    connection_id TEXT NOT NULL,
+    override_json TEXT,
+    trigger_json TEXT NOT NULL,
+    resumes_at TEXT NOT NULL,
+    paused_since TEXT NOT NULL
+);
+`
+
 // What each member asked the Chief of Staff to keep in every one of their conversations.
 const MEMBER_INSTRUCTIONS_COLUMNS = ['instructions TEXT']
 
@@ -273,6 +308,18 @@ const RUN_SCRIPT_COLUMNS = ['exit_code INTEGER', 'script_output TEXT']
 
 // The run of a script routine a job on a linked computer is: that run has no conversation to find it by.
 const REMOTE_JOB_RUN_COLUMNS = ['run_id TEXT']
+
+// The deliveries a trigger already took in, by the id its sender gives each one, so a redelivery
+// starts no second run. One file per coworker, so the slug is enough to tell its triggers apart.
+const TRIGGER_DELIVERIES_DDL = `
+CREATE TABLE IF NOT EXISTS trigger_deliveries (
+    trigger_slug TEXT NOT NULL,
+    delivery_id TEXT NOT NULL,
+    received_at TEXT NOT NULL,
+    PRIMARY KEY (trigger_slug, delivery_id)
+);
+CREATE INDEX IF NOT EXISTS trigger_deliveries_received_idx ON trigger_deliveries(received_at);
+`
 
 // A schema change is a new step at the end, never an edit to a shipped one: see `db/ladder.ts`.
 export const SYSTEM_DB_MIGRATIONS: SqliteMigration[] = [
@@ -365,6 +412,36 @@ export const SYSTEM_DB_MIGRATIONS: SqliteMigration[] = [
         version: 12,
         id: 'drop-memory-vector-index',
         up: client => dropVectorIndex(client, 'memories_vec_idx'),
+    },
+    {
+        // A conversation is read a page of turns at a time, backwards from its end: without the time
+        // in the index, every page sorted all the messages of the conversation first.
+        version: 13,
+        id: 'message-session-time-index',
+        up: async client => {
+            await client.execute('CREATE INDEX IF NOT EXISTS messages_session_time_idx ON messages(session_id, created_at)')
+        },
+    },
+    {
+        version: 14,
+        id: 'audit-events',
+        up: async client => {
+            await client.executeMultiple(AUDIT_EVENTS_DDL)
+        },
+    },
+    {
+        version: 15,
+        id: 'trigger-deliveries',
+        up: async client => {
+            await client.executeMultiple(TRIGGER_DELIVERIES_DDL)
+        },
+    },
+    {
+        version: 16,
+        id: 'limit-resumes',
+        up: async client => {
+            await client.executeMultiple(LIMIT_RESUMES_DDL)
+        },
     },
 ]
 

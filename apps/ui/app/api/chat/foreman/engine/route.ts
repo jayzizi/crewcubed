@@ -17,6 +17,8 @@ import { readAnswers, writeAnswers } from '@/lib/foreman/profile'
 import { shownLanguage } from '@/lib/foreman/language'
 import { loadForemanState } from '@/lib/foreman/state'
 import { resolveForemanSurface } from '@/lib/foreman/surface.server'
+import { drawsPlanCard } from '@/lib/foreman/subscription-offer'
+import { clientOf } from '@/app/api/v1/_lib/client-platform'
 import { PHONE_REQUIRED_MESSAGE } from '@rerun/cloud/phone'
 
 // The foreman of every workspace past its onboarding, running on the workspace's engine. The loop,
@@ -70,7 +72,9 @@ export async function POST(req: Request): Promise<Response> {
     let existing = await engineSessionOf(ctx, sessionId)
     if (existing?.archived) return Response.json({ error: SESSION_ARCHIVED }, { status: 409 })
 
-    const state = await loadForemanState(ctx, shownLanguage(req.headers))
+    // The app sends its platform (`x-rerun-client`), the web nothing.
+    const state = await loadForemanState(ctx, shownLanguage(req.headers), clientOf(req)?.platform ?? 'web')
+    const relaunch = !!state.subscriptionRelaunch && drawsPlanCard(state.client, 'dashboard')
     if (!existing && (await resolveForemanSurface(ctx.workspace.id, state, { canClaim: true })) !== 'engine') return Response.json({ error: 'foreman_unavailable' }, { status: 409 })
 
     // The first words the welcome page left owed: said once, and spent only once the engine took the
@@ -112,11 +116,14 @@ export async function POST(req: Request): Promise<Response> {
         engineSessionId: existing?.engineSessionId ?? undefined,
         log: 'agent=foreman',
         preview: greeting ? null : text,
-        // The first words the welcome page left owed are spent once the engine took the turn.
+        // The first words the welcome page left owed, and the one relaunch of the plan card where it is
+        // drawn, are spent once the engine took the turn.
         started: async () => {
-            if (!greeting) return
+            if (!greeting && !relaunch) return
             const answers = await readAnswers(ctx)
-            await writeAnswers(ctx, { ...answers, onboarding: { ...answers.onboarding, greetPending: false } }, false)
+            const onboarding = greeting ? { ...answers.onboarding, greetPending: false } : answers.onboarding
+            const foreman = relaunch ? { ...answers.foreman, subscriptionOffer: { ...answers.foreman?.subscriptionOffer, relaunchedAt: new Date().toISOString() } } : answers.foreman
+            await writeAnswers(ctx, { ...answers, onboarding, foreman }, false)
         },
         open: async engineSessionId => {
             await startEngineConversation(ctx, sessionId, engineSessionId, text, kind)
@@ -128,15 +135,18 @@ export async function POST(req: Request): Promise<Response> {
 
 // The conversation the column opens on: this person's General on the engine. With a session id,
 // that conversation, General or a thread, with its transcript and the run still going in it.
+// `paged=1` (the web column) reads its last turns only; the app, which never sends it, the whole of it.
 export async function GET(req: Request): Promise<Response> {
     const ctx = await authorize()
     if (ctx instanceof Response) return ctx
 
     // A transcript that cannot be read, the machine asleep or gone, is not an error the column can
     // act on: it opens empty.
-    const sessionId = new URL(req.url).searchParams.get('sessionId')
+    const params = new URL(req.url).searchParams
+    const sessionId = params.get('sessionId')
+    const options = { paged: params.get('paged') === '1' }
     if (sessionId) {
-        const conversation = await loadForemanConversationById(ctx, sessionId).catch(err => {
+        const conversation = await loadForemanConversationById(ctx, sessionId, options).catch(err => {
             console.error('[foreman] failed to read the engine conversation:', err)
             return null
         })
@@ -144,7 +154,7 @@ export async function GET(req: Request): Promise<Response> {
         return Response.json(conversation ?? { messages: [] })
     }
 
-    const conversation = await loadForemanConversation(ctx).catch(err => {
+    const conversation = await loadForemanConversation(ctx, options).catch(err => {
         console.error('[foreman] failed to read the engine conversation:', err)
         return null
     })

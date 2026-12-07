@@ -31,7 +31,15 @@ export type VaultSkill = z.infer<typeof vaultSkillSchema>
 
 // The sign-in an item waits on or was made with, the same four flows a coworker's own connector
 // records. Only names and labels: the token itself is under `tokens/`, or at Composio.
-export const vaultOAuthSchema = z.object({ serverName: z.string(), url: z.string() })
+// A server that grants little at first answers a call needing more with 403 insufficient_scope (MCP
+// step-up authorization): `extraScopes` are asked again at every sign-in, `missingScopes` wait for one.
+export const vaultOAuthSchema = z.object({
+    serverName: z.string(),
+    url: z.string(),
+    extraScopes: z.array(z.string()).optional(),
+    missingScopes: z.array(z.string()).optional(),
+})
+export type VaultOAuth = z.infer<typeof vaultOAuthSchema>
 export const vaultManagedSchema = z.object({ provider: z.string(), serverName: z.string(), accountEmail: z.string().optional() })
 export const vaultComposioSchema = z.object({
     toolkit: z.string(),
@@ -45,6 +53,7 @@ export const vaultComposioSchema = z.object({
 export const vaultAppSchema = z.object({ appSlug: z.string(), serverName: z.string(), accountLabel: z.string().optional() })
 
 export const VAULT_ACCOUNT_LABEL_MAX = 60
+export const VAULT_ENTRY_NAME_MAX = 120
 
 // Why a connection test failed. `outage`: the provider is down or slow, which says nothing about the key.
 export const connectionProblemSchema = z.enum(['masked', 'rejected', 'forbidden', 'unreachable', 'outage', 'failed'])
@@ -83,7 +92,7 @@ const itemFields = {
     kind: vaultItemKindSchema,
     // The catalog app an item installs; null for a custom MCP server and a free secret.
     slug: z.string().min(1).nullable().default(null),
-    name: z.string().trim().min(1).max(120),
+    name: z.string().trim().min(1).max(VAULT_ENTRY_NAME_MAX),
     // Which account this is, for people and coworkers alike: an email, a workspace name, "Gmail 2".
     // A sign-in writes it again with what the connection reports.
     label: z.string().trim().max(200).optional(),

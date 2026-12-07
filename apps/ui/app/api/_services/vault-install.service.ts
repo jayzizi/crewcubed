@@ -8,7 +8,7 @@ import { appInfo } from '@/lib/apps/catalog'
 import { asksForSignIn } from '@/lib/mcp-oauth'
 import { APP_SLUGS, isAppSlug, type AppSlug } from '@/lib/apps/types'
 import { attachVaultItem, createVaultItem, deleteVaultItem, getVaultItem, getVaultItemMcpStatuses, listVaultItems, patchVaultItem, updateVaultItemEnv } from '@/lib/engine/vault-client'
-import { appTarget, getMethod, missingRequiredInputs, serviceManifestSchema, takesSeveralAccounts, type AuthMethod } from '@/lib/services/manifest'
+import { appTarget, getMethod, goesThroughThirdParty, missingRequiredInputs, serviceManifestSchema, takesSeveralAccounts, type AuthMethod } from '@/lib/services/manifest'
 import type { ConnectionTest } from '@/lib/services/connection-test'
 import { sanitizeIlike } from '@/lib/search/ilike'
 import { slugify } from '@/lib/slugify'
@@ -19,7 +19,7 @@ import { checkFileCredentials } from '@/lib/services/file-credentials'
 import { checkShopifyCredentials } from '@/lib/services/shopify-credentials'
 import type { AuthMethodSummary, ComposioTarget, ManagedTarget, OAuthTarget } from '@/lib/services/types'
 import { VAULT_METHOD_KINDS, compileIntoVault } from '@/lib/vault/install'
-import { assertCanAdd, assertCanChangeItem, assertManagesCoworker, requireAdmin, rethrowConflict, vaultContext } from './vault.service'
+import { assertCanAdd, assertCanChangeItem, assertManagesCoworker, recordVaultAdded, requireAdmin, rethrowConflict, vaultContext } from './vault.service'
 import { loadManifest, toAuthMethodSummaries } from './services.service'
 import { assertSignInConfigured } from './vault-sign-in.service'
 import { refuseMaskedKey, testConnection } from './connection-test.service'
@@ -112,6 +112,7 @@ export async function addVaultService(input: AddVaultServiceInput, actor?: Actor
             })
     }
     for (const coworker of coworkers) item = await rethrowConflict(ctx, () => attachVaultItem(ctx.conn, item.id, coworker.engineAgentId))
+    recordVaultAdded(ctx, item)
     return resultOf(item, toAuthMethodSummaries(manifest), test)
 }
 
@@ -136,7 +137,7 @@ export async function reconfigureVaultService(itemId: string, values: Record<str
 }
 
 // `paidApp`: a paid app (LinkedIn Pro, WhatsApp Pro), connected in its own window rather than in the Vault's form.
-export type VaultCatalogApp = { slug: string; name: string; icon: string | null; category: string; summary: string; multiInstance: boolean; authMethods: AuthMethodSummary[]; paidApp?: AppSlug }
+export type VaultCatalogApp = { slug: string; name: string; icon: string | null; category: string; summary: string; multiInstance: boolean; thirdParty: boolean; authMethods: AuthMethodSummary[]; paidApp?: AppSlug }
 
 const CATALOG_COLUMNS = ['slug', 'name', 'icon', 'category', 'summary', 'manifest'] as const
 
@@ -148,7 +149,7 @@ function toVaultCatalogApps(rows: CatalogRow[], paidApps: Set<AppSlug>): VaultCa
     return rows.flatMap(row => {
         const parsed = serviceManifestSchema.safeParse(row.manifest)
         if (!parsed.success) return []
-        const app = { slug: row.slug, name: row.name, icon: row.icon, category: row.category, summary: row.summary, multiInstance: takesSeveralAccounts(parsed.data) }
+        const app = { slug: row.slug, name: row.name, icon: row.icon, category: row.category, summary: row.summary, multiInstance: takesSeveralAccounts(parsed.data), thirdParty: goesThroughThirdParty(parsed.data.authMethods) }
         const paidApp = parsed.data.authMethods.map(method => appTarget(method)?.appSlug).find(isAppSlug)
         if (paidApp) return paidApps.has(paidApp) ? [{ ...app, authMethods: [], paidApp }] : []
         const authMethods = toAuthMethodSummaries(parsed.data).filter(method => VAULT_METHOD_KINDS.has(method.kind))
@@ -198,7 +199,7 @@ async function addVaultSecrets(input: { name: string; env: Record<string, string
     if (input.sharedWithAll) requireAdmin(ctx.actor)
     const coworkers = await Promise.all((input.agentIds ?? []).map(id => assertManagesCoworker(ctx, id)))
     const createdBy = signerIdOf(ctx.actor)
-    return rethrowConflict(ctx, () =>
+    const item = await rethrowConflict(ctx, () =>
         createVaultItem(ctx.conn, {
             kind: 'secret',
             name: input.name,
@@ -208,6 +209,8 @@ async function addVaultSecrets(input: { name: string; env: Record<string, string
             createdBy,
         }),
     )
+    recordVaultAdded(ctx, item)
+    return item
 }
 
 // The model never reads the names of an entry's variables, so a key it asks to replace is matched by
@@ -316,9 +319,10 @@ export async function addTestedVaultMcp(input: AddVaultMcpInput, actor?: Actor):
             createdBy,
         }),
     )
-    if (!url || signInFirst) return { item, test: null }
-    const test = await testVaultEntry(ctx.conn, input.name, item, true, async () => {
+    // A server the test turns away is taken back and throws: only one kept is logged.
+    const test = !url || signInFirst ? null : await testVaultEntry(ctx.conn, input.name, item, true, async () => {
         await deleteVaultItem(ctx.conn, item.id)
     })
+    recordVaultAdded(ctx, item)
     return { item, test }
 }

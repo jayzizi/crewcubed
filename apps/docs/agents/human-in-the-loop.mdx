@@ -21,7 +21,7 @@ When a coworker uses any of these, it **stops its turn**. A card appears in the 
     **Approval required**: a list of actions it wants to take, with the detail behind each one, such as the command, the target or the diff. Click **Approve** or **Not now** per item, or **Explain** to decline with a reason the coworker reads.
   </Card>
   <Card title="An app" icon="link">
-    It found the integration it needs in the library and asks you to connect it. The card carries the setup form, and offers an account the [Vault](/vault) already holds.
+    It found the integration it needs in the library and asks you to connect it. The card carries the setup form, and offers an account the [Vault](/vault) already holds. When the coworker [has a computer](/agents/configure#its-computer) and the job can also be done in a website you have an account on (WhatsApp Web, LinkedIn), the card offers it under the app (**Or for free** when the app is a paid one, **Or** otherwise): **Use WhatsApp Web on the computer** leaves the app unconnected, and the coworker opens the site on its screen and hands you the sign-in.
   </Card>
   <Card title="A credential" icon="key">
     **Credential needed**: a masked form for an API key that no app covers. **Where to find it** links to the service's page when the coworker knows it.
@@ -56,7 +56,7 @@ Each pause comes from a [capability](/agents/configure#capabilities): **Ask you 
 
 ## The secret guarantee
 
-When a coworker needs an API key, it never asks for it in the chat. It opens a masked form, and the value goes straight into the coworker's variables, on your workspace's machine. It is never sent to the model.
+When a coworker needs an API key, it never asks for it in the chat. It opens a masked form, and the value goes straight into the coworker's variables, on your workspace's machine. It is never sent to the model. You can replace or delete it later in **Settings** > **General** > **Variables**, see [Its variables](/agents/apps#its-variables).
 
 The [Chief of Staff](/chief-of-staff)'s form can send the value to the [Vault](/vault) instead, when you ask it to keep a key there: the value goes straight to the Vault entry, with your rights, and the Chief of Staff only learns which entry holds it.
 
@@ -100,7 +100,7 @@ Open the workspace menu and click **Notifications**. The settings are yours, not
 | --- | --- |
 | **Everything** | Every run in the workspace, whoever started it |
 | **My runs and what I follow** | Runs you start, conversations you are in, coworkers you follow. Recommended, and the default |
-| **Only when I am needed** | Questions, approvals and errors in your runs, and mentions. A finished run stays quiet |
+| **Only when I am needed** | Questions, approvals and errors in your runs, and mentions. A finished run stays quiet, and out of your inbox and the count on the app icon |
 | **Nothing** | You check the inbox yourself |
 
 **Per coworker** overrides that rule for one coworker: **Default** follows your setting, **All activity** sends you every run of it, **Muted** sends nothing (the board still shows it). A teammate's mention reaches you even from a muted coworker: only **Nothing** keeps it quiet, and it still waits in your inbox. Set it here with **Add**, or from the bell on the coworker card, which also offers **Follow its scheduled tasks** so they reach you like your own runs. A single scheduled task or trigger has its own **Notify me** switch in its editor.
@@ -113,6 +113,22 @@ A coworker called for you, by the Chief of Staff or by a coworker you asked, eve
 - **Browser notifications**: once you allow notifications in your browser, a question, an approval, an error and whatever else your rule lets through show as a system notification, even with every Rerun tab closed. Click it to open the conversation. While a Rerun tab of that workspace is on screen, the toast shows instead (Safari shows both). They work in Chrome, Edge and Firefox while the browser runs (on Android even with it closed), and in Safari on a Mac. On an iPhone or iPad, add Rerun to your Home Screen from Safari's Share menu first, then allow notifications from it. They follow the same limits as the phone app's push notifications. Signing out of Rerun stops them in that browser.
 - **Sound**: only when a coworker needs you, a teammate mentions you, or something breaks.
 - **Email**: when a coworker asks a question, needs an approval or an app, or breaks while you are away. A mention is never emailed. Off until you turn it on. One email per incident, never more than 3 a day. A run that goes well is never emailed.
+
+### Alerts
+
+The **Alerts** tab tells you when things pile up rather than at each event: runs that keep failing, a routine that does not succeed, requests left waiting. Each alert is yours, in the workspace you set it in, and counts only the coworkers of the [Boxes](/concepts) you can see. The Chief of Staff is not counted.
+
+Click **New alert** and pick one of three kinds, or one of the suggestions when you have none yet. The alert opens as a sentence: click a value to change it. Changes are saved as you go. You can set up to 20 alerts per workspace.
+
+| Alert | Values | When it goes off |
+| --- | --- | --- |
+| **Runs fail** | 1, 2, 3, 5, 10 or 20 failed runs, within 1 hour, 24 hours or 7 days | When the failed runs within that time reach the number. Then it stays quiet for that same time, so a coworker failing all afternoon is one alert, not one per run |
+| **A routine does not succeed** | It fails once, or 2 or 3 times in a row | When one [scheduled task or trigger](/agents/automations) reaches that many failures in a row. A run that works, a silent success of a script included, starts the count again |
+| **Approvals wait** | More than 1, 2, 4 or 8 hours, 1 day or 2 days | When a question or an approval is still unanswered after that long. Checked every 15 minutes; each request is told about once, and the requests late at the same time come in one alert |
+
+**For** picks **Every coworker** or the ones you tick. The last value picks **in the app** (a toast, the browser notification and the push of your phone) or **in the app and by email**. An alert's email counts in the same 3 emails a day as the others, and its unsubscribe link takes the email off every alert you set; they keep showing in the app.
+
+Under the sentence, **Would have gone off N times in the last 7 days** replays the alert on your coworkers' last week. In the list, each alert says how many times it **Went off this week**, and its switch turns it off without deleting it. The bin at the top of an alert deletes it, after a confirmation. Clicking an alert that went off opens the last failure or the oldest request it is about.
 
 **Account emails** turns **Trial & billing** and **Product updates** on or off. **Trial & billing** includes the alerts sent to admins when something stops coworkers: an AI account that is signed out or a key its provider refuses (one email per account, until it works again), an app or MCP server of the [Vault](/vault#when-a-connection-stops-working) that stopped working (one email per entry, until it works again), Rerun credits that run out, and the disk of the machine once it is 80% full, then 95% full (one email each time the disk crosses the line). They are sent even when **Email** is off. A declined payment is always emailed to admins.
 

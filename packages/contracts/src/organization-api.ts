@@ -3,6 +3,8 @@ import { z } from 'zod'
 import type { HubMethod } from './hub-endpoint.js'
 import { CREDITS_PER_USD } from './credits.js'
 import { WEBHOOK_MAX_ENDPOINTS } from './webhooks.js'
+import { organizationModelsSchema, updateOrganizationModelsSchema } from './organization-models.js'
+import { workspaceSettingsSchema } from './workspace-features.js'
 
 // The API of an organization: what an agency runs from its own code (a script, Zapier, its backend) or
 // from an AI agent, on its clients' workspaces. Every operation is declared once here, and the hub
@@ -524,7 +526,7 @@ export const organizationApi = {
         method: 'PATCH',
         path: '/workspaces/{workspaceId}/coworkers/{coworkerId}',
         access: 'write',
-        description: 'Change a coworker: its name, SOUL, model, tools or Box. Takes every argument of the MCP tool update_agent.',
+        description: 'Change a coworker: its name, SOUL, model, tools or Box, or switch it off and on (`active`). Takes every argument of the MCP tool update_agent.',
         params: coworkerPath,
         body: toolArgumentsSchema,
         response: toolResultSchema,
@@ -600,6 +602,56 @@ export const organizationApi = {
         description: 'Where the credit of one workspace went this month: by day, by model or paid data source, and by coworker.',
         params: workspacePath,
         response: workspaceUsageSchema,
+    }),
+
+    getAccessDefaults: operation({
+        method: 'GET',
+        path: '/access',
+        access: 'read',
+        description: 'Read what the clients of your workspaces may do by default: each feature on or off, and how much of a coworker (its instructions, skills, memory and tools) they reach with `coworkerConfig` (`edit`, `view` or `hidden`). A workspace with no settings of its own follows these.',
+        response: z.object({ settings: workspaceSettingsSchema }),
+    }),
+    updateAccessDefaults: operation({
+        method: 'PUT',
+        path: '/access',
+        access: 'write',
+        description: 'Replace the default access of your clients: every workspace that follows the defaults takes the change at once. A closed feature disappears from the app of the client and the hub refuses it; your own team keeps everything. `coworkerConfig: hidden` also closes `computer`, `shareLinks` and `apiKeys`.',
+        body: z.object({ settings: workspaceSettingsSchema }),
+        response: z.object({ settings: workspaceSettingsSchema }),
+    }),
+    getWorkspaceAccess: operation({
+        method: 'GET',
+        path: '/workspaces/{workspaceId}/access',
+        access: 'read',
+        description: 'Read what the client of one workspace may do: `followsDefaults` is true while it has no settings of its own.',
+        params: workspacePath,
+        response: z.object({ followsDefaults: z.boolean(), settings: workspaceSettingsSchema }),
+    }),
+    updateWorkspaceAccess: operation({
+        method: 'PUT',
+        path: '/workspaces/{workspaceId}/access',
+        access: 'write',
+        description: 'Give one workspace settings of its own, or `settings: null` to put it back on your defaults.',
+        params: workspacePath,
+        body: z.object({ settings: workspaceSettingsSchema.nullable() }),
+        response: z.object({ followsDefaults: z.boolean(), settings: workspaceSettingsSchema }),
+    }),
+
+    getModels: operation({
+        method: 'GET',
+        path: '/models',
+        access: 'read',
+        description: 'Read where the coworkers of your workspaces get their models: `rerun_credit` (the credit you hand out) or `own_key` (your OpenRouter key, called by Rerun for them; the credit then only pays for paid data), the last 4 characters of the key, the OpenRouter model behind each tier and the monthly cap of each workspace in dollars.',
+        response: organizationModelsSchema,
+    }),
+    updateModels: operation({
+        method: 'PATCH',
+        path: '/models',
+        access: 'write',
+        ownerOnly: true,
+        description: 'Change where your clients\' models come from. `key` sets your OpenRouter key (checked with OpenRouter first, never returned) or removes it with null, which puts every workspace back on the credit. `tiers` names the OpenRouter model behind `fast`, `balanced` and `smart` (null keeps Rerun\'s). `monthlyCapUsd` stops a workspace for the rest of the calendar month once it spent that much of your key. Owner keys only.',
+        body: updateOrganizationModelsSchema,
+        response: organizationModelsSchema,
     }),
 
     listWebhooks: operation({

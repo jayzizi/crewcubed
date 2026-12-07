@@ -5,7 +5,7 @@ import type { OrganizationApi, OrganizationOperationName } from '@rerun/contract
 import type { z } from 'zod'
 import type { OrganizationApiCall } from './handlers'
 
-const mocks = vi.hoisted(() => ({ client: null as unknown, startSetup: vi.fn(async () => {}) }))
+const mocks = vi.hoisted(() => ({ client: null as unknown, startSetup: vi.fn(async () => {}), recordAudit: vi.fn(async () => {}), auditCalls: [] as unknown[] }))
 vi.mock('@/supabase/serviceRole', () => ({ createServiceRoleClient: () => mocks.client }))
 vi.mock('@/supabase/session/getServerSession', () => ({ getSessionIdentity: vi.fn(), getSessionWorkspace: vi.fn() }))
 vi.mock('@rerun/cloud/organizations', () => ({ ORGANIZATIONS_ENABLED: true }))
@@ -28,7 +28,14 @@ vi.mock('@/lib/apps/lifecycle', () => ({ syncWorkspaceAppsSafely: vi.fn(async ()
 vi.mock('@/ee/lib/billing/stop-billing', () => ({ stopBilling: async () => null }))
 vi.mock('@/trigger/sync-agent-activation', () => ({ requestAgentActivationSync: vi.fn(async () => {}) }))
 vi.mock('@/app/api/_services/mcp-account.service', () => ({ dispatchAccountTool: vi.fn() }))
-vi.mock('./setup', () => ({ startWorkspaceSetup: mocks.startSetup }))
+vi.mock('./setup', async importOriginal => ({ ...(await importOriginal<object>()), startWorkspaceSetup: mocks.startSetup }))
+vi.mock('@/app/api/_services/audit.service', () => ({
+    recordAudit: mocks.recordAudit,
+    withAuditCall: (call: unknown, run: () => Promise<unknown>) => {
+        mocks.auditCalls.push(call)
+        return run()
+    },
+}))
 
 const { runOrganizationOperation } = await import('./dispatch')
 
@@ -46,6 +53,7 @@ const run = <N extends OrganizationOperationName>(name: N, parts: { params?: Rec
 
 beforeEach(() => {
     vi.clearAllMocks()
+    mocks.auditCalls.length = 0
     open()
 })
 
@@ -126,6 +134,12 @@ describe('updateWorkspaceMember', () => {
         expect(memberOf()).toMatchObject({ role: 'member', box_scope: 'assigned' })
     })
 
+    it("logs the Box scope it changes in the client's audit log, signed by the organization, through the API", async () => {
+        await run('updateWorkspaceMember', { params: { workspaceId: String(CLIENT), userId: CLIENT_MEMBER }, body: { boxScope: 'assigned' } })
+        expect(mocks.auditCalls).toEqual([{ source: 'api', by: { kind: 'organization' } }])
+        await vi.waitFor(() => expect(mocks.recordAudit).toHaveBeenCalledExactlyOnceWith(CLIENT, { kind: 'organization' }, expect.objectContaining({ action: 'boxAccessChanged', before: 'Every Box', after: 'Assigned Boxes' })))
+    })
+
     it('refuses an admin limited to some Boxes without writing the role', async () => {
         await expect(run('updateWorkspaceMember', { params: { workspaceId: String(CLIENT), userId: CLIENT_MEMBER }, body: { role: 'admin', boxScope: 'assigned' } })).rejects.toMatchObject({ code: 'adminsReachEveryBox' })
         expect(memberOf()).toMatchObject({ role: 'member', box_scope: 'all' })
@@ -136,5 +150,17 @@ describe('getWorkspace', () => {
     it('reads a workspace of the organization, and none of another', async () => {
         await expect(run('getWorkspace', { params: { workspaceId: String(CLIENT) } })).resolves.toMatchObject({ id: CLIENT, name: 'Acme', setup: null })
         await expect(run('getWorkspace', { params: { workspaceId: String(RIVAL_WORKSPACE) } })).rejects.toMatchObject({ code: 'workspaceNotFound' })
+    })
+
+    it('reads as failed a setup nothing has written to for longer than its task lasts', async () => {
+        const steps = [{ name: 'boxes', status: 'ready' }, { name: 'coworker:1:Ada', status: 'running' }]
+        open({ workspaces: [workspaceRow(CLIENT, { organization_setup: { status: 'running', steps, updatedAt: new Date(Date.now() - 61 * 60_000).toISOString() } })] })
+        await expect(run('getWorkspace', { params: { workspaceId: String(CLIENT) } })).resolves.toMatchObject({
+            setup: { status: 'failed', steps: [{ name: 'boxes', status: 'ready' }, { name: 'coworker:1:Ada', status: 'failed', error: expect.stringContaining('stopped') }] },
+        })
+        expect(world.rows('workspaces')[0].organization_setup).toMatchObject({ status: 'running' })
+
+        open({ workspaces: [workspaceRow(CLIENT, { organization_setup: { status: 'running', steps, updatedAt: new Date(Date.now() - 5 * 60_000).toISOString() } })] })
+        await expect(run('getWorkspace', { params: { workspaceId: String(CLIENT) } })).resolves.toMatchObject({ setup: { status: 'running', steps } })
     })
 })

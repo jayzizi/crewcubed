@@ -620,10 +620,12 @@
         "title": "Notificări",
         "tabs": {
             "coworkers": "Coworkeri",
+            "alerts": "Alerte",
             "account": "Cont"
         },
         "descriptions": {
             "coworkers": "Ce merită să vă întrerupă. Se salvează automat.",
+            "alerts": "Aflați când rulările eșuează sau aprobările se adună.",
             "account": "Alegeți ce e-mailuri de cont primiți."
         },
         "pickCoworker": "Alegeți un coworker"
@@ -910,6 +912,42 @@
         "back": "Înapoi",
         "backTo": "Înapoi la {page}"
     },
+    "slackPro": {
+        "description": "Coworkerii dvs. în Slack-ul dvs., fiecare cu propriul nume.",
+        "connectedTo": "Conectat la {team}.",
+        "tokenMissing": "Lipiți un token Slack nou pentru a adăuga, redenumi sau elimina coworkeri. Cei deja în Slack continuă să funcționeze.",
+        "tokenRenew": "Lipiți un token",
+        "allowed": "{name} este în Slack.",
+        "notAllowed": "Coworkerul nu a fost adăugat în Slack.",
+        "token": {
+            "title": "Conectați Slack-ul dvs.",
+            "description": "O singură dată pentru fiecare Slack, de către un administrator al acestuia.",
+            "renew": "Coworkerii dvs. sunt în {team}. Un token nou îi păstrează acolo.",
+            "stepOpen": "Deschideți setările aplicațiilor Slack, după ce v-ați conectat la Slack-ul dvs.",
+            "stepGenerate": "În partea de jos, la Your App Configuration Tokens, apăsați Generate Token și alegeți Slack-ul dvs.",
+            "stepPaste": "Copiați Refresh Token-ul (sau ambele token-uri) și lipiți-l mai jos.",
+            "label": "Token Slack",
+            "helper": "Păstrat criptat. Doar creează, actualizează și elimină aplicațiile coworkerilor dvs.",
+            "freePlan": "Un Slack gratuit are loc pentru 10 aplicații, inclusiv cele ale Slack: socotiți câte una pentru fiecare coworker.",
+            "save": "Conectați Slack",
+            "saved": "Slack este conectat."
+        },
+        "pick": {
+            "title": "Adăugați un coworker în Slack",
+            "description": "Intră în Slack-ul dvs. ca aplicație proprie.",
+            "empty": "Toți coworkerii acestui spațiu de lucru sunt deja în Slack.",
+            "creating": "Se creează…",
+            "freePlan": "Oricine din Slack-ul dvs. poate menționa coworkerul sau îi poate trimite un DM."
+        },
+        "allow": {
+            "header": "Permiteți în Slack",
+            "description": "Un clic în Slack și coworkerul a intrat.",
+            "title": "Permiteți accesul pentru {name} în Slack",
+            "hint": "Slack îi cere celui care adaugă o aplicație să o permită. Apăsați Allow pe pagina care se deschide.",
+            "open": "Deschideți Slack",
+            "waiting": "Această pagină continuă singură după ce accesul pentru {name} este permis. Dacă Slack-ul dvs. cere aprobarea unui administrator pentru aplicații, o așteaptă."
+        }
+    },
     "deleteWorkspace": {
         "title": "Ștergeți {name}?",
         "description": "Acțiunea nu poate fi anulată.",
@@ -921,5 +959,89 @@
         "lifetime": "Planul pe viață dispare odată cu el. Nu poate fi mutat în alt spațiu de lucru.",
         "type": "Tastați <strong></strong> pentru confirmare.",
         "confirm": "Ștergeți spațiul de lucru"
+    },
+    "auditLog": {
+        "title": "Jurnal de audit",
+        "description": "Cine ce a schimbat în acest spațiu de lucru și când.",
+        "rerun": "{brand}",
+        "coworker": "Coworker",
+        "truncated": "Sunt afișate doar cele mai recente {limit, number} evenimente, aici și în export.",
+        "filters": {
+            "who": "Cine",
+            "type": "Tip",
+            "box": "Box",
+            "noBox": "Tot spațiul de lucru",
+            "search": "Căutați evenimente",
+            "export": "Exportați CSV",
+            "remove": "Eliminați filtrul",
+            "clearAll": "Ștergeți tot",
+            "shown": "{shown} din {total, plural, one {# eveniment} few {# evenimente} other {# de evenimente}}"
+        },
+        "categories": {
+            "access": "Acces",
+            "approval": "Aprobări",
+            "publish": "Publicare",
+            "vault": "Vault",
+            "soul": "Suflet"
+        },
+        "table": {
+            "title": "Evenimente",
+            "when": "Când",
+            "who": "Cine",
+            "what": "Ce",
+            "box": "Box",
+            "from": "Din",
+            "more": "Afișați încă {count}",
+            "none": "Niciun eveniment nu corespunde acestor filtre"
+        },
+        "sources": {
+            "app": "Aplicația {brand}",
+            "api": "API",
+            "mobile": "Aplicația mobilă",
+            "run": "Rularea unui coworker"
+        },
+        "detail": {
+            "what": "Acțiune",
+            "who": "De către",
+            "when": "Data",
+            "change": "Modificare",
+            "box": "Box",
+            "source": "Sursă",
+            "noBox": "Tot spațiul de lucru"
+        },
+        "empty": {
+            "title": "Nimic înregistrat încă",
+            "description": "Schimbările de rol, aprobările, publicările și schimbările din Vault apar aici."
+        },
+        "error": {
+            "noEngine": {
+                "title": "Nicio mașină încă",
+                "description": "Jurnalul de audit apare după ce mașina spațiului de lucru rulează primul coworker."
+            },
+            "unreachable": {
+                "title": "Jurnalul de audit nu este disponibil momentan",
+                "description": "Mașina spațiului de lucru nu a răspuns. Deschideți-l din nou peste puțin timp."
+            },
+            "outdated": {
+                "title": "Jurnalul de audit necesită o mașină mai nouă",
+                "description": "Mașina spațiului de lucru rulează o versiune mai veche. Jurnalul începe după actualizare."
+            }
+        },
+        "actions": {
+            "memberInvited": "L-a invitat pe {target}",
+            "inviteRevoked": "A revocat invitația pentru {target}",
+            "memberRemoved": "L-a eliminat pe {target} din spațiul de lucru",
+            "roleChanged": "A schimbat rolul pentru {target} din {before} în {after}",
+            "boxAccessChanged": "A schimbat Boxes la care are acces {target}",
+            "boxVisibilityChanged": "A schimbat cine poate deschide Box-ul {target}",
+            "actionApproved": "A aprobat {target}",
+            "actionDenied": "A respins {target}",
+            "pagePublished": "A publicat {target}",
+            "pageUnpublished": "A retras publicarea pentru {target}",
+            "vaultAppAdded": "A adăugat {target} în Vault",
+            "vaultAppRemoved": "A eliminat {target} din Vault",
+            "vaultAccessChanged": "A schimbat cine poate folosi {target}",
+            "soulChanged": "A editat sufletul pentru {target}"
+        }
     }
 }

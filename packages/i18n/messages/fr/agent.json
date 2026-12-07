@@ -44,6 +44,7 @@
         "startedBy": "Lancé par {name}",
         "moreFor": "Plus d’actions pour {title}",
         "loadOlderFailed": "Impossible de charger les fils plus anciens. Réessayer",
+        "fromSlack": "Lancé dans Slack",
         "archive": "Archiver",
         "stopAndArchive": "Arrêter et archiver",
         "archiveFor": "Archiver {title}",
@@ -239,6 +240,23 @@
         "removeDescription": "La valeur est supprimée de l'engine. Tout serveur qui utilise cette variable cesse de fonctionner jusqu'à ce que vous la redéfinissiez.",
         "removeAction": "Supprimer"
     },
+    "agentVariables": {
+        "title": "Variables",
+        "hint": "Les clés que ce coworker garde sur sa machine. Les valeurs ne sont jamais affichées.",
+        "usedBy": "Utilisée par {names}",
+        "unused": "Utilisée par aucune app",
+        "ownedByApp": "Définie par {app}. Modifiez-la depuis l'onglet Apps.",
+        "empty": "Rien d'enregistré pour l'instant. Une clé que le coworker demande dans le chat arrive ici.",
+        "replaceLabel": "Remplacer {name}",
+        "placeholder": "Collez la nouvelle valeur",
+        "replaceHelper": "Remplace la valeur sur la machine. Elle n'est jamais affichée.",
+        "save": "Enregistrer",
+        "cancel": "Annuler",
+        "removeLabel": "Supprimer {name}",
+        "removeConfirm": "Supprimer {name} ?",
+        "removeDescription": "La valeur est effacée de la machine. Ce qui l'utilise cesse de fonctionner jusqu'à ce qu'elle soit redéfinie.",
+        "removeAction": "Supprimer"
+    },
     "agentPanelTools": {
         "unreachable": "Impossible de joindre l'engine de ce coworker.",
         "updateFailed": "Échec de la mise à jour",
@@ -415,7 +433,32 @@
         "deleteConfirmUnnamed": "Supprimer ce trigger ?",
         "deleteDescription": "Son URL de webhook cesse de répondre immédiatement. Tout ce qui l'appelle encore se met à échouer.",
         "saveChanges": "Enregistrer",
-        "create": "Créer le trigger"
+        "create": "Créer le trigger",
+        "verification": "Vérifier l'expéditeur",
+        "verificationNone": "URL seulement",
+        "verificationHmac": "Signature (HMAC-SHA256)",
+        "verificationBodyToken": "Jeton dans le corps",
+        "verificationNoneHelper": "Toute personne qui connaît l'URL peut lancer une exécution.",
+        "verificationHmacHelper": "L'expéditeur signe le corps brut avec un secret partagé. Un appel avec une signature fausse ou absente est refusé.",
+        "verificationBodyTokenHelper": "L'expéditeur place un jeton partagé dans le corps. Il est vérifié, puis retiré avant que le coworker voie la charge utile.",
+        "secret": "Secret du Vault",
+        "secretPlaceholder": "Choisissez une variable",
+        "secretHelper": "Seules les variables attachées à ce coworker sont listées.",
+        "secretNone": "Attachez d'abord un secret du Vault à ce coworker.",
+        "secretDetached": "{name} n'est plus attaché à ce coworker, donc tous les appels sont refusés.",
+        "signatureHeader": "En-tête de signature",
+        "signatureHeaderPlaceholder": "X-Signature",
+        "signaturePrefix": "Préfixe de signature",
+        "signaturePrefixHelper": "Texte avant la signature, comme sha256=. Les signatures hex et base64 fonctionnent.",
+        "tokenField": "Champ du jeton",
+        "tokenFieldHelper": "Le champ du corps JSON ou formulaire qui porte le jeton.",
+        "deliveryHeader": "En-tête d'ID de livraison",
+        "deliveryHeaderPlaceholder": "X-Delivery-Id",
+        "deliveryHeaderHelper": "Une livraison envoyée deux fois ne lance qu'une exécution.",
+        "headerInvalid": "Lettres, chiffres, tirets et underscores uniquement.",
+        "verificationNeedsUpdate": "L'engine de ce coworker est trop ancien pour vérifier les appels. Mettez-le à jour, puis enregistrez à nouveau.",
+        "verificationUnreadableTitle": "Tous les appels sont refusés",
+        "verificationUnreadable": "La vérification de ce trigger est illisible, donc aucun appel ne lance de run. Choisissez un mode ci-dessous et enregistrez pour la remplacer."
     },
     "triggerUrlField": {
         "label": "URL du webhook",
@@ -423,6 +466,7 @@
         "noSecret": "Ce trigger n'a pas encore de secret, donc pas d'URL.",
         "getUrl": "Obtenir l'URL",
         "helper": "Toute personne qui a cette URL peut lancer un run. Gardez-la secrète. La copier, l'afficher en aperçu dans un chat ou l'ouvrir dans un navigateur ne lance rien.",
+        "verifiedHelper": "Seuls les appels qui passent la vérification ci-dessous lancent un run. La copier, l'afficher en aperçu dans un chat ou l'ouvrir dans un navigateur ne lance rien.",
         "copy": "Copier l'URL du webhook",
         "rotateConfirm": "Renouveler le secret du webhook ?",
         "rotateDescription": "L'URL actuelle cesse de fonctionner immédiatement. Vous devrez coller la nouvelle partout où ce trigger est appelé.",
@@ -861,6 +905,11 @@
             "title": "{name} est en train de revenir",
             "description": "Votre workspace est en cours de restauration. {name} se réveille avec lui d'ici une à deux minutes."
         },
+        "switchedOff": {
+            "title": "{name} est éteint",
+            "nothingLost": "Il ne tourne pas et ne coûte rien. Son SOUL, ses souvenirs, ses skills, ses routines et ses fichiers sont tous conservés.",
+            "switchOn": "Allumer"
+        },
         "slot": {
             "activateFailed": "Impossible d'activer ce coworker",
             "backOnline": "{name} est de nouveau en ligne",
@@ -950,6 +999,17 @@
         "saveFailed": "Échec de l'enregistrement",
         "name": "Nom",
         "inactive": "Ce coworker est inactif : sa configuration ne peut être ni chargée ni modifiée.",
+        "active": {
+            "onLabel": "Allumé",
+            "offLabel": "Éteint",
+            "onHelper": "Il répond, lance ses routines et réagit à ses déclencheurs.",
+            "offHelper": "Il ne tourne pas et ne coûte rien. Tout est conservé.",
+            "noFreeSlot": "Aucune place de coworker libre sur votre plan : éteignez un autre coworker ou passez à un plan supérieur.",
+            "switchedOn": "{name} est allumé",
+            "switchedOff": "{name} est éteint",
+            "switchOnFailed": "Impossible d'allumer ce coworker",
+            "switchOffFailed": "Impossible d'éteindre ce coworker"
+        },
         "soul": {
             "label": "Âme (prompt système)",
             "dialogTitle": "Modifier le prompt système",

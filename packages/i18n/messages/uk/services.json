@@ -22,7 +22,9 @@
             "message_received": "Надходить повідомлення",
             "accepted_invitation": "Запрошення прийнято",
             "invitation_received": "Надходить запрошення"
-        }
+        },
+        "slackOwnApp": "У Slack колега є окремим застосунком під власним іменем. Додайте його через Slack Pro.",
+        "slackOpen": "Відкрити Slack Pro"
     },
     "authMethod": {
         "label": {
@@ -119,6 +121,7 @@
         "loadFailed": "Не вдалося завантажити {name}.",
         "notFoundSkipped": "Немає в каталозі, пропущено.",
         "notNow": "Не зараз",
+        "unreachable": "З цього чату неможливо звернутися до цього колеги.",
         "connect": "Підключити",
         "cancel": "Скасувати",
         "connected": "{name} підключено",
@@ -130,7 +133,15 @@
         "nextApp": "Наступний застосунок",
         "fromVault": "Уже у Vault",
         "useAccount": "Використати {label}",
-        "connectNew": "Новий акаунт"
+        "connectNew": "Новий акаунт",
+        "otherAccountHint": "Щоб вибрати інший обліковий запис, спершу вийдіть із {name} у цьому браузері.",
+        "computer": {
+            "divider": "Або безкоштовно",
+            "or": "Або",
+            "use": "Використати {site} на компʼютері",
+            "chosenTitle": "На компʼютері, у {site}",
+            "chosenHint": "Я відкрию сайт і передам вам вхід."
+        }
     },
     "signInPopup": {
         "connecting": "Підключення до {name}…",
@@ -205,5 +216,15 @@
         },
         "close": "Закрити",
         "tryAgain": "Спробувати ще раз"
+    },
+    "thirdParty": {
+        "filter": "Фільтр",
+        "direct": "Напряму",
+        "premium": "Преміум",
+        "through": "Через {name}",
+        "directHint": "Без посередників",
+        "premiumHint": "Платні застосунки, як-от LinkedIn Pro",
+        "hiddenByFilter": "{count, plural, one {Фільтр приховує # застосунок} few {Фільтр приховує # застосунки} many {Фільтр приховує # застосунків} other {Фільтр приховує # застосунку}}",
+        "clearFilters": "Скинути фільтри"
     }
 }

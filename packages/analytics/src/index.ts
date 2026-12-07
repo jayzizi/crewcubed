@@ -333,11 +333,17 @@ export interface AnalyticsEventMap {
 
     // Paid apps, LinkedIn Pro first. `allowance` says how the account got its slot: a paid one, the
     // workspace trial's, the subscriber's free week. `app_trial_converted` reads the end of that week.
-    app_connected: { app: string; allowance: string; reconnect: boolean }
+    // `restored_coworkers` and `restore_failures`: a number or profile connected again after a
+    // disconnect, given back to the coworkers that held it (RER-734).
+    app_connected: { app: string; allowance: string; reconnect: boolean; restored_coworkers?: number; restore_failures?: number }
     app_slot_added: { app: string; trial_slot: boolean }
     // A lifetime workspace sent to Checkout for its first slot.
     app_slot_checkout: { app: string; trial: boolean }
     app_trial_started: { app: string }
+    // Slack Pro: the configuration token of the workspace's Slack saved, and a coworker's app created
+    // there (`allowance` as for app_connected, before anyone allowed it).
+    app_slack_token_saved: { replaced: boolean }
+    app_slack_coworker_added: { allowance: string }
     app_trial_converted: { app: string; outcome: 'charged' | 'declined' | 'nothing_to_charge' }
     // An account that just went past its recommended pace for an action: how often, and on what.
     app_quota_hit: { app: string; action: string }

@@ -12,6 +12,8 @@ import { readOrganization, readOrganizationWorkspaces, requireOrganizationWorksp
 import { allocateOrganizationCredit, loadOrganizationCredit, reserveBalanceMicros, takeBackOrganizationCredit } from '@/ee/services/organization-credit.service'
 import { inviteOrganizationWorkspaceMember, listOrganizationWorkspaceMembers, pendingInvitationUrl, removeOrganizationWorkspaceMember, resendOrganizationWorkspaceInvitation, revokeOrganizationWorkspaceInvitation, setOrganizationWorkspaceMemberRole } from '@/ee/services/organization-members.service'
 import { brandSettingsOf, saveOrganizationBrand } from '@/ee/services/organization-settings.service'
+import { loadOrganizationModels, saveOrganizationModels } from '@/ee/services/organization-models.service'
+import { loadOrganizationDefaults, loadWorkspaceAccess, saveOrganizationDefaults, saveWorkspaceAccess } from '@/ee/services/organization-workspace-access.service'
 import { createOrganizationWebhook, deleteOrganizationWebhook, listOrganizationWebhooks } from '@/ee/services/organization-webhooks.service'
 import { inviteTeamMember, listOrganizationTeam, removeTeamMember, revokeTeamInvitation } from '@/ee/services/organization-team.service'
 import {
@@ -30,8 +32,10 @@ import { keyAllows } from '@/lib/mcp/key-access'
 import { randomUuid } from '@/lib/random-uuid'
 import { selectAll } from '@/supabase/supabase-helpers'
 import { OrganizationApiFailure } from './errors'
-import { startWorkspaceSetup } from './setup'
-import { keyReachOf, runAccountTool, WORKSPACE_TOOL_DEFS, workspaceToolAccess } from './workspace-tools'
+import { SETUP_STALE_AFTER_MS, startWorkspaceSetup, stoppedSetup } from './setup'
+import { keyReachOf, ORGANIZATION_AUDIT_CALL, runAccountTool, WORKSPACE_TOOL_DEFS, workspaceToolAccess } from './workspace-tools'
+
+const BY_ORGANIZATION = ORGANIZATION_AUDIT_CALL.by
 
 export type OrganizationApiCall = { ctx: OrganizationContext; key: OrganizationApiKey }
 
@@ -75,9 +79,14 @@ async function organizationView(ctx: OrganizationContext): Promise<OrganizationV
     }
 }
 
+// A setup whose task died without ending it (killed, never started) reads as failed once nothing has
+// been written to it for longer than the task can last.
 function setupOf(value: unknown): WorkspaceSetup | null {
     const parsed = workspaceSetupSchema.safeParse(value)
-    return parsed.success ? parsed.data : null
+    if (!parsed.success) return null
+    const setup = parsed.data
+    const ended = setup.status === 'ready' || setup.status === 'failed'
+    return !ended && Date.now() - Date.parse(setup.updatedAt) > SETUP_STALE_AFTER_MS ? stoppedSetup(setup) : setup
 }
 
 function workspaceView(row: OrganizationWorkspaceRow, summary: OrganizationWorkspaceSummary): OrganizationWorkspace {
@@ -181,7 +190,7 @@ export const ORGANIZATION_HANDLERS: { [N in OrganizationOperationName]: Handler<
         // Refused before the role is written, so a refusal leaves the member as they were.
         if (body.role === 'admin' && body.boxScope !== undefined) throw new AppError('adminsReachEveryBox')
         if (body.role !== undefined) settled(await setOrganizationWorkspaceMemberRole(ctx, params.workspaceId, params.userId, body.role))
-        if (body.boxScope !== undefined) settled(await changeMemberBoxScope(ctx.supabase, params.workspaceId, params.userId, body.boxScope))
+        if (body.boxScope !== undefined) settled(await changeMemberBoxScope(ctx.supabase, params.workspaceId, params.userId, body.boxScope, BY_ORGANIZATION))
     },
 
     removeWorkspaceMember: async ({ ctx }, { params }) => {
@@ -224,8 +233,8 @@ export const ORGANIZATION_HANDLERS: { [N in OrganizationOperationName]: Handler<
 
     setBoxMemberAccess: async ({ ctx }, { params, body }) => {
         await requireOrganizationWorkspace(ctx, params.workspaceId)
-        if (body.access === 'none') settled(await revokeSpaceAccess(ctx.supabase, params.workspaceId, params.boxId, params.userId))
-        else settled(await grantSpaceAccess(ctx.supabase, { workspaceId: params.workspaceId, spaceId: params.boxId, grantor: ctx.userId }, [params.userId], body.access))
+        if (body.access === 'none') settled(await revokeSpaceAccess(ctx.supabase, params.workspaceId, params.boxId, params.userId, BY_ORGANIZATION))
+        else settled(await grantSpaceAccess(ctx.supabase, { workspaceId: params.workspaceId, spaceId: params.boxId, grantor: ctx.userId, by: BY_ORGANIZATION }, [params.userId], body.access))
     },
 
     listCoworkers: async (call, { params, query }) => coworkerTool(call, params.workspaceId, 'list_agents', query.spaceId ? { spaceId: query.spaceId } : {}),
@@ -282,6 +291,14 @@ export const ORGANIZATION_HANDLERS: { [N in OrganizationOperationName]: Handler<
             byCoworker: usage.byCoworker,
         }
     },
+
+    getAccessDefaults: async ({ ctx }) => ({ settings: await loadOrganizationDefaults(ctx) }),
+    updateAccessDefaults: async ({ ctx }, { body }) => ({ settings: await saveOrganizationDefaults(ctx, body.settings) }),
+    getWorkspaceAccess: async ({ ctx }, { params }) => loadWorkspaceAccess(ctx, params.workspaceId),
+    updateWorkspaceAccess: async ({ ctx }, { params, body }) => saveWorkspaceAccess(ctx, params.workspaceId, body.settings),
+
+    getModels: async ({ ctx }) => loadOrganizationModels(ctx),
+    updateModels: async ({ ctx }, { body }) => saveOrganizationModels(ctx, body),
 
     listWebhooks: async ({ ctx }) => ({ webhooks: await listOrganizationWebhooks(ctx) }),
     createWebhook: async ({ ctx }, { body }) => createOrganizationWebhook(ctx, body),

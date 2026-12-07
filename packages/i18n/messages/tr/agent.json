@@ -44,6 +44,7 @@
         "startedBy": "Başlatan: {name}",
         "moreFor": "Diğer işlemler: {title}",
         "loadOlderFailed": "Eski konular yüklenemedi. Tekrar dene",
+        "fromSlack": "Slack'te başlatıldı",
         "archive": "Arşivle",
         "stopAndArchive": "Durdur ve arşivle",
         "archiveFor": "Arşivle: {title}",
@@ -239,6 +240,23 @@
         "removeDescription": "Değer engine'den silinir. Bu değişkeni kullanan her sunucu, siz yeniden tanımlayana kadar çalışmaz.",
         "removeAction": "Kaldır"
     },
+    "agentVariables": {
+        "title": "Değişkenler",
+        "hint": "Bu coworker'ın makinesinde tuttuğu anahtarlar. Değerler asla gösterilmez.",
+        "usedBy": "{names} tarafından kullanılıyor",
+        "unused": "Hiçbir uygulama kullanmıyor",
+        "ownedByApp": "{app} tarafından ayarlandı. Apps sekmesinden değiştirin.",
+        "empty": "Henüz kayıtlı bir şey yok. Coworker'ın sohbette istediği bir anahtar burada görünür.",
+        "replaceLabel": "{name} değerini değiştir",
+        "placeholder": "Yeni değeri yapıştırın",
+        "replaceHelper": "Makinedeki değerin üzerine yazar. Asla gösterilmez.",
+        "save": "Kaydet",
+        "cancel": "İptal",
+        "removeLabel": "{name} sil",
+        "removeConfirm": "{name} silinsin mi?",
+        "removeDescription": "Değer makineden silinir. Onu kullanan her şey, yeniden tanımlanana kadar çalışmaz.",
+        "removeAction": "Sil"
+    },
     "agentPanelTools": {
         "unreachable": "Bu coworker'ın engine'ine erişilemedi.",
         "updateFailed": "Güncellenemedi",
@@ -415,7 +433,32 @@
         "deleteConfirmUnnamed": "Bu tetikleyici silinsin mi?",
         "deleteDescription": "Webhook URL'si hemen yanıt vermeyi bırakır. Onu hâlâ çağıran her şey hata vermeye başlar.",
         "saveChanges": "Değişiklikleri kaydet",
-        "create": "Tetikleyici oluştur"
+        "create": "Tetikleyici oluştur",
+        "verification": "Göndereni doğrula",
+        "verificationNone": "Yalnızca URL",
+        "verificationHmac": "İmza (HMAC-SHA256)",
+        "verificationBodyToken": "Gövdedeki token",
+        "verificationNoneHelper": "URL'ye sahip olan herkes bir çalıştırma başlatabilir.",
+        "verificationHmacHelper": "Gönderen, ham gövdeyi paylaşılan bir sırla imzalar. İmzası yanlış veya eksik olan çağrı reddedilir.",
+        "verificationBodyTokenHelper": "Gönderen, gövdeye paylaşılan bir token koyar. Token kontrol edilir, ardından coworker veriyi görmeden önce kaldırılır.",
+        "secret": "Vault'tan sır",
+        "secretPlaceholder": "Bir değişken seçin",
+        "secretHelper": "Yalnızca bu coworker'a bağlı değişkenler listelenir.",
+        "secretNone": "Önce Vault'tan bu coworker'a bir sır bağlayın.",
+        "secretDetached": "{name} artık bu coworker'a bağlı değil, bu yüzden her çağrı reddedilir.",
+        "signatureHeader": "İmza başlığı",
+        "signatureHeaderPlaceholder": "X-Signature",
+        "signaturePrefix": "İmza öneki",
+        "signaturePrefixHelper": "İmzadan önceki metin, örneğin sha256=. Hex ve base64 imzaların ikisi de çalışır.",
+        "tokenField": "Token alanı",
+        "tokenFieldHelper": "Tokenı taşıyan JSON veya form gövdesi alanı.",
+        "deliveryHeader": "Teslimat ID başlığı",
+        "deliveryHeaderPlaceholder": "X-Delivery-Id",
+        "deliveryHeaderHelper": "İki kez gönderilen bir teslimat yalnızca bir çalıştırma başlatır.",
+        "headerInvalid": "Yalnızca harf, rakam, tire ve alt çizgi.",
+        "verificationNeedsUpdate": "Bu coworker'ın engine'i çağrıları doğrulamak için çok eski. Güncelleyin, sonra tekrar kaydedin.",
+        "verificationUnreadableTitle": "Tüm çağrılar reddediliyor",
+        "verificationUnreadable": "Bu tetikleyicinin doğrulaması okunamıyor, bu yüzden hiçbir çağrı çalıştırma başlatmıyor. Değiştirmek için aşağıdan bir mod seçip kaydedin."
     },
     "triggerUrlField": {
         "label": "Webhook URL'si",
@@ -423,6 +466,7 @@
         "noSecret": "Bu tetikleyicinin henüz gizli anahtarı yok, bu yüzden URL'si de yok.",
         "getUrl": "URL al",
         "helper": "Bu URL'ye sahip olan herkes bir çalıştırma başlatabilir. Onu gizli tutun. Kopyalamak, bir sohbette önizlemek veya tarayıcıda açmak hiçbir şey başlatmaz.",
+        "verifiedHelper": "Yalnızca aşağıdaki doğrulamadan geçen çağrılar bir çalıştırma başlatır. Kopyalamak, bir sohbette önizlemek veya tarayıcıda açmak hiçbir şey başlatmaz.",
         "copy": "Webhook URL'sini kopyala",
         "rotateConfirm": "Webhook gizli anahtarı yenilensin mi?",
         "rotateDescription": "Mevcut URL hemen çalışmayı bırakır. Yenisini, bu tetikleyicinin çağrıldığı her yere yapıştırmanız gerekir.",
@@ -861,6 +905,11 @@
             "title": "{name} geri dönüyor",
             "description": "Çalışma alanınız geri yükleniyor. {name} bir iki dakika içinde onunla birlikte uyanır."
         },
+        "switchedOff": {
+            "title": "{name} kapalı",
+            "nothingLost": "Çalışmaz ve hiçbir maliyeti olmaz. SOUL'u, anıları, skill'leri, rutinleri ve dosyaları korunur.",
+            "switchOn": "Aç"
+        },
         "slot": {
             "activateFailed": "Bu coworker etkinleştirilemedi",
             "backOnline": "{name} yeniden çevrimiçi",
@@ -950,6 +999,17 @@
         "saveFailed": "Kaydedilemedi",
         "name": "Ad",
         "inactive": "Bu coworker etkin değil, bu yüzden yapılandırması yüklenemez veya değiştirilemez.",
+        "active": {
+            "onLabel": "Açık",
+            "offLabel": "Kapalı",
+            "onHelper": "Yanıt verir, rutinlerini çalıştırır ve tetikleyicilerine tepki verir.",
+            "offHelper": "Çalışmaz ve hiçbir maliyeti olmaz. Her şey korunur.",
+            "noFreeSlot": "Planınızda boş coworker yeri yok: başka bir coworker'ı kapatın veya planınızı yükseltin.",
+            "switchedOn": "{name} açıldı",
+            "switchedOff": "{name} kapatıldı",
+            "switchOnFailed": "Bu coworker açılamadı",
+            "switchOffFailed": "Bu coworker kapatılamadı"
+        },
         "soul": {
             "label": "Soul (sistem prompt'u)",
             "dialogTitle": "Sistem prompt'unu düzenle",

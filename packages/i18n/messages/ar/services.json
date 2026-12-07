@@ -22,7 +22,9 @@
             "message_received": "تصل رسالة",
             "accepted_invitation": "تُقبل دعوة",
             "invitation_received": "تُستلم دعوة"
-        }
+        },
+        "slackOwnApp": "في Slack، الزميل تطبيق مستقل باسمه. أضفه من Slack Pro.",
+        "slackOpen": "فتح Slack Pro"
     },
     "authMethod": {
         "label": {
@@ -177,6 +179,7 @@
         "loadFailed": "تعذّر تحميل {name}.",
         "notFoundSkipped": "غير موجود في الكتالوج، تم تخطيه.",
         "notNow": "ليس الآن",
+        "unreachable": "لا يمكن الوصول إلى هذا الزميل من هذه المحادثة.",
         "connect": "ربط",
         "cancel": "إلغاء",
         "connected": "تم ربط {name}",
@@ -188,7 +191,15 @@
         "nextApp": "التطبيق التالي",
         "fromVault": "موجود بالفعل في Vault",
         "useAccount": "استخدام {label}",
-        "connectNew": "حساب جديد"
+        "connectNew": "حساب جديد",
+        "otherAccountHint": "سجّل الخروج من {name} في هذا المتصفح أولًا لاختيار حساب آخر.",
+        "computer": {
+            "divider": "أو مجانًا",
+            "or": "أو",
+            "use": "استخدام {site} على الكمبيوتر",
+            "chosenTitle": "على الكمبيوتر، في {site}",
+            "chosenHint": "أفتحه وأسلّمك خطوة تسجيل الدخول."
+        }
     },
     "signInPopup": {
         "connecting": "جارٍ الاتصال بـ {name}…",
@@ -205,5 +216,15 @@
         "dev": "المطوّرون",
         "productivity": "الإنتاجية",
         "other": "أخرى"
+    },
+    "thirdParty": {
+        "filter": "تصفية",
+        "direct": "مباشر",
+        "premium": "مميزة",
+        "through": "تمر عبر {name}",
+        "directHint": "بدون طرف ثالث",
+        "premiumHint": "تطبيقات مدفوعة مثل LinkedIn Pro",
+        "hiddenByFilter": "{count, plural, one {يُخفي عامل التصفية تطبيقًا واحدًا} other {يُخفي عامل التصفية # تطبيقات}}",
+        "clearFilters": "مسح عوامل التصفية"
     }
 }

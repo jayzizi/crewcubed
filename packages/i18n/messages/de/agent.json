@@ -44,6 +44,7 @@
         "startedBy": "Gestartet von {name}",
         "moreFor": "Mehr zu {title}",
         "loadOlderFailed": "Ältere Threads konnten nicht geladen werden. Erneut versuchen",
+        "fromSlack": "In Slack gestartet",
         "archive": "Archivieren",
         "stopAndArchive": "Stoppen und archivieren",
         "archiveFor": "{title} archivieren",
@@ -239,6 +240,23 @@
         "removeDescription": "Der Wert wird aus der Engine gelöscht. Jeder Server, der diese Variable nutzt, funktioniert nicht mehr, bis du sie neu setzt.",
         "removeAction": "Entfernen"
     },
+    "agentVariables": {
+        "title": "Variablen",
+        "hint": "Schlüssel, die dieser Coworker auf seiner Maschine speichert. Werte werden nie angezeigt.",
+        "usedBy": "Verwendet von {names}",
+        "unused": "Von keiner App verwendet",
+        "ownedByApp": "Von {app} festgelegt. Ändern Sie sie im Tab Apps.",
+        "empty": "Noch nichts gespeichert. Ein Schlüssel, nach dem der Coworker im Chat fragt, landet hier.",
+        "replaceLabel": "{name} ersetzen",
+        "placeholder": "Neuen Wert einfügen",
+        "replaceHelper": "Überschreibt den Wert auf der Maschine. Er wird nie angezeigt.",
+        "save": "Speichern",
+        "cancel": "Abbrechen",
+        "removeLabel": "{name} löschen",
+        "removeConfirm": "{name} löschen?",
+        "removeDescription": "Der Wert wird von der Maschine gelöscht. Was ihn nutzt, funktioniert nicht mehr, bis er neu gesetzt wird.",
+        "removeAction": "Löschen"
+    },
     "agentPanelTools": {
         "unreachable": "Die Engine dieses Coworkers war nicht erreichbar.",
         "updateFailed": "Aktualisierung fehlgeschlagen",
@@ -415,7 +433,32 @@
         "deleteConfirmUnnamed": "Diesen Auslöser löschen?",
         "deleteDescription": "Seine Webhook-URL antwortet sofort nicht mehr. Alles, was sie noch aufruft, schlägt fehl.",
         "saveChanges": "Änderungen speichern",
-        "create": "Auslöser erstellen"
+        "create": "Auslöser erstellen",
+        "verification": "Absender prüfen",
+        "verificationNone": "Nur URL",
+        "verificationHmac": "Signatur (HMAC-SHA256)",
+        "verificationBodyToken": "Token im Body",
+        "verificationNoneHelper": "Jeder, der die URL kennt, kann eine Ausführung starten.",
+        "verificationHmacHelper": "Der Absender signiert den rohen Body mit einem gemeinsamen Secret. Ein Aufruf mit falscher oder fehlender Signatur wird abgelehnt.",
+        "verificationBodyTokenHelper": "Der Absender legt einen gemeinsamen Token in den Body. Er wird geprüft und entfernt, bevor der Coworker die Nutzdaten sieht.",
+        "secret": "Secret aus dem Vault",
+        "secretPlaceholder": "Variable wählen",
+        "secretHelper": "Nur Variablen, die diesem Coworker zugeordnet sind, werden aufgelistet.",
+        "secretNone": "Ordne diesem Coworker zuerst ein Secret aus dem Vault zu.",
+        "secretDetached": "{name} ist diesem Coworker nicht mehr zugeordnet, daher werden alle Aufrufe abgelehnt.",
+        "signatureHeader": "Signatur-Header",
+        "signatureHeaderPlaceholder": "X-Signature",
+        "signaturePrefix": "Signatur-Präfix",
+        "signaturePrefixHelper": "Text vor der Signatur, etwa sha256=. Hex- und base64-Signaturen funktionieren.",
+        "tokenField": "Token-Feld",
+        "tokenFieldHelper": "Das Feld des JSON- oder Formular-Bodys, das den Token enthält.",
+        "deliveryHeader": "Delivery-ID-Header",
+        "deliveryHeaderPlaceholder": "X-Delivery-Id",
+        "deliveryHeaderHelper": "Eine doppelt gesendete Lieferung startet nur eine Ausführung.",
+        "headerInvalid": "Nur Buchstaben, Ziffern, Bindestriche und Unterstriche.",
+        "verificationNeedsUpdate": "Die Engine dieses Coworkers ist zu alt, um Aufrufe zu prüfen. Aktualisiere sie und speichere erneut.",
+        "verificationUnreadableTitle": "Alle Aufrufe werden abgelehnt",
+        "verificationUnreadable": "Die Prüfung dieses Triggers ist nicht lesbar, daher startet kein Aufruf eine Ausführung. Wähle unten einen Modus und speichere, um sie zu ersetzen."
     },
     "triggerUrlField": {
         "label": "Webhook-URL",
@@ -423,6 +466,7 @@
         "noSecret": "Dieser Auslöser hat noch kein Secret und daher keine URL.",
         "getUrl": "URL abrufen",
         "helper": "Wer diese URL hat, kann eine Ausführung starten. Behandle sie wie ein Secret. Kopieren, eine Vorschau im Chat oder Öffnen im Browser startet nichts.",
+        "verifiedHelper": "Nur Aufrufe, die die Prüfung unten bestehen, starten eine Ausführung. Kopieren, eine Vorschau im Chat oder Öffnen im Browser startet nichts.",
         "copy": "Webhook-URL kopieren",
         "rotateConfirm": "Webhook-Secret erneuern?",
         "rotateDescription": "Die aktuelle URL funktioniert sofort nicht mehr. Du musst die neue überall einfügen, wo dieser Auslöser aufgerufen wird.",
@@ -861,6 +905,11 @@
             "title": "{name} ist auf dem Rückweg",
             "description": "Dein Workspace wird wiederhergestellt. {name} wacht in ein, zwei Minuten mit ihm auf."
         },
+        "switchedOff": {
+            "title": "{name} ist ausgeschaltet",
+            "nothingLost": "Er läuft nicht und kostet nichts. SOUL, Erinnerungen, Skills, Routinen und Dateien bleiben erhalten.",
+            "switchOn": "Einschalten"
+        },
         "slot": {
             "activateFailed": "Dieser Coworker konnte nicht aktiviert werden",
             "backOnline": "{name} ist wieder online",
@@ -950,6 +999,17 @@
         "saveFailed": "Speichern fehlgeschlagen",
         "name": "Name",
         "inactive": "Dieser Coworker ist inaktiv, daher kann seine Konfiguration weder geladen noch geändert werden.",
+        "active": {
+            "onLabel": "Eingeschaltet",
+            "offLabel": "Ausgeschaltet",
+            "onHelper": "Er antwortet, führt seine Routinen aus und reagiert auf seine Trigger.",
+            "offHelper": "Er läuft nicht und kostet nichts. Alles bleibt erhalten.",
+            "noFreeSlot": "Kein freier Coworker-Platz in deinem Plan: Schalte einen anderen Coworker aus oder upgrade.",
+            "switchedOn": "{name} ist eingeschaltet",
+            "switchedOff": "{name} ist ausgeschaltet",
+            "switchOnFailed": "Dieser Coworker konnte nicht eingeschaltet werden",
+            "switchOffFailed": "Dieser Coworker konnte nicht ausgeschaltet werden"
+        },
         "soul": {
             "label": "Soul (System-Prompt)",
             "dialogTitle": "System-Prompt bearbeiten",

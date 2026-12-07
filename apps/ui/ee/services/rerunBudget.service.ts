@@ -1,4 +1,4 @@
-import type { RerunTier } from '@rerun/contracts'
+import { LOW_CREDIT_SHARE, type RerunTier } from '@rerun/contracts'
 import type { Database } from '@/app/api/database.types'
 import { authenticateEngineToken } from '@/app/api/_services/workspace-engine.service'
 import { billedMicros } from '@/lib/paid-data/pricing'
@@ -124,9 +124,6 @@ export async function recordRerunUsage(params: RerunUsage): Promise<void> {
     void announceLowCredit(params.workspaceId, params.costMicros)
 }
 
-// Under this share of the month's credit, what is left is worth a warning before it runs out.
-const LOW_CREDIT_SHARE = 0.2
-
 // Told once, on the call that crosses the line: the one before it still had more than the share.
 export function crossesLowCredit(budget: Pick<WorkspaceBudget, 'budgetMicros' | 'usedMicros' | 'topupMicros'>, spentMicros: number): boolean {
     const total = budget.budgetMicros + budget.topupMicros
@@ -157,13 +154,19 @@ export async function logRerunUsage(params: RerunUsage): Promise<void> {
     await insertRerunUsage(params, false)
 }
 
-async function insertRerunUsage(params: RerunUsage, billed: boolean): Promise<void> {
+// A call an organization paid with its own key: recorded for its console, never taken from the credit.
+export async function recordOrganizationKeyUsage(params: RerunUsage): Promise<void> {
+    await insertRerunUsage(params, false, 'organization')
+}
+
+async function insertRerunUsage(params: RerunUsage, billed: boolean, paidBy: 'rerun' | 'organization' = 'rerun'): Promise<void> {
     await createServiceRoleClient()
         .from('rerun_usage_events')
         .insert<Database['public']['Tables']['rerun_usage_events']['Insert']>({
             workspace_id: params.workspaceId,
             engine_agent_id: params.engineAgentId ?? null,
             billed,
+            paid_by: paidBy,
             model: params.model,
             tier: params.tier,
             input_tokens: params.inputTokens,

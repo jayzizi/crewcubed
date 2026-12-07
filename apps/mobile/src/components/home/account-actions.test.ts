@@ -1,10 +1,29 @@
 import * as WebBrowser from 'expo-web-browser'
+import { TurboModuleRegistry } from 'react-native'
+import * as Crisp from 'react-native-crisp-chat-sdk'
 
-import { contactSupport, initialsOf } from '@/components/home/account-actions'
+import { contactSupport, forgetSupportChat, initialsOf } from '@/components/home/account-actions'
 
 jest.mock('expo-web-browser', () => ({ openBrowserAsync: jest.fn() }))
+jest.mock('react-native-crisp-chat-sdk', () => ({ configure: jest.fn(), setTokenId: jest.fn(), setUserEmail: jest.fn(), resetSession: jest.fn(), show: jest.fn() }))
 
+const crisp = jest.mocked(Crisp)
 const openedUrl = () => new URL((WebBrowser.openBrowserAsync as jest.Mock).mock.calls.at(-1)[0])
+const withNativeCrisp = (present: boolean) => jest.spyOn(TurboModuleRegistry, 'get').mockImplementation(name => (name === 'NativeCrispModule' && present ? ({} as never) : null))
+
+const TOKEN = '0b6c1f3e-5a2d-4c8e-9f17-3d2a6b8e4c51'
+const WEBSITE_ID = 'crisp-website'
+const originalWebsiteId = process.env.EXPO_PUBLIC_CRISP_WEBSITE_ID
+
+beforeEach(() => {
+    jest.clearAllMocks()
+    process.env.EXPO_PUBLIC_CRISP_WEBSITE_ID = WEBSITE_ID
+})
+afterEach(() => {
+    jest.restoreAllMocks()
+    if (originalWebsiteId === undefined) delete process.env.EXPO_PUBLIC_CRISP_WEBSITE_ID
+    else process.env.EXPO_PUBLIC_CRISP_WEBSITE_ID = originalWebsiteId
+})
 
 describe('initialsOf', () => {
     it('takes the first letters of the first two words of the name', () => {
@@ -17,26 +36,74 @@ describe('initialsOf', () => {
     })
 })
 
-describe('contactSupport', () => {
-    const original = process.env.EXPO_PUBLIC_CRISP_WEBSITE_ID
+describe('contactSupport, in a build with the Crisp SDK', () => {
+    beforeEach(() => withNativeCrisp(true))
 
-    afterEach(() => {
-        if (original === undefined) delete process.env.EXPO_PUBLIC_CRISP_WEBSITE_ID
-        else process.env.EXPO_PUBLIC_CRISP_WEBSITE_ID = original
+    it('opens the native chat on the conversation the account has on the web', async () => {
+        await contactSupport({ id: 'u', email: 'ada@example.com', name: null, avatarUrl: null, supportChatToken: TOKEN })
+
+        expect(crisp.configure).toHaveBeenCalledWith(WEBSITE_ID)
+        expect(crisp.setTokenId).toHaveBeenCalledWith(TOKEN)
+        expect(crisp.setUserEmail).toHaveBeenCalledWith('ada@example.com', null)
+        expect(crisp.show).toHaveBeenCalledTimes(1)
+        expect(crisp.setTokenId.mock.invocationCallOrder[0]).toBeLessThan(crisp.show.mock.invocationCallOrder[0])
+        expect(WebBrowser.openBrowserAsync).not.toHaveBeenCalled()
     })
 
-    it('opens the hub when this install has no support chat of its own', () => {
-        delete process.env.EXPO_PUBLIC_CRISP_WEBSITE_ID
-        contactSupport({ id: 'u', email: 'ada@example.com', name: null, avatarUrl: null, supportChatToken: '0b6c1f3e-5a2d-4c8e-9f17-3d2a6b8e4c51' })
-        expect(openedUrl().origin).toBe('https://app.crewcubed.com')
+    it('gives Crisp no placeholder address for an account born from a phone number', async () => {
+        await contactSupport({ id: 'u', email: '33600000422@phone.rerun.build', name: null, avatarUrl: null, supportChatToken: TOKEN })
+
+        expect(crisp.setUserEmail).not.toHaveBeenCalled()
+        expect(crisp.show).toHaveBeenCalledTimes(1)
     })
 
-    it('opens the conversation of the account when a Crisp website is configured', () => {
-        process.env.EXPO_PUBLIC_CRISP_WEBSITE_ID = 'crisp-website'
-        contactSupport({ id: 'u', email: 'ada@example.com', name: null, avatarUrl: null, supportChatToken: '0b6c1f3e-5a2d-4c8e-9f17-3d2a6b8e4c51' })
-        expect(openedUrl().searchParams.get('website_id')).toBe('crisp-website')
-        expect(openedUrl().searchParams.get('token_id')).toBe('0b6c1f3e-5a2d-4c8e-9f17-3d2a6b8e4c51')
+    it('unbinds the session and its key when asked to forget it', () => {
+        forgetSupportChat()
+
+        expect(crisp.setTokenId).toHaveBeenCalledWith(null)
+        expect(crisp.resetSession).toHaveBeenCalledTimes(1)
+        expect(crisp.setTokenId.mock.invocationCallOrder[0]).toBeLessThan(crisp.resetSession.mock.invocationCallOrder[0])
+    })
+})
+
+describe('contactSupport, in a development build made before the Crisp SDK', () => {
+    beforeEach(() => withNativeCrisp(false))
+
+    it('opens the conversation of the account in the in-app browser', async () => {
+        await contactSupport({ id: 'u', email: 'ada@example.com', name: null, avatarUrl: null, supportChatToken: TOKEN })
+        expect(openedUrl().searchParams.get('token_id')).toBe(TOKEN)
         expect(openedUrl().searchParams.get('user_email')).toBe('ada@example.com')
         expect(openedUrl().searchParams.has('session_merge')).toBe(false)
+        expect(crisp.show).not.toHaveBeenCalled()
+    })
+
+    it('opens the chat as before on a hub that sends no key', async () => {
+        await contactSupport({ id: 'u', email: 'ada@example.com', name: null, avatarUrl: null })
+        expect(openedUrl().searchParams.has('token_id')).toBe(false)
+        expect(openedUrl().searchParams.get('website_id')).toBe(WEBSITE_ID)
+    })
+
+    it('has nothing to forget', () => {
+        forgetSupportChat()
+        expect(crisp.resetSession).not.toHaveBeenCalled()
+    })
+})
+
+describe('contactSupport, in an install with no Crisp website of its own', () => {
+    beforeEach(() => {
+        delete process.env.EXPO_PUBLIC_CRISP_WEBSITE_ID
+        withNativeCrisp(true)
+    })
+
+    it('opens the hub, never another product\'s support chat', async () => {
+        await contactSupport({ id: 'u', email: 'ada@example.com', name: null, avatarUrl: null, supportChatToken: TOKEN })
+        expect(openedUrl().origin).toBe('https://app.crewcubed.com')
+        expect(crisp.configure).not.toHaveBeenCalled()
+        expect(crisp.show).not.toHaveBeenCalled()
+    })
+
+    it('has nothing to forget', () => {
+        forgetSupportChat()
+        expect(crisp.resetSession).not.toHaveBeenCalled()
     })
 })

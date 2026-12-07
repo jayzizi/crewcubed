@@ -98,7 +98,7 @@ const agents: Rows<'agents'> = [
 ]
 const spaces: Rows<'spaces'> = [{ id: SPACE, workspace_id: 7, name: 'Sales', visibility: 'workspace', col_start: 0, row_start: 0, col_end: 7, row_end: 7, created_at: '2026-11-02T09:00:00.000Z' }]
 const sessions: Rows<'sessions'> = [
-    { id: GENERAL, agent_id: SCOUT, engine_session_id: 'eng-general', title: 'General', status: 'idle', source: 'dashboard', kind: 'general', origin_agent_id: null, automation_name: null, outcome: null, first_message: null, created_at: '2026-11-03T10:05:00.000Z', updated_at: '2026-11-18T08:00:00.000Z' },
+    { id: GENERAL, agent_id: SCOUT, engine_session_id: 'eng-general', title: 'General', status: 'idle', source: 'dashboard', kind: 'general', origin_agent_id: null, automation_name: null, outcome: null, first_message: null, created_at: '2026-11-03T10:05:00.000Z', updated_at: '2026-11-18T08:00:00.000Z', limit_resumes_at: '2026-11-18T11:00:00.000Z' },
     { id: THREAD, agent_id: SCOUT, engine_session_id: 'eng-thread', title: 'Bakeries in Lyon', status: 'awaiting_question', source: 'dashboard', kind: 'thread', origin_agent_id: null, automation_name: null, outcome: null, first_message: 'Find bakeries in Lyon', created_at: '2026-11-18T09:00:00.000Z', updated_at: '2026-11-18T09:30:00.000Z' },
 ]
 const notifications: Rows<'notifications'> = [
@@ -175,7 +175,7 @@ const schedules: Awaited<ReturnType<Engine['listSchedules']>> = [
     { slug: 'weekly-leads', name: 'Weekly leads', description: '', enabled: true, cron: '0 9 * * 1', runAt: null, timezone: 'Europe/Paris', lastRunAt: '2026-11-17T08:00:00.000Z', connectionId: null, provider: null, model: null, effort: null, kind: 'instruction', script: null, body: 'List 20 new bakeries in Lyon.', createdAt: '2026-11-06T11:00:00.000Z' },
 ]
 const triggers: Awaited<ReturnType<Engine['listTriggers']>> = [
-    { slug: 'new-lead', name: 'New lead', description: '', enabled: false, token: 'tok_9f8e7d', methods: ['POST'], lastFiredAt: null, fireCount: 0, connectionId: null, provider: null, model: null, effort: null, body: 'Qualify the lead in the payload.', createdAt: '2026-11-07T11:00:00.000Z' },
+    { slug: 'new-lead', name: 'New lead', description: '', enabled: false, token: 'tok_9f8e7d', methods: ['POST'], lastFiredAt: null, fireCount: 0, connectionId: null, provider: null, model: null, effort: null, verification: null, unreadableVerification: false, deliveryHeader: null, body: 'Qualify the lead in the payload.', createdAt: '2026-11-07T11:00:00.000Z' },
 ]
 
 const filesByFolder: Record<string, Awaited<ReturnType<Engine['listFiles']>>> = {
@@ -467,12 +467,22 @@ describe('a coworker in the mobile app', () => {
 
     it('lists its conversations, one another coworker opened on it included', async () => {
         const { GET } = await import('@/app/api/v1/agents/[id]/conversations/route')
-        const conversations = (await expectContract(mobileApi.listAgentConversations, await callRoute(GET, mobileApi.listAgentConversations, { params: { id: SCOUT } }))) as { id: string | null; unseen?: boolean; ask?: string | null; originAgentName: string | null }[]
-        expect(conversations.map(c => ({ id: c.id, unseen: c.unseen, ask: c.ask, originAgentName: c.originAgentName }))).toEqual([
-            { id: THREAD, unseen: false, ask: 'Should I include the bakeries of Villeurbanne?', originAgentName: null },
-            { id: GENERAL, unseen: true, ask: null, originAgentName: null },
-            { id: null, unseen: false, ask: null, originAgentName: 'Ledger' },
+        const conversations = (await expectContract(mobileApi.listAgentConversations, await callRoute(GET, mobileApi.listAgentConversations, { params: { id: SCOUT } }))) as { id: string | null; unseen?: boolean; ask?: string | null; originAgentName: string | null; limitResumesAt?: string | null }[]
+        expect(conversations.map(c => ({ id: c.id, unseen: c.unseen, ask: c.ask, originAgentName: c.originAgentName, limitResumesAt: c.limitResumesAt ?? null }))).toEqual([
+            { id: THREAD, unseen: false, ask: 'Should I include the bakeries of Villeurbanne?', originAgentName: null, limitResumesAt: null },
+            { id: GENERAL, unseen: true, ask: null, originAgentName: null, limitResumesAt: '2026-11-18T11:00:00.000Z' },
+            { id: null, unseen: false, ask: null, originAgentName: 'Ledger', limitResumesAt: null },
         ])
+    })
+
+    it('lists the threads of its General a page at a time, newest first, General left out', async () => {
+        const { GET } = await import('@/app/api/v1/agents/[id]/threads/route')
+        expect(await expectContract(mobileApi.listGeneralThreads, await callRoute(GET, mobileApi.listGeneralThreads, { params: { id: SCOUT } }))).toEqual({
+            threads: [{ id: THREAD, title: 'Bakeries in Lyon', status: 'awaiting_question', source: 'dashboard', createdAt: '2026-11-18T09:00:00.000Z', updatedAt: '2026-11-18T09:30:00.000Z', originAgentId: null, originAgentName: null, automationName: null, outcome: null, firstMessage: 'Find bakeries in Lyon' }],
+            before: null,
+        })
+        const older = await callRoute(GET, mobileApi.listGeneralThreads, { params: { id: SCOUT }, query: { before: '2026-11-18T08:00:00.000Z' } })
+        expect(await expectContract(mobileApi.listGeneralThreads, older)).toEqual({ threads: [], before: null })
     })
 
     it('lists its files, newest first, without the hidden folders nor the dependencies', async () => {

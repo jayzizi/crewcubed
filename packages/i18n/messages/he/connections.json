@@ -132,7 +132,9 @@
         "updatedJustNow": "עודכן הרגע",
         "updatedAgo": "עודכן לפני {age}",
         "used": "נוצלו {percent}",
-        "usedWithReset": "נוצלו {percent}, {reset}"
+        "usedWithReset": "נוצלו {percent}, {reset}",
+        "resetsToday": "מתאפס ב-{time}",
+        "resetsOn": "מתאפס ב{day} ב-{time}"
     },
     "meter": {
         "planLimit": "ניצול מגבלת {name}",
@@ -217,11 +219,14 @@
         "lockDefault": "זה מודל ברירת המחדל. צריך לבחור ברירת מחדל אחרת קודם.",
         "lockLast": "העמיתים צריכים לפחות מודל אחד מהמקור הזה.",
         "lockCustom": "מודל מותאם. אפשר להסיר אותו למטה.",
-        "available": "העמיתים שלך יכולים להשתמש",
-        "count": "{on} מתוך {total}",
         "availableEmpty": "לגרור לכאן מודל כדי שהעמיתים יוכלו להשתמש בו.",
         "hidden": "כבויים",
-        "hiddenEmpty": "לגרור לכאן מודל כדי למנוע מהעמיתים להשתמש בו."
+        "hiddenEmpty": "לגרור לכאן מודל כדי למנוע מהעמיתים להשתמש בו.",
+        "picker": {
+            "title": "בבורר המודלים",
+            "hint": "העמיתים רואים אותם בסדר הזה."
+        },
+        "hiddenHint": "העמיתים לא יכולים לבחור בהם."
     },
     "opencode": {
         "goTitle": "כלול ב-OpenCode Go",
@@ -378,16 +383,34 @@
         "contextWindowHelper": "בטוקנים, למודלים שהשרת לא מגדיר להם גודל בעצמו",
         "vision": "המודלים רואים תמונות",
         "visionHelper": "צילומי מסך והמחשב צריכים את זה",
+        "responsesApi": "שימוש ב-Responses API",
+        "responsesApiHelper": "למודלי היסק שדוחים כלים בצ'אט, כמו GPT ב-Azure",
         "probe": {
             "unreachableCloud": "לא ניתן להגיע אל {host}. זו צריכה להיות כתובת ציבורית שעונה.",
             "unreachableLocal": "לא ניתן להגיע אל {host}. צריך לבדוק שהשרת פועל ונגיש מהמנוע.",
             "unauthorized": "השרת דחה את המפתח הזה. צריך לבדוק שהוא הועתק במלואו.",
-            "forbiddenNoKey": "השרת דחה את הבקשה בלי מפתח ({status}). מאחורי מנהרה, Ollama צריך את --http-host-header localhost:11434 במנהרה, או להדביק את המפתח שהשרת מצפה לו.",
+            "unauthorizedHeaders": "השרת דחה את הבקשה ({status}). צריך לבדוק שהמפתח והכותרות הועתקו במלואם.",
+            "cloudflareAccess": "Cloudflare Access דחה את הבקשה. צריך להוסיף את אסימון השירות שלו ככותרות: CF-Access-Client-Id ו-CF-Access-Client-Secret.",
+            "forbiddenNoKey": "השרת דחה את הבקשה בלי מפתח ({status}). מאחורי מנהרה, Ollama צריך את --http-host-header localhost:11434 במנהרה. מאחורי Cloudflare Access, צריך להוסיף את אסימון השירות שלו ככותרות. אחרת, צריך להדביק את המפתח שהשרת מצפה לו.",
             "notListed": "השרת הזה לא מציג את המודלים שלו. צריך להקליד את המזהה של המודל להרצה.",
             "refused": "השרת דחה את {model}: {detail}",
             "refusedPlain": "השרת דחה את {model}.",
             "refusedUnnamedDetail": "השרת דחה את המודל הזה: {detail}",
             "refusedUnnamed": "השרת דחה את המודל הזה."
+        },
+        "headers": {
+            "add": "הוספת כותרות",
+            "addOne": "הוספת כותרת",
+            "title": "כותרות",
+            "helper": "נשלחות עם כל בקשה, למשל אסימון שירות של Cloudflare Access",
+            "name": "כותרת",
+            "value": "ערך",
+            "saved": "נשמר, צריך להקליד כדי להחליף",
+            "saveFailed": "לא ניתן היה לשמור את הכותרת.",
+            "invalid": "צריך לבדוק את הכותרת {name}: היא צריכה ערך של תווים פשוטים ושם של אותיות, ספרות ומקפים, שמופיע פעם אחת ושונה מ-Authorization, Host ו-Content-Type.",
+            "removeTitle": "להסיר את הכותרת {name}?",
+            "removeDescription": "הבקשות לשרת יפסיקו לשאת אותה. שרת שזקוק לה ידחה אותן.",
+            "remove": "הסרה"
         }
     },
     "grok": {

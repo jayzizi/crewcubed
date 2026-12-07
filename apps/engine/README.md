@@ -163,6 +163,7 @@ rerun restore-finalize          Migrate a restored data-dir and skip the schedul
 rerun agent create --name X     Create an agent (--provider, --model, --key KEY=VALUE)
 rerun agent list                List agents
 rerun agent delete <id>         Delete an agent
+rerun agent display <id> <:N>   Pin an agent to an X display (none unpins it, no value prints it)
 rerun skill list <agentId>      List an agent's skills
 rerun schedule list <agentId>   List an agent's scheduled tasks
 rerun mcp login <id> <server>   Sign in to an OAuth MCP server of an agent
@@ -227,6 +228,7 @@ GET    /agents/:id/runs   /runs/:rid   /runs/:rid/stream   /runs/:rid/steps   /r
 POST   /agents/:id/runs/:rid/cancel   /runs/:rid/tasks/:taskId/cancel
 GET    /agents/:id/usage   /agents/:id/stats
 GET    /usage/runs                           every run of every agent, for the usage dashboard
+GET|POST /audit/events                       the audit log of the workspace, read by its admins
 
 GET|POST|DELETE /agents/:id/memories   POST /memories/recall   DELETE /memories/:memoryId
 GET|POST /agents/:id/skills   POST /skills/import   GET|PATCH|DELETE /skills/:slug   GET /skills/:slug/archive

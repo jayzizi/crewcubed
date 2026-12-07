@@ -85,7 +85,8 @@
     "conversation": {
         "emptyTitle": "Ще немає повідомлень",
         "emptyDescription": "Почніть розмову, і повідомлення зʼявляться тут",
-        "scrollToLatest": "До останнього повідомлення"
+        "scrollToLatest": "До останнього повідомлення",
+        "loadOlderFailed": "Не вдалося завантажити старіші повідомлення. Спробуйте ще раз"
     },
     "brainProposal": {
         "create": "Нова сторінка Brain: {title}",
@@ -234,6 +235,12 @@
         "limitUntil": "Ліміт {plan} вичерпано · {model} до {time}",
         "limitUntilDate": "Ліміт {plan} вичерпано · {model} до {date}, {time}",
         "back": "Ліміт {plan} оновлено. Знову на {model}."
+    },
+    "limitPause": {
+        "resumesAt": "продовжить о {time}",
+        "resumesOn": "продовжить {date}, {time}",
+        "resuming": "продовжує зараз",
+        "switch": "Змінити модель"
     },
     "scheduledRun": {
         "label": "Запланований запуск",

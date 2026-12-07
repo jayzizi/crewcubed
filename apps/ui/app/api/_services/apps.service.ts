@@ -1,22 +1,24 @@
 import 'server-only'
 import type Stripe from 'stripe'
 import type { SupabaseClient } from '@supabase/supabase-js'
+import { z } from 'zod'
 import { PLAN_PRICES_CENTS, TRIAL_DAYS } from '@rerun/contracts'
 import { assertAgentAccess, assertAgentInWorkspace, type Actor } from '@/app/api/_auth/access'
 import { AuthorizationError, requireWorkspaceContext } from '@/app/api/_auth/ownership'
 import type { Database } from '@/app/api/database.types'
+import { auditByOfCaller, recordAudit } from '@/app/api/_services/audit.service'
 import { getWorkspaceConnection } from '@/app/api/_services/workspace-engine.service'
 import { reportWorkspaceEvent } from '@/lib/apps/analytics'
 import { dropWakeTrigger, syncAppConnector, unbindAccount, unbindConnection } from '@/lib/apps/bindings'
 import { claimQuota, updateConnection, workspaceScope } from '@/lib/apps/connections'
-import { isWakeEventOf } from '@/lib/apps/catalog'
+import { appInfo, isWakeEventOf } from '@/lib/apps/catalog'
 import { workspaceBrand } from '@/lib/brand/workspace'
 import { loginLinkedin, type LinkedinCredentials } from '@/lib/apps/linkedin/connect'
 import { loginWhatsapp } from '@/lib/apps/whatsapp/connect'
 import { LinkupError, createWebhook, deleteAccount, resendCheckpointCode, submitCheckpoint, type LinkupLinkCode, type LinkupLoginResult } from '@/lib/apps/linkup/client'
 import { linkupNamespace } from '@/lib/apps/linkup/namespace'
 import { DAILY_LOGIN_ATTEMPT_LIMIT, dayKey } from '@/lib/apps/quotas'
-import { appDefinition } from '@/lib/apps/registry'
+import { appDefinition, linkupApp } from '@/lib/apps/registry'
 import { canRemoveSlot, connectAllowance, type ConnectAllowance } from '@/lib/apps/slots'
 import { SLOT_PAUSE_REASONS, subscriberTrialOpen } from '@/lib/apps/slots-sync'
 import { SLOT_SUBSCRIPTION_COLUMNS, addPaidSlot, addTrialSlot, slotQuantity, slotSubscriptionId } from '@/lib/apps/stripe-slots'
@@ -33,6 +35,7 @@ import {
 } from '@/ee/services/lifetime-addons.service'
 import { intervalOfItems, stripe } from '@/ee/lib/billing/stripe'
 import { createTrigger as engineCreateTrigger } from '@/lib/engine/client'
+import { readRegistry } from '@/lib/services/registry'
 import { site } from '@/lib/site'
 import { AppError, type ErrorCode, type ErrorParams } from '@/lib/i18n/action-error'
 import { createServiceRoleClient } from '@/supabase/serviceRole'
@@ -72,7 +75,7 @@ export class AppActionError extends AppError {
 
 // --- Reading the workspace's state ---
 
-type SlotState = {
+export type SlotState = {
     workspaceId: number
     subscription: Stripe.Subscription | null
     // May connect accounts at all: a plan that runs, or the full lifetime plan.
@@ -89,7 +92,7 @@ type SlotState = {
     subscriptionStatus: string | null
 }
 
-async function readSlotState(supabase: Client, workspaceId: number, slug: AppSlug): Promise<SlotState> {
+export async function readSlotState(supabase: Client, workspaceId: number, slug: AppSlug): Promise<SlotState> {
     const [{ data: workspace }, { data: app }, { data: holding }, { data: claim }] = await Promise.all([
         selectMaybeSingle(supabase, 'workspaces', [...SLOT_SUBSCRIPTION_COLUMNS, 'subscription_status', 'boxes_archived_at'] as const, { id: workspaceId }),
         selectMaybeSingle(supabase, 'workspace_apps', ['slots', 'status', 'trial_ends_at', 'trial_settled_at'] as const, { workspace_id: workspaceId, app_slug: slug }),
@@ -118,7 +121,7 @@ async function readSlotState(supabase: Client, workspaceId: number, slug: AppSlu
     }
 }
 
-function allowanceOf(state: SlotState, excludeConnectionId?: string): ConnectAllowance {
+export function allowanceOf(state: SlotState, excludeConnectionId?: string): ConnectAllowance {
     return connectAllowance({
         workspaceTrialing: state.workspaceTrialing,
         stripeSlots: state.stripeSlots,
@@ -280,7 +283,7 @@ export type ConnectOutcome =
 
 function refusal(slug: AppSlug, err: unknown): AppActionError {
     if (err instanceof AppActionError) return err
-    const app = appDefinition(slug)
+    const app = linkupApp(slug)
     if (err instanceof LinkupError) {
         if (err.code === 'CHANNEL_ERROR' || err.code === 'INVALID_PARAMS') {
             const signIn = app.signInRefusal(err.message)
@@ -293,13 +296,13 @@ function refusal(slug: AppSlug, err: unknown): AppActionError {
     return new AppActionError('unknown', 'connectionFailedRetry')
 }
 
-function assertCanConnect(state: SlotState, slug: AppSlug): void {
+export function assertCanConnect(state: SlotState, slug: AppSlug): void {
     const app = appDefinition(slug)
     if (!state.entitled) throw new AppActionError('not_entitled', 'appSubscribeToConnect', { provider: app.providerLabel })
     if (state.boxesArchived || state.app?.status === 'frozen') throw new AppActionError('paused', 'workspacePaused')
 }
 
-async function openConnection(supabase: Client, workspaceId: number, userId: string, slug: AppSlug): Promise<string> {
+export async function openConnection(supabase: Client, workspaceId: number, userId: string, slug: AppSlug): Promise<string> {
     const { data, error } = await supabase.from('app_connections').insert<ConnectionInsert>({ workspace_id: workspaceId, app_slug: slug, connected_by: userId, status: 'connecting' }).select('id').single()
     if (error || !data) throw new Error(error?.message ?? 'Could not open the connection')
     return data.id
@@ -307,7 +310,7 @@ async function openConnection(supabase: Client, workspaceId: number, userId: str
 
 // Each call is one attempt at somebody's LinkedIn password, or one account opened at Linkup: the
 // form must not become a way to test a list of them.
-async function claimLoginAttempt(supabase: Client, workspaceId: number, slug: AppSlug): Promise<void> {
+export async function claimLoginAttempt(supabase: Client, workspaceId: number, slug: AppSlug): Promise<void> {
     if (!(await claimQuota(supabase, workspaceScope(workspaceId), `login_attempt:${slug}`, [dayKey(new Date())], [DAILY_LOGIN_ATTEMPT_LIMIT]))) {
         throw new AppActionError('too_many_attempts', 'tooManySignInAttempts')
     }
@@ -426,7 +429,7 @@ async function advance(supabase: Client, slug: AppSlug, workspaceId: number, use
 }
 
 async function finishConnection(supabase: Client, slug: AppSlug, workspaceId: number, userId: string, connectionId: string, accountId: string, reconnecting: boolean, webhookKept: boolean): Promise<ConnectOutcome> {
-    const app = appDefinition(slug)
+    const app = linkupApp(slug)
     const { label, memberId } = await app.profile(accountId)
 
     const { data: twin } = await selectMany(supabase, 'app_connections', ['id'] as const, { workspace_id: workspaceId, app_slug: slug, provider_member_id: memberId, status: [...SLOT_HOLDING_STATUSES], id: { neq: connectionId } }, undefined, 1)
@@ -452,19 +455,25 @@ async function finishConnection(supabase: Client, slug: AppSlug, workspaceId: nu
         await ensureWorkspaceApp(supabase, slug, workspaceId, trialEndsAt)
     }
     await updateConnection(supabase, connectionId, { status: 'connected', label, provider_member_id: memberId, connected_by: userId, pause_reason: null, paused_until: null })
-    await reportWorkspaceEvent(supabase, workspaceId, 'app_connected', { app: slug, allowance, reconnect: reconnecting })
+    const restore = reconnecting ? null : await restorePreviousSetup(supabase, slug, workspaceId, connectionId, memberId)
+    await reportWorkspaceEvent(supabase, workspaceId, 'app_connected', {
+        app: slug,
+        allowance,
+        reconnect: reconnecting,
+        ...(restore ? { restored_coworkers: restore.restored, restore_failures: restore.failures } : {}),
+    })
     if (trialEndsAt) await reportWorkspaceEvent(supabase, workspaceId, 'app_trial_started', { app: slug })
     return { status: 'connected', connectionId, label, trialEndsAt }
 }
 
-async function claimSubscriberTrial(supabase: Client, slug: AppSlug, workspaceId: number, memberId: string): Promise<string> {
+export async function claimSubscriberTrial(supabase: Client, slug: AppSlug, workspaceId: number, memberId: string): Promise<string> {
     const { error } = await supabase.from('app_trial_claims').insert<TrialClaimInsert>({ app_slug: slug, workspace_id: workspaceId, provider_member_id: memberId })
     if (error?.code === '23505') throw new AppActionError('trial_used', 'appTrialUsed', { provider: appDefinition(slug).providerLabel })
     if (error) throw new Error(error.message)
     return new Date(Date.now() + TRIAL_DAYS * 86_400_000).toISOString()
 }
 
-async function ensureWorkspaceApp(supabase: Client, slug: AppSlug, workspaceId: number, trialEndsAt: string | null): Promise<void> {
+export async function ensureWorkspaceApp(supabase: Client, slug: AppSlug, workspaceId: number, trialEndsAt: string | null): Promise<void> {
     const { data: existing } = await selectMaybeSingle(supabase, 'workspace_apps', ['status'] as const, { workspace_id: workspaceId, app_slug: slug })
     const now = new Date().toISOString()
     if (!existing) {
@@ -486,11 +495,107 @@ async function ensureWorkspaceApp(supabase: Client, slug: AppSlug, workspaceId: 
 // until it is removed from Billing: a slot is what is sold, not an account.
 export async function disconnectConnection(slug: AppSlug, connectionId: string): Promise<void> {
     const { workspace, supabase } = await requireWorkspaceContext()
-    const { data: connection } = await selectMaybeSingle(supabase, 'app_connections', ['provider_account_id', 'status'] as const, { id: connectionId, workspace_id: workspace.id, app_slug: slug })
+    const { data: connection } = await selectMaybeSingle(supabase, 'app_connections', ['provider_account_id', 'status', 'unlisted_agent_id', 'ignore_unlisted'] as const, { id: connectionId, workspace_id: workspace.id, app_slug: slug })
     if (!connection || connection.status === 'deleted') throw new AuthorizationError('accountNotFound')
-    if (connection.provider_account_id) await deleteAccount(connection.provider_account_id)
+    const setup = await readSetup(supabase, connectionId, connection)
+    if (connection.provider_account_id) await appDefinition(slug).deleteProviderAccount(connection.provider_account_id)
     await unbindConnection(supabase, workspace.id, connectionId, slug)
-    await updateConnection(supabase, connectionId, { status: 'deleted', pause_reason: null, paused_until: null })
+    await updateConnection(supabase, connectionId, { status: 'deleted', pause_reason: null, paused_until: null, disconnected_setup: setup })
+}
+
+// --- An account connected again ---
+
+// A number frozen at Linkup stays "connected" and is only fixed by disconnecting it and connecting it
+// again, which makes a new connection (RER-734): what held the old one is kept on its row for that.
+const disconnectedSetupSchema = z.object({
+    coworkers: z.array(z.object({ agentId: z.string(), wakeOnEvents: z.array(z.string()) })),
+    routes: z.array(z.object({ agentId: z.string(), senderNumber: z.string(), senderName: z.string().nullable() })),
+    unlistedAgentId: z.string().nullable(),
+    ignoreUnlisted: z.boolean(),
+})
+type DisconnectedSetup = z.infer<typeof disconnectedSetupSchema>
+
+async function readSetup(supabase: Client, connectionId: string, connection: { unlisted_agent_id: string | null; ignore_unlisted: boolean }): Promise<DisconnectedSetup | null> {
+    const [{ data: bindings }, { data: routes }] = await Promise.all([
+        selectMany(supabase, 'app_connection_agents', ['agent_id', 'wake_on_events'] as const, { connection_id: connectionId }),
+        selectMany(supabase, 'app_connection_routes', ['agent_id', 'sender_number', 'sender_name'] as const, { connection_id: connectionId }),
+    ])
+    if (!bindings?.length) return null
+    return {
+        coworkers: bindings.map(binding => ({ agentId: binding.agent_id, wakeOnEvents: binding.wake_on_events })),
+        routes: (routes ?? []).map(route => ({ agentId: route.agent_id, senderNumber: route.sender_number, senderName: route.sender_name })),
+        unlistedAgentId: connection.unlisted_agent_id,
+        ignoreUnlisted: connection.ignore_unlisted,
+    }
+}
+
+// Long enough for a disconnect followed by a connect; past it, a number connected again for another
+// use does not wake its former coworkers behind the user's back.
+const RESTORE_WINDOW_DAYS = 7
+
+type RestoreOutcome = { restored: number; failures: number }
+
+// The same number or profile, connected again in the workspace, goes back to the coworkers that held
+// it and still have the app, with their wake-ups and who answers which sender. Best effort: the
+// account is connected and paid for whatever happens here, and the outcome goes to analytics.
+async function restorePreviousSetup(supabase: Client, slug: AppSlug, workspaceId: number, connectionId: string, memberId: string): Promise<RestoreOutcome | null> {
+    let pending = 0
+    const outcome: RestoreOutcome = { restored: 0, failures: 0 }
+    try {
+        const since = new Date(Date.now() - RESTORE_WINDOW_DAYS * 86_400_000).toISOString()
+        const { data: candidates } = await selectMany(
+            supabase,
+            'app_connections',
+            ['id', 'disconnected_setup'] as const,
+            { workspace_id: workspaceId, app_slug: slug, provider_member_id: memberId, status: 'deleted', disconnected_setup: { notNull: true }, updated_at: { gte: since }, id: { neq: connectionId } },
+            { column: 'updated_at', ascending: false },
+            1,
+        )
+        const previous = candidates?.[0]
+        if (!previous) return null
+        const setup = disconnectedSetupSchema.safeParse(previous.disconnected_setup)
+        await updateConnection(supabase, previous.id, { disconnected_setup: null })
+        if (!setup.success) return null
+        pending = setup.data.coworkers.length
+
+        const { data: agents } = await selectMany(supabase, 'agents', ['id', 'engine_agent_id'] as const, { id: setup.data.coworkers.map(coworker => coworker.agentId), workspace_id: workspaceId })
+        const conn = await getWorkspaceConnection(workspaceId)
+        const { serviceSlug } = appInfo(slug)
+        const restored = new Set<string>()
+        for (const coworker of setup.data.coworkers) {
+            pending -= 1
+            const agent = agents?.find(candidate => candidate.id === coworker.agentId)
+            if (!agent?.engine_agent_id) continue
+            try {
+                // An app uninstalled from the coworker meanwhile would wake it with no tools to answer.
+                if (!(await readRegistry(conn, agent.engine_agent_id)).services[serviceSlug]?.app) continue
+                await bindAccount(supabase, agent.id, slug, connectionId)
+                restored.add(agent.id)
+                if (coworker.wakeOnEvents.length > 0) await applyWakeEvents(supabase, workspaceId, agent, slug, connectionId, coworker.wakeOnEvents)
+                outcome.restored += 1
+            } catch (err) {
+                outcome.failures += 1
+                console.warn(`[apps:${slug}] coworker ${agent.id} not given back its account`, err instanceof Error ? err.message : err)
+            }
+        }
+
+        const routes = setup.data.routes.filter(route => restored.has(route.agentId))
+        if (routes.length > 0) {
+            const { error } = await supabase
+                .from('app_connection_routes')
+                .insert<Database['public']['Tables']['app_connection_routes']['Insert']>(routes.map(route => ({ connection_id: connectionId, agent_id: route.agentId, sender_number: route.senderNumber, sender_name: route.senderName })))
+            if (error) throw new Error(error.message)
+        }
+        const unlistedAgentId = setup.data.unlistedAgentId && restored.has(setup.data.unlistedAgentId) ? setup.data.unlistedAgentId : null
+        // Ignoring every sender the number does not list, with none of its listed senders back, would
+        // leave the number waking nobody.
+        const ignoreUnlisted = setup.data.ignoreUnlisted && (setup.data.routes.length === 0 || routes.length > 0)
+        if (unlistedAgentId || ignoreUnlisted) await updateConnection(supabase, connectionId, { unlisted_agent_id: unlistedAgentId, ignore_unlisted: ignoreUnlisted })
+    } catch (err) {
+        outcome.failures += pending
+        console.warn(`[apps:${slug}] the previous coworkers of connection ${connectionId} were not given back`, err instanceof Error ? err.message : err)
+    }
+    return outcome
 }
 
 // --- A coworker's accounts and their wake-ups ---
@@ -517,9 +622,14 @@ export async function attachAgentToConnection(slug: AppSlug, agentId: string, co
     const { data: connection } = await selectMaybeSingle(supabase, 'app_connections', ['status'] as const, { id: connectionId, workspace_id: resolved.workspaceId, app_slug: slug })
     if (!connection || connection.status === 'deleted') throw new AuthorizationError('accountNotFound')
 
-    const { error } = await supabase.from('app_connection_agents').upsert<BindingInsert>({ agent_id: agent.id, app_slug: slug, connection_id: connectionId }, { onConflict: 'agent_id,connection_id', ignoreDuplicates: true })
+    await bindAccount(supabase, agent.id, slug, connectionId)
+    void recordAccountHolders(resolved, slug, connectionId, agent.id, 'given')
+}
+
+async function bindAccount(supabase: Client, agentId: string, slug: AppSlug, connectionId: string): Promise<void> {
+    const { error } = await supabase.from('app_connection_agents').upsert<BindingInsert>({ agent_id: agentId, app_slug: slug, connection_id: connectionId }, { onConflict: 'agent_id,connection_id', ignoreDuplicates: true })
     if (error) throw new Error(error.message)
-    await syncAppConnector(supabase, agent.id, slug)
+    await syncAppConnector(supabase, agentId, slug)
 }
 
 export async function detachAgentFromConnection(slug: AppSlug, agentId: string, connectionId: string, actor?: Actor): Promise<void> {
@@ -527,6 +637,32 @@ export async function detachAgentFromConnection(slug: AppSlug, agentId: string, 
     const supabase = createServiceRoleClient()
     await unbindAccount(supabase, resolved.workspaceId, agent.id, connectionId, slug)
     await syncAppConnector(supabase, agent.id, slug)
+    void recordAccountHolders(resolved, slug, connectionId, agent.id, 'taken')
+}
+
+// Who acts with a paid account of the workspace, before and after one coworker was given it or lost
+// it: the line the Vault writes for one of its own entries.
+async function recordAccountHolders(actor: Actor, slug: AppSlug, connectionId: string, agentId: string, change: 'given' | 'taken'): Promise<void> {
+    try {
+        const supabase = createServiceRoleClient()
+        const [{ data: connection }, { data: bindings }] = await Promise.all([
+            selectMaybeSingle(supabase, 'app_connections', ['label'] as const, { id: connectionId, workspace_id: actor.workspaceId }),
+            selectMany(supabase, 'app_connection_agents', ['agent_id'] as const, { connection_id: connectionId }),
+        ])
+        const holders = new Set((bindings ?? []).map(binding => binding.agent_id))
+        const was = new Set(holders)
+        if (change === 'given') was.delete(agentId)
+        else was.add(agentId)
+        const ids = [...new Set([...holders, ...was])]
+        const { data: agents } = ids.length ? await selectMany(supabase, 'agents', ['id', 'name'] as const, { id: ids, workspace_id: actor.workspaceId }) : { data: [] }
+        const nameOf = new Map((agents ?? []).map(agent => [agent.id, agent.name]))
+        const names = (holding: Set<string>) => [...holding].map(id => nameOf.get(id) ?? id).join(', ') || 'No coworker'
+        if (names(was) === names(holders)) return
+        const target = [appInfo(slug).name, connection?.label].filter(Boolean).join(' · ')
+        void recordAudit(actor.workspaceId, auditByOfCaller(actor, { agentId }), { action: 'vaultAccessChanged', target, before: names(was), after: names(holders), about: { agentId } })
+    } catch (err) {
+        console.error('[audit] paid account access not written to the audit log', err)
+    }
 }
 
 // The hub creates the trigger on the engine, and only it knows its token: the webhook fires it as
@@ -534,21 +670,25 @@ export async function detachAgentFromConnection(slug: AppSlug, agentId: string, 
 export async function setAgentWakeEvents(slug: AppSlug, agentId: string, connectionId: string, events: string[]): Promise<void> {
     const owned = await assertAgentInWorkspace(agentId, 'manage')
     const { workspace, supabase } = await requireWorkspaceContext()
-    const app = appDefinition(slug)
+    await applyWakeEvents(supabase, workspace.id, owned, slug, connectionId, events)
+}
+
+async function applyWakeEvents(supabase: Client, workspaceId: number, agent: { id: string; engine_agent_id: string | null }, slug: AppSlug, connectionId: string, events: string[]): Promise<void> {
+    const app = linkupApp(slug)
     const wanted = [...new Set(events.filter(event => isWakeEventOf(slug, event)))]
-    const { data: bindings } = await selectMany(supabase, 'app_connection_agents', ['connection_id', 'trigger_slug'] as const, { agent_id: owned.id, app_slug: slug })
+    const { data: bindings } = await selectMany(supabase, 'app_connection_agents', ['connection_id', 'trigger_slug'] as const, { agent_id: agent.id, app_slug: slug })
     const binding = bindings?.find(candidate => candidate.connection_id === connectionId)
     if (!binding) throw new AppActionError('unknown', 'appPickAccountFirst', { provider: app.providerLabel })
 
-    if (wanted.length === 0) return dropWakeTrigger(supabase, workspace.id, owned.id, connectionId, slug)
+    if (wanted.length === 0) return dropWakeTrigger(supabase, workspaceId, agent.id, connectionId, slug)
 
     let trigger = binding.trigger_slug ? { slug: binding.trigger_slug } : null
     let token: string | null = null
     if (!trigger) {
-        if (!owned.engine_agent_id) throw new AppActionError('unknown', 'coworkerNotRunning')
-        const conn = await getWorkspaceConnection(workspace.id)
+        if (!agent.engine_agent_id) throw new AppActionError('unknown', 'coworkerNotRunning')
+        const conn = await getWorkspaceConnection(workspaceId)
         const name = bindings?.some(other => other.trigger_slug) ? await accountTriggerName(supabase, app.wakeTrigger.name, connectionId) : app.wakeTrigger.name
-        const created = await engineCreateTrigger(conn, owned.engine_agent_id, { name, description: app.wakeTrigger.description((await workspaceBrand(workspace.id)).name), body: app.wakeTrigger.prompt(wanted), methods: ['POST'] })
+        const created = await engineCreateTrigger(conn, agent.engine_agent_id, { name, description: app.wakeTrigger.description((await workspaceBrand(workspaceId)).name), body: app.wakeTrigger.prompt(wanted), methods: ['POST'] })
         trigger = { slug: created.slug }
         token = created.token
     }
@@ -556,7 +696,7 @@ export async function setAgentWakeEvents(slug: AppSlug, agentId: string, connect
     const { error } = await supabase
         .from('app_connection_agents')
         .update<BindingUpdate>({ wake_on_events: wanted, trigger_slug: trigger.slug, ...(token ? { trigger_token: token } : {}), updated_at: new Date().toISOString() })
-        .eq('agent_id', owned.id)
+        .eq('agent_id', agent.id)
         .eq('connection_id', connectionId)
     if (error) throw new Error(error.message)
 }

@@ -2,14 +2,14 @@
     "nav": {
         "label": "Organizație",
         "workspaces": "Spații de lucru",
+        "access": "Acces",
+        "models": "Modele",
         "credit": "Credit",
         "team": "Echipă",
         "brand": "Brand",
         "domains": "Domenii",
         "api": "API",
-        "back": "Înapoi la aplicație",
         "reserve": "{amount} <hint>în rezervă</hint>",
-        "account": "Contul dumneavoastră",
         "switch": "{name}, schimbați spațiul de lucru",
         "alerts": "{count, plural, one {# vă așteaptă} few {# vă așteaptă} other {# vă așteaptă}}",
         "billing": "Facturare",
@@ -17,7 +17,7 @@
     },
     "suspended": {
         "title": "Această organizație este suspendată",
-        "description": "Spațiile ei de lucru sunt oprite și nu se mai poate modifica nimic."
+        "description": "Spațiile ei de lucru sunt oprite. Doar un proprietar mai poate plăti și revoca cheile API."
     },
     "blocked": {
         "suspended": "Această organizație este suspendată",
@@ -700,6 +700,154 @@
             "title": "Abonamentul s-a încheiat",
             "description": "Spațiile de lucru ale clienților sunt arhivate și vor fi șterse pe {date}.",
             "action": "Abonați-vă din nou"
+        }
+    },
+    "access": {
+        "title": "Acces",
+        "hint": "Ce pot face clienții dumneavoastră în spațiile lor de lucru. Fiecare spațiu de lucru urmează aceste setări implicite, dacă nu le modificați pe ale lui.",
+        "unsaved": "Modificări nesalvate",
+        "discard": "Renunțați",
+        "presets": {
+            "label": "Porniți de la",
+            "full": "Acces complet",
+            "standard": "Standard",
+            "useOnly": "Doar utilizare"
+        },
+        "coworkerConfig": {
+            "title": "Coworkeri",
+            "label": "Configurarea coworkerilor",
+            "description": "Instrucțiuni, skill-uri, memorie și instrumente",
+            "edit": "Editare",
+            "view": "Vizualizare",
+            "hidden": "Ascunsă"
+        },
+        "groups": {
+            "workspace": "Spațiu de lucru",
+            "coworkers": "Construire",
+            "sharing": "Partajare și dezvoltatori"
+        },
+        "features": {
+            "billing": {
+                "label": "Facturare",
+                "description": "Link de facturare și indicator de credit"
+            },
+            "aiProviders": {
+                "label": "Furnizori AI",
+                "description": "Propriile modele și abonamente"
+            },
+            "modelPicker": {
+                "label": "Alegerea modelului",
+                "description": "Alegeți modelul unui coworker sau al unui chat"
+            },
+            "inviteMembers": {
+                "label": "Invitați persoane",
+                "description": "Adăugați membri în spațiul de lucru"
+            },
+            "brain": {
+                "label": "Brain",
+                "description": "Cunoștințele companiei și fișiere partajate"
+            },
+            "vault": {
+                "label": "Vault",
+                "description": "Chei și aplicații partajate de coworkeri"
+            },
+            "usage": {
+                "label": "Consum",
+                "description": "Cheltuieli și activitate"
+            },
+            "auditLog": {
+                "label": "Jurnal de audit",
+                "description": "Cine ce a făcut în spațiul de lucru"
+            },
+            "createCoworkers": {
+                "label": "Creați coworkeri",
+                "description": "Adăugați, instalați și ștergeți coworkeri și Boxes"
+            },
+            "computer": {
+                "label": "Computer",
+                "description": "Ecranul, fișierele și terminalul unui coworker"
+            },
+            "connectApps": {
+                "label": "Aplicații",
+                "description": "Conectați aplicații, servicii și servere MCP"
+            },
+            "routines": {
+                "label": "Rutine",
+                "description": "Sarcini programate și declanșatoare"
+            },
+            "shareLinks": {
+                "label": "Linkuri de partajare",
+                "description": "Partajați un coworker printr-un link"
+            },
+            "publish": {
+                "label": "Pagini publicate",
+                "description": "Publicați fișiere ca pagini web"
+            },
+            "apiKeys": {
+                "label": "Chei API",
+                "description": "Chei API și acces MCP"
+            },
+            "webhooks": {
+                "label": "Webhookuri",
+                "description": "Trimiteți evenimente către alte instrumente"
+            }
+        },
+        "lockedByConfig": "Dezactivat cât timp configurarea coworkerilor este ascunsă",
+        "detail": {
+            "useDefaults": "Folosiți setările implicite",
+            "useDefaultsHint": "Stabilite pe pagina <link>Acces</link>"
+        },
+        "leave": {
+            "title": "Ieșiți fără să salvați?",
+            "description": "Modificările aduse accesului se pierd.",
+            "confirm": "Ieșiți",
+            "stay": "Rămâneți"
+        }
+    },
+    "models": {
+        "title": "Modele",
+        "hint": "De unde își iau modelele coworkerii din spațiile dumneavoastră de lucru.",
+        "source": {
+            "title": "Plătit din",
+            "rerunCredit": {
+                "label": "Creditul dumneavoastră",
+                "summary": "Creditul pe care îl distribuiți plătește toate modelele"
+            },
+            "ownKey": {
+                "label": "Cheia dumneavoastră OpenRouter",
+                "summary": "Cheia plătește modelele, creditul doar datele plătite"
+            }
+        },
+        "key": {
+            "title": "Cheie OpenRouter",
+            "label": "Cheie",
+            "replace": "Cheie nouă",
+            "current": "Cheie care se termină în {hint}",
+            "helper": "Verificată la OpenRouter, apoi păstrată criptat. Nu ajunge niciodată la clienții dumneavoastră.",
+            "save": "Salvați cheia",
+            "remove": "Eliminați cheia",
+            "removeConfirm": {
+                "title": "Eliminați cheia OpenRouter?",
+                "description": "Toate spațiile de lucru revin la creditul dumneavoastră. Unul fără credit se oprește."
+            }
+        },
+        "keyError": {
+            "refused": "OpenRouter a refuzat cheia dumneavoastră: coworkerii clienților sunt opriți. Lipiți una nouă.",
+            "outOfFunds": "Cheia dumneavoastră OpenRouter nu mai are fonduri: coworkerii clienților sunt opriți până când adăugați fonduri."
+        },
+        "tiers": {
+            "title": "Modele",
+            "hint": "Modelul OpenRouter din spatele fiecărui nivel ales de clienți. Lăsat gol, rămâne modelul implicit.",
+            "fast": "Rapid",
+            "balanced": "Echilibrat",
+            "smart": "Inteligent"
+        },
+        "cap": {
+            "title": "Plafon lunar",
+            "label": "Per spațiu de lucru, în dolari",
+            "helper": "Un spațiu de lucru care cheltuie această sumă din cheia dumneavoastră într-o lună calendaristică se oprește până luna următoare.",
+            "none": "Fără plafon",
+            "invalid": "Introduceți o sumă mai mare de 0"
         }
     }
 }

@@ -95,6 +95,10 @@ export const ENGINE_CAPABILITY_GROK = 'connections.grok'
 // The engine runs custom OpenAI-compatible connections and answers `POST /connections/probe`.
 export const ENGINE_CAPABILITY_CUSTOM = 'connections.custom'
 
+// A custom connection sends the headers stored with it (`CUSTOM_HEADER_*`) with every request, and
+// the probe takes `headers`: an older engine would keep them without ever sending them.
+export const ENGINE_CAPABILITY_CUSTOM_HEADERS = 'connections.custom.headers'
+
 // The box keeps the workspace's Vault and answers `/vault`: an account is signed in once and
 // attached to the coworkers that use it. A box without it keeps every connector per coworker.
 export const ENGINE_CAPABILITY_VAULT = 'vault'
@@ -121,6 +125,11 @@ export const ENGINE_CAPABILITY_REMOTE_COMPUTERS = 'remote.computers'
 // A chat message may carry `replaceFrom`, and `DELETE /agents/:id/sessions/:sid/messages/:mid`
 // answers: a message of a conversation can be edited, a reply asked again, a message deleted.
 export const ENGINE_CAPABILITY_MESSAGE_EDIT = 'messages.edit'
+
+// `GET /agents/:id/sessions/:sid/messages` reads a page: `?turns=N&before=<id>` the turns before a
+// message, `?from=<id>` what follows one. An older engine ignores the query and answers the whole
+// conversation, so a hub never sends it one.
+export const ENGINE_CAPABILITY_MESSAGE_PAGE = 'messages.page'
 
 // An MCP server may read a variable as `${file:VAR}`: the engine writes it to a file of its own and
 // hands the server its path. A box without it would pass the placeholder to the server as it is.
@@ -155,6 +164,11 @@ export const ENGINE_CAPABILITY_AUTOMATION_EFFORT = 'automations.effort'
 // A skill of the Brain has an audience: `PUT /brain/skills/:slug/audience` answers, `POST /brain/skills/share`
 // takes one, and a coworker only uses the skills of the Brain it is in the audience of.
 export const ENGINE_CAPABILITY_BRAIN_SKILL_AUDIENCE = 'brain.skills.audience'
+
+// The Chief of Staff's suggest_service keeps an `agentId`, the coworker its card connects the apps to,
+// and refuses one that names no coworker the member reaches. An older box drops the field, and the card
+// connects the apps to the Chief of Staff itself.
+export const ENGINE_CAPABILITY_SERVICE_TARGET = 'hitl.service.target'
 
 // What the last `rerun update` on a box did, as `/health` reports it.
 export const engineLastUpdateSchema = z.object({

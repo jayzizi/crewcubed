@@ -8,6 +8,7 @@ import { serviceManifestSchema } from '@/lib/services/manifest'
 import { createServiceRoleClient } from '@/supabase/serviceRole'
 import { fakeSupabase } from '@/test/supabase-fake'
 import { findWorkspaceEngine } from './workspace-engine.service'
+import { recordAudit } from './audit.service'
 import { revokeVaultComposioAccount } from '@/lib/vault/composio'
 import { dropMigrationCopy } from '@/lib/vault/copies'
 import { loadManifest } from './services.service'
@@ -30,6 +31,7 @@ import {
 
 vi.mock('server-only', () => ({}))
 vi.mock('next/server', () => ({ after: (task: () => unknown) => void task() }))
+vi.mock('./audit.service', () => ({ auditByOf: () => ({ kind: 'rerun' }), recordAudit: vi.fn(async () => {}) }))
 vi.mock('./vault-alert.service', () => ({ alertLostVaultEntry: vi.fn(async () => {}), closeVaultAlert: vi.fn(async () => {}) }))
 vi.mock('@/lib/vault/copies', () => ({ dropMigrationCopy: vi.fn(async () => {}) }))
 vi.mock('@/lib/vault/composio', () => ({ revokeVaultComposioAccount: vi.fn(async () => {}) }))
@@ -174,6 +176,19 @@ describe('attaching', () => {
     it('attaches a coworker of a Box the caller manages', async () => {
         await attachVaultEntry('item-1', 'alice', managerOfA)
         expect(attachVaultItem).toHaveBeenCalledWith(conn, 'item-1', 'e-alice')
+    })
+
+    it('logs who may use the entry, before and after, and nothing when it changed nothing', async () => {
+        vi.mocked(getVaultItem).mockResolvedValue(item({ agentIds: [] }) as never)
+        vi.mocked(attachVaultItem).mockResolvedValueOnce(item({ agentIds: ['e-alice'] }) as never)
+        await attachVaultEntry('item-1', 'alice', managerOfA)
+        expect(recordAudit).toHaveBeenCalledExactlyOnceWith(WORKSPACE, expect.anything(), expect.objectContaining({ action: 'vaultAccessChanged', target: 'Gmail', before: 'No coworker', after: 'Alice' }))
+
+        vi.mocked(recordAudit).mockClear()
+        vi.mocked(getVaultItem).mockResolvedValue(item() as never)
+        vi.mocked(attachVaultItem).mockResolvedValueOnce(item() as never)
+        await attachVaultEntry('item-1', 'alice', managerOfA)
+        expect(recordAudit).not.toHaveBeenCalled()
     })
 
     // The Chief of Staff's own tools (call_agent, its coworker databases) name coworkers by their engine id.
@@ -450,6 +465,7 @@ describe('admin-only changes', () => {
 
         vi.mocked(deleteVaultItem).mockResolvedValue({ deleted: 'item-1', detached: ['e-alice', 'e-gone'] })
         expect(await deleteVaultEntry('item-1', admin)).toEqual({ detached: [{ id: 'alice', engineAgentId: 'e-alice', name: 'Alice', spaceId: 'box-a' }] })
+        expect(recordAudit).toHaveBeenCalledWith(WORKSPACE, expect.anything(), expect.objectContaining({ action: 'vaultAppRemoved', target: 'Gmail', before: 'Alice' }))
         await shareVaultEntry('item-1', true, admin)
         expect(patchVaultItem).toHaveBeenCalledWith(conn, 'item-1', { sharedWithAll: true })
     })
@@ -506,12 +522,17 @@ describe('renaming an account', () => {
         expect(patchVaultItem).toHaveBeenCalledTimes(1)
     })
 
-    it('refuses on a box that would drop the name, and never renames a secret', async () => {
+    it('refuses on a box that would drop the name, and never renames a custom MCP server', async () => {
         vi.mocked(supportsVaultRename).mockResolvedValue(false)
         await expect(renameVaultEntry('item-1', 'Personal', admin)).rejects.toMatchObject({ code: 'vaultRenameUnsupported' })
         vi.mocked(supportsVaultRename).mockResolvedValue(true)
-        vi.mocked(getVaultItem).mockResolvedValue(item({ kind: 'secret', slug: null }) as never)
-        await expect(renameVaultEntry('item-1', 'Personal', admin)).rejects.toThrow()
+        vi.mocked(getVaultItem).mockResolvedValue(item({ kind: 'mcp', slug: null }) as never)
+        await expect(renameVaultEntry('item-1', 'Docs', admin)).rejects.toThrow('account of an app or a secret')
+        expect(patchVaultItem).not.toHaveBeenCalled()
+    })
+
+    it('refuses an account name longer than 60 characters before writing anything', async () => {
+        await expect(renameVaultEntry('item-1', 'x'.repeat(61), admin)).rejects.toThrow('60')
         expect(patchVaultItem).not.toHaveBeenCalled()
     })
 
@@ -519,6 +540,32 @@ describe('renaming an account', () => {
         expect((await listVault(admin)).canRename).toBe(true)
         vi.mocked(supportsVaultRename).mockResolvedValue(false)
         expect((await listVault(admin)).canRename).toBe(false)
+    })
+})
+
+describe('renaming a secret', () => {
+    const secret = (over: Record<string, unknown> = {}) => item({ kind: 'secret', slug: null, name: 'Amazon seller A', envKeys: ['AMAZON_KEY'], ...over }) as never
+
+    it('changes its name alone, trimmed, on any box: its values and its coworkers stay', async () => {
+        vi.mocked(getVaultItem).mockResolvedValue(secret())
+        vi.mocked(supportsVaultRename).mockResolvedValue(false)
+        await renameVaultEntry('item-1', '  Amazon seller B  ', managerOfA)
+        expect(patchVaultItem).toHaveBeenCalledExactlyOnceWith(conn, 'item-1', { name: 'Amazon seller B' })
+    })
+
+    it('always keeps a name, of 120 characters at most', async () => {
+        vi.mocked(getVaultItem).mockResolvedValue(secret())
+        await expect(renameVaultEntry('item-1', '   ', admin)).rejects.toThrow('needs a name')
+        await expect(renameVaultEntry('item-1', null, admin)).rejects.toThrow('needs a name')
+        await expect(renameVaultEntry('item-1', 'x'.repeat(121), admin)).rejects.toThrow('120')
+        expect(patchVaultItem).not.toHaveBeenCalled()
+    })
+
+    it('follows who may change it: a secret shared with everyone is renamed by an admin only', async () => {
+        vi.mocked(getVaultItem).mockResolvedValue(secret({ sharedWithAll: true, agentIds: [] }))
+        await expect(renameVaultEntry('item-1', 'Amazon seller B', managerOfA)).rejects.toMatchObject({ code: 'vaultAdminOnly' })
+        await renameVaultEntry('item-1', 'Amazon seller B', admin)
+        expect(patchVaultItem).toHaveBeenCalledTimes(1)
     })
 })
 

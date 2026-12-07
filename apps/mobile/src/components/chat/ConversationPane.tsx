@@ -1,4 +1,4 @@
-import { FORMER_MEMBER, QUOTE_FROM_USER, appendAttachmentsRef, authorShortName, prependQuote, threadsByMessage, authorIdOf, mergeQueued, queuedPreview, runUsesScreen, scrollCueOf, screenSite, shouldFlush, shouldKeepQueue, buildAttachmentsRef, findPendingAlert, findPendingHitl, findUnknownPendingCall, needsHuman, paidDataSourcesByTurn, pendingTakeover, quickRepliesOf, quickReplyDraft, type AgentModels, type AgentView, type SessionStatus } from '@rerun/contracts'
+import { FORMER_MEMBER, QUOTE_FROM_USER, appendAttachmentsRef, authorShortName, prependQuote, generalWindowOf, generalWindowStart, feedsToExtend, authorIdOf, mergeQueued, queuedPreview, runUsesScreen, scrollCueOf, screenSite, shouldFlush, shouldKeepQueue, buildAttachmentsRef, findPendingAlert, findPendingHitl, findUnknownPendingCall, needsHuman, paidDataSourcesByTurn, pendingTakeover, quickRepliesOf, quickReplyDraft, type AgentModels, type AgentView, type SessionStatus, classifyChatError } from '@rerun/contracts'
 import { router, useFocusEffect } from 'expo-router'
 import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Alert, ScrollView, StyleSheet, View, type ScrollViewInstance, type ViewInstance } from 'react-native'
@@ -46,8 +46,10 @@ import { uploadAttachments, type ComposerAttachment } from './attachments'
 import { PinnedSkillProposal } from './cards/SkillProposalRow'
 import { CHAT_HEADER_HEIGHT } from './ChatHeader'
 import { Composer, type ComposerHandle } from './Composer'
+import { useHoldPageAwake } from './ConversationPager'
 import { EditingBanner } from './EditingBanner'
 import { ErrorCard, errorCardActions } from './ErrorCard'
+import { LimitPauseDivider } from './LimitPauseDivider'
 import { ConversationSkeleton } from './ConversationSkeleton'
 import { CoworkerEmptyState, ForemanEmptyState } from './EmptyStates'
 import type { StartedBy } from './origins/StartedByBanner'
@@ -70,7 +72,7 @@ import { FloatingScreen, ScreenMirror } from './screen/FloatingScreen'
 import { useAgentScreen } from './screen/useAgentScreen'
 import { useTakeoverRequest } from './screen/useTakeoverRequest'
 import { Suggestions } from './Suggestions'
-import type { ThreadItem } from './threads/general-threads'
+import type { GeneralThreadFeed } from './threads/useGeneralThreads'
 import { Transcript } from './Transcript'
 import { QuoteBanner, QuoteReplyContext, useQuoteReply, type QuoteSide } from './QuoteReply'
 import { useTranscriptWindow } from './transcript-window'
@@ -102,6 +104,8 @@ type ConversationPaneProps = {
     // What the hub says the conversation waits on. A call the app cannot name is one to answer only
     // when the session waits on a human; a notification is pinned until read.
     status: SessionStatus | null
+    // When the run, paused on a spent plan with no backup to take over, carries on by itself.
+    limitResumesAt?: string | null
     // The version of the conversation in a list the hub just sent: a transcript kept at it is current.
     updatedAt?: string | null
     onStatusChange: () => void
@@ -115,8 +119,9 @@ type ConversationPaneProps = {
     initialMessage?: string
     // False where the machine would refuse the upload: the Foreman of a box that predates its files.
     canAttach?: boolean
-    // General only: the coworker's threads, each hung under the message it was opened after.
-    threads?: ThreadItem[]
+    // General only: the coworker's threads, each hung under the message it was opened after, read a page
+    // at a time like the messages.
+    threadFeed?: GeneralThreadFeed
     onOpenThread?: (sessionId: string) => void
     // Floats over the composer.
     aboveComposer?: ReactNode
@@ -134,7 +139,7 @@ export function ConversationPane(props: ConversationPaneProps) {
     )
 }
 
-function ConversationPaneBody({ coworker, makeEndpoints, initialSessionId, onSessionCreated, models, status, updatedAt = null, onStatusChange, webUrl, onScreen = true, startedBy = null, initialMessage, canAttach = true, threads, onOpenThread, aboveComposer, focusMessageId }: ConversationPaneProps) {
+function ConversationPaneBody({ coworker, makeEndpoints, initialSessionId, onSessionCreated, models, status, limitResumesAt = null, updatedAt = null, onStatusChange, webUrl, onScreen = true, startedBy = null, initialMessage, canAttach = true, threadFeed, onOpenThread, aboveComposer, focusMessageId }: ConversationPaneProps) {
     noteRender('ConversationPane')
     const { session, me } = useAuth()
     const caller = session && me ? { accessToken: session.access_token, workspaceId: me.workspace.id } : null
@@ -158,6 +163,7 @@ function ConversationPaneBody({ coworker, makeEndpoints, initialSessionId, onSes
         initialSessionId,
         knownUpdatedAt: updatedAt,
         onScreen,
+        seekId: focusMessageId,
         onSessionCreated,
         onRefused: (text, behindRunId) => queueRef.current?.enqueue(text, behindRunId, { front: queuedSendRef.current }),
         onRunStarted: runId => {
@@ -165,6 +171,7 @@ function ConversationPaneBody({ coworker, makeEndpoints, initialSessionId, onSes
         },
     })
     const queue = useQueuedMessage(`${coworker.id}-${chat.sessionId ?? 'new'}`)
+    useHoldPageAwake(chat.busy || queue.queue.length > 0)
     const side = useSideQuestion(caller, { kind: coworker.kind, agentId: coworker.id }, chat.sessionId)
     const proposals = useSkillProposals(coworker.kind === 'coworker' ? chat.sessionId : null, chat.busy)
     // A decision lifts the wait the proposal raised on the session, as on the web.
@@ -232,7 +239,21 @@ function ConversationPaneBody({ coworker, makeEndpoints, initialSessionId, onSes
 
     const lastAssistant = chat.messages.findLastIndex(message => message.role === 'assistant')
     const messageTimes = useMessageTimes(chat.messages)
-    const threadRows = useMemo(() => threadsByMessage(messageTimes, threads ?? []), [messageTimes, threads])
+    // General reads its messages and its threads a page at a time each, and shows nothing older than the
+    // feed that has read the least far back: the messages above wait for the threads of their time.
+    const feeds = useMemo(() => (threadFeed ? [{ oldest: messageTimes[0] ?? null, olderLeft: chat.olderLeft }, { oldest: threadFeed.threads.at(-1)?.createdAt ?? null, olderLeft: threadFeed.olderLeft }] : null), [threadFeed, messageTimes, chat.olderLeft])
+    const windowStart = feeds ? generalWindowStart(feeds) : null
+    const generalWindow = useMemo(() => generalWindowOf(messageTimes, threadFeed?.threads ?? [], windowStart), [messageTimes, threadFeed?.threads, windowStart])
+    const { firstMessage } = generalWindow
+    const shownMessages = useMemo(() => (firstMessage > 0 ? chat.messages.slice(firstMessage) : chat.messages), [chat.messages, firstMessage])
+    const threadRows = useMemo(() => ({ leading: generalWindow.placement.leading, after: new Map([...generalWindow.placement.after].map(([index, rows]) => [index - firstMessage, rows])) }), [generalWindow, firstMessage])
+    const loadingOlder = chat.loadingOlder || !!threadFeed?.loadingOlder
+    const readOlder = () => {
+        if (!feeds) return void chat.loadOlder()
+        const [readMessages, readThreads] = feedsToExtend(feeds)
+        if (readMessages) void chat.loadOlder()
+        if (readThreads) void threadFeed?.loadOlder()
+    }
     const openThread = useStableCallback((sessionId: string) => onOpenThread?.(sessionId))
     const isForeman = coworker.kind === 'foreman'
     // The Foreman is the person's own assistant: nobody else writes there, so nothing is signed.
@@ -244,7 +265,7 @@ function ConversationPaneBody({ coworker, makeEndpoints, initialSessionId, onSes
     const banner = useMemo(() => (startedByName ? { agentId: startedByAgentId, name: startedByName } : null), [startedByAgentId, startedByName])
     const ownerKey = JSON.stringify(endpoints.fileOwner(chat.sessionId))
     const fileOwner = useMemo(() => JSON.parse(ownerKey) as FileOwner, [ownerKey])
-    const transcriptWindow = useTranscriptWindow(chat.messages)
+    const transcriptWindow = useTranscriptWindow(shownMessages)
     const [dismissedCallId, setDismissedCallId] = useState<string | null>(null)
     // A live call never reads `idle` (it goes `working`, then `awaiting_*`): an idle session is one whose
     // block was closed, and it stays closed across a reload, as on the web.
@@ -488,6 +509,20 @@ function ConversationPaneBody({ coworker, makeEndpoints, initialSessionId, onSes
     const selfId = me?.user.id ?? null
     const mentionPeople: MentionPeople | null = mentionMembers.some(member => member.id !== selfId) ? { members: mentionMembers, boxName: boxes.find(box => box.id === coworkerBoxId)?.name ?? '', selfId } : null
     const errorActions = errorCardActions(coworker.id, models, 'chat')
+    // Paused on its plan: the line stands for the limit, whether the chat saw the run stop or opened afterwards.
+    const limitPaused = !!limitResumesAt && !chat.busy && (!chat.error || classifyChatError(chat.error.message) === 'usage_limit')
+    // The pause lifted: the engine carries the run on, which the chat follows instead of the limit. A
+    // pause that ended on the limit after all leaves the conversation in error, and the card stays.
+    const pausedUntil = useRef(limitResumesAt)
+    const followResumedRun = useEffectEvent(() => {
+        chat.clearError()
+        chat.retry()
+    })
+    useEffect(() => {
+        const wasPaused = pausedUntil.current
+        pausedUntil.current = limitResumesAt
+        if (wasPaused && !limitResumesAt && status !== 'error') followResumedRun()
+    }, [limitResumesAt, status])
     const openModel = errorActions.onSwitchModel
     const stopTask = useStableCallback((taskId: string) => {
         const runId = chat.activeRunId()
@@ -529,7 +564,7 @@ function ConversationPaneBody({ coworker, makeEndpoints, initialSessionId, onSes
         setQuoteSession(chat.sessionId)
         setQuote(null)
     }
-    const transcript = { messages: chat.messages, busy: chat.busy, agentId: isForeman ? null : coworker.id, coworkerName: coworker.name, fileOwner, hiddenCallId: alert?.toolCallId ?? null, skillProposals, onStopTask: stopTask, onRegenerate: pending ? undefined : regenerate, ratingOf: feedback.ratingOf, onRate: feedback.rate, paidSourcesByTurn, authorOf, startedBy: banner, threadRows, onOpenThread: openThread, onMessageActions: isForeman ? undefined : messageActions.open, focusMessageId, focusRef }
+    const transcript = { messages: shownMessages, busy: chat.busy, agentId: isForeman ? null : coworker.id, coworkerName: coworker.name, fileOwner, hiddenCallId: alert?.toolCallId ?? null, skillProposals, onStopTask: stopTask, onRegenerate: pending ? undefined : regenerate, ratingOf: feedback.ratingOf, onRate: feedback.rate, paidSourcesByTurn, authorOf, startedBy: banner, threadRows, onOpenThread: openThread, onMessageActions: isForeman ? undefined : messageActions.open, focusMessageId, focusRef }
     const placeholder = answersBlock || unknownCall ? t('answerPlaceholder', { name: coworker.name }) : side.mode ? tSide('placeholder', { name: coworker.name }) : quote ? tQuote('placeholder') : tComposer(isForeman ? 'placeholderNoSkill' : 'placeholder')
 
     return (
@@ -552,7 +587,11 @@ function ConversationPaneBody({ coworker, makeEndpoints, initialSessionId, onSes
                             metrics.current = { content: contentSize.height, viewport: layoutMeasurement.height }
                             placeFold(below, blockHeight)
                             // A screen from the top of what is drawn, the stretch before it comes in above.
-                            if (transcriptWindow.hasEarlier && contentOffset.y < layoutMeasurement.height) transcriptWindow.showEarlier()
+                            // Past what the phone holds, the turns before it are read from the hub, then drawn the same way.
+                            if (contentOffset.y < layoutMeasurement.height) {
+                                if (transcriptWindow.hasEarlier) transcriptWindow.showEarlier()
+                                else if (chat.olderLeft || threadFeed?.olderLeft) readOlder()
+                            }
                             if (screenInThread) {
                                 setScrollTop(contentOffset.y)
                                 setViewport(layoutMeasurement.height)
@@ -599,13 +638,18 @@ function ConversationPaneBody({ coworker, makeEndpoints, initialSessionId, onSes
                             // The transcript a conversation opens on is already there; the first bubble of a
                             // new conversation, sent as the list appears, still rises.
                             <LayoutAnimationConfig skipEntering={!chat.busy}>
+                                {loadingOlder && !transcriptWindow.hasEarlier && (
+                                    <View style={{ marginBottom: spacing.xl }}>
+                                        <ConversationSkeleton />
+                                    </View>
+                                )}
                                 {transcriptWindow.earlier.map(range => (
                                     <View key={range.key} style={{ gap: spacing.xl, marginBottom: spacing.xl }}>
                                         <Transcript {...transcript} from={range.from} to={range.to} />
                                     </View>
                                 ))}
                                 <View key="recent" style={{ gap: spacing.xl }} onLayout={event => setThreadTop(event.nativeEvent.layout.y)}>
-                                    {transcriptWindow.recent && <Transcript {...transcript} from={transcriptWindow.recent.from} to={transcriptWindow.recent.to} />}
+                                    {transcriptWindow.recent ? <Transcript {...transcript} from={transcriptWindow.recent.from} to={transcriptWindow.recent.to} /> : threadRows.leading.length > 0 && <Transcript {...transcript} from={0} to={0} />}
                                     {pending && !takeoverPending && (
                                         <Animated.View key={pending.toolCallId} entering={FadeInDown.duration(280)} onLayout={event => measureBlock(event.nativeEvent.layout.height)}>
                                             <HitlBlock
@@ -637,7 +681,7 @@ function ConversationPaneBody({ coworker, makeEndpoints, initialSessionId, onSes
                                         </Animated.View>
                                     )}
                                     {unknownCall && <UnknownCallBlock call={unknownCall} coworkerName={coworker.name} webUrl={webUrl} />}
-                                    {chat.error && <ErrorCard message={chat.error.message} onRetry={chat.regenerate} {...errorActions} />}
+                                    {limitPaused ? <LimitPauseDivider message={chat.error?.message} resumesAt={limitResumesAt!} onSwitchModel={errorActions.onSwitchModel} /> : chat.error && <ErrorCard message={chat.error.message} onRetry={chat.regenerate} {...errorActions} />}
                                     {chat.busy && !screenInThread && !stepGroupShowsActivity(chat.messages.at(-1)) && <RunStatus coworker={coworker} phase={phase} />}
                                 </View>
                             </LayoutAnimationConfig>

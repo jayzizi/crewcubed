@@ -2,6 +2,7 @@
 
 import { Command, CommandEmpty, CommandGroup, CommandItem, CommandList, CommandSeparator } from '@/components/ui/command'
 import { DotSpinner } from '@/components/ui/dot-spinner'
+import { MarqueeText } from '@/components/ui/marquee-text'
 import { useWorkspaceConnections } from '@/hooks/useWorkspaceConnections'
 import { AddProviderItem, SUBSCRIPTION_PROVIDERS, SubscriptionNudge, SubscriptionPitch, type AddableProvider, type SubscriptionProvider } from '@/components/agent/ModelPickerProviders'
 import { useBrand } from '@/components/brand/BrandProvider'
@@ -10,6 +11,7 @@ import { ModelPillTrigger, type PillConfirmation } from '@/components/agent/Mode
 import { PlanLimitDetail, PlanLimitHint, RerunCreditHint, usePlanWindowsSummary, useRerunCreditDetail } from '@/components/agent/PlanLimitHint'
 import { ModelTierRow } from '@/components/agent/ModelTierRow'
 import { useClaudePlanOffered } from '@/components/connections/NoPlanNotice'
+import { useWorkspaceFeatures } from '@/components/workspace/workspace-features'
 import { IntelligenceLevel } from '@/components/ui/intelligence-level'
 import { TooltipDisabledReason, TooltipLabeled } from '@/components/ui/tooltip'
 import { patchAgentModel } from '@/hooks/useAgentContext'
@@ -20,7 +22,7 @@ import { useErrorText } from '@/hooks/useErrorText'
 import type { SuccessResult } from '@/lib/i18n/action-error'
 import { refusedModelReason } from '@/lib/engine/model-groups'
 import { useRerunCredit } from '@/hooks/useRerunCredit'
-import { pillUsage } from '@/lib/engine/ai-sources'
+import { creditGatesModels, pillUsage } from '@/lib/engine/ai-sources'
 import { modelLabel } from '@/lib/engine/models'
 import { ProviderIcon } from '@/lib/engine/provider-icons'
 import { CheckIcon, ChevronDownIcon, Settings2Icon, StarIcon } from '@/lib/icons'
@@ -184,6 +186,7 @@ export function ModelSelector({ agentId, agentName, onReadyChange, onOwnConnecti
     const errorText = useErrorText()
     // Someone who only uses the coworker's Box sees the rows greyed.
     const canSetDefault = useCanPickAgentModel(agentId)
+    const features = useWorkspaceFeatures()
     const rerunCredit = useRerunCredit()
     const openAiProviders = useWorkspaceSettingsStore(state => state.openAiProviders)
     const addAiProvider = useWorkspaceSettingsStore(state => state.addAiProvider)
@@ -222,8 +225,12 @@ export function ModelSelector({ agentId, agentName, onReadyChange, onOwnConnecti
     // matters: the chat transport sends the stored selection.
     useEffect(() => {
         if (loading || active || !hasAvailable || engineResolvesModel) return
-        const fallback = connectionOf(model, connectionId) ?? availableGroups.find(group => group.connectionId === boxDefaultPick?.connectionId) ?? availableGroups[0]
-        const nextModel = model && fallback.models.some(m => m.id === model) ? model : fallback.defaultModel
+        const boxDefaultGroup = availableGroups.find(group => group.connectionId === boxDefaultPick?.connectionId)
+        const fallback = connectionOf(model, connectionId) ?? boxDefaultGroup ?? availableGroups[0]
+        // The Box default's connection lists its models in its own order: its first one is not the
+        // model the owner made the default (RER-730, a ChatGPT default on Sol repointed to Astra).
+        const fallbackModel = fallback === boxDefaultGroup && boxDefaultPick && fallback.models.some(m => m.id === boxDefaultPick.model) ? boxDefaultPick.model : fallback.defaultModel
+        const nextModel = model && fallback.models.some(m => m.id === model) ? model : fallbackModel
         select({ connectionId: fallback.connectionId, model: nextModel, effort: nextModel === model ? effort : null })
     }, [loading, active, hasAvailable, engineResolvesModel, availableGroups, connectionOf, boxDefaultPick, model, connectionId, effort, select])
 
@@ -234,8 +241,8 @@ export function ModelSelector({ agentId, agentName, onReadyChange, onOwnConnecti
         if (hasAvailable) {
             openedOnRequestRef.current = true
             setOpen(true)
-        } else openAiProviders()
-    }, [pickerRequestedFor, pickerKey, loading, hasAvailable, consumePickerRequest, openAiProviders])
+        } else if (features.aiProviders) openAiProviders()
+    }, [pickerRequestedFor, pickerKey, loading, hasAvailable, consumePickerRequest, openAiProviders, features.aiProviders])
 
     const close = useCallback(() => {
         openedOnRequestRef.current = false
@@ -346,6 +353,8 @@ export function ModelSelector({ agentId, agentName, onReadyChange, onOwnConnecti
         </PopoverTrigger>
     )
 
+    if (!features.modelPicker) return null
+
     if (loading) {
         return (
             <div className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium text-muted-foreground">
@@ -357,6 +366,7 @@ export function ModelSelector({ agentId, agentName, onReadyChange, onOwnConnecti
     }
 
     if (!hasAvailable) {
+        if (!features.aiProviders) return null
         return (
             <button
                 type="button"
@@ -430,6 +440,7 @@ export function ModelPickerList({ groups, defaultRow, onPickDefault, isChecked, 
     const connectedProviders = useMemo(() => new Set(groups.map(group => group.provider)), [groups])
     const missingSubscriptions = SUBSCRIPTION_PROVIDERS.filter(provider => !connectedProviders.has(provider) && (claudePlanOffered || provider !== 'claude') && (grokOffered || provider !== 'grok'))
     const hasOwnConnection = groups.some(group => group.connectionId !== RERUN_CONNECTION_ID)
+    const aiProviders = useWorkspaceFeatures().aiProviders
 
     const connectSubscription = (provider: SubscriptionProvider) => {
         track('connection_cta_clicked', { source: 'model_picker' })
@@ -446,7 +457,7 @@ export function ModelPickerList({ groups, defaultRow, onPickDefault, isChecked, 
                             <CommandItem className="flex-1" value="workspace default model" data-checked={defaultRow.checked} disabled={Boolean(defaultRow.disabledReason)} onSelect={onPickDefault}>
                                 <span className="flex min-w-0 flex-1 flex-col">
                                     <span className="truncate">{t('workspaceDefault')}</span>
-                                    <span className="truncate text-[11px] text-muted-foreground">{modelLabel(defaultRow.model, brandName)}</span>
+                                    <MarqueeText className="text-[11px] text-muted-foreground">{modelLabel(defaultRow.model, brandName)}</MarqueeText>
                                 </span>
                                 <ModelRowControls star={defaultRow.starred && <CoworkerDefaultStar />} />
                             </CommandItem>
@@ -466,7 +477,7 @@ export function ModelPickerList({ groups, defaultRow, onPickDefault, isChecked, 
                     >
                         {group.models.map(m => {
                             const levelOfRow = rowEffort(group, m.id)
-                            const disabledReason = lockedReason ?? (group.connectionId !== RERUN_CONNECTION_ID ? m.unavailable : rerunCredit.none ? (rerunCredit.managed ? tManaged('notGiven', { manager: brandName }) : tShared('creditNotIncluded')) : rerunCredit.paused ? tShared('creditPaused') : m.unavailable)
+                            const disabledReason = lockedReason ?? (group.connectionId !== RERUN_CONNECTION_ID || !creditGatesModels(rerunCredit) ? m.unavailable : rerunCredit.none ? (rerunCredit.managed ? tManaged('notGiven', { manager: brandName }) : tShared('creditNotIncluded')) : rerunCredit.paused ? tShared('creditPaused') : m.unavailable)
                             if (disabledReason) {
                                 return (
                                     <TooltipDisabledReason key={m.id} reason={disabledReason} side="right" className="flex w-full">
@@ -499,7 +510,7 @@ export function ModelPickerList({ groups, defaultRow, onPickDefault, isChecked, 
                             }
                             return (
                                 <CommandItem key={m.id} {...itemProps}>
-                                    <span className="min-w-0 flex-1 truncate">{m.label}</span>
+                                    <MarqueeText className="flex-1">{m.label}</MarqueeText>
                                     {effortLabel}
                                     {controls}
                                 </CommandItem>
@@ -507,12 +518,16 @@ export function ModelPickerList({ groups, defaultRow, onPickDefault, isChecked, 
                         })}
                     </CommandGroup>
                 ))}
-                {missingSubscriptions.length > 0 &&
+                {aiProviders && missingSubscriptions.length > 0 &&
                     (hasOwnConnection ? <SubscriptionNudge providers={missingSubscriptions} onConnect={connectSubscription} /> : <SubscriptionPitch providers={missingSubscriptions} onConnect={connectSubscription} />)}
-                <CommandSeparator />
-                <CommandGroup>
-                    <AddProviderItem connectedProviders={connectedProviders} claudePlanOffered={claudePlanOffered} grokOffered={grokOffered} onConnect={onAddProvider} onManage={onManage} />
-                </CommandGroup>
+                {aiProviders && (
+                    <>
+                        <CommandSeparator />
+                        <CommandGroup>
+                            <AddProviderItem connectedProviders={connectedProviders} claudePlanOffered={claudePlanOffered} grokOffered={grokOffered} onConnect={onAddProvider} onManage={onManage} />
+                        </CommandGroup>
+                    </>
+                )}
             </CommandList>
         </Command>
     )

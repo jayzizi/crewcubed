@@ -75,6 +75,7 @@
     "detail": {
         "signedOut": "已退出登录：在有人重新登录之前，同事无法使用 {name}。",
         "signInRequired": "登录 {name}，同事才能使用它。",
+        "moreScopes": "有同事需要 {name} 未授予的 {count, plural, other {# 项权限}}。重新连接即可授予。",
         "notSetUp": "{name} 尚未设置。",
         "reconnect": "重新连接",
         "everyone": "所有同事",
@@ -85,7 +86,9 @@
         "variables": "变量",
         "rename": "重命名账号",
         "accountName": "账号名称",
-        "namePlaceholder": "为此账号命名"
+        "namePlaceholder": "为此账号命名",
+        "renameSecret": "重命名密钥",
+        "secretName": "密钥名称"
     },
     "delete": {
         "button": "删除",

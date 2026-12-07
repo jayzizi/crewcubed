@@ -620,10 +620,12 @@
         "title": "Notificaciones",
         "tabs": {
             "coworkers": "Coworkers",
+            "alerts": "Alertas",
             "account": "Cuenta"
         },
         "descriptions": {
             "coworkers": "Lo que merece interrumpirte. Se guarda sobre la marcha.",
+            "alerts": "Entérate cuando fallen ejecuciones o se acumulen aprobaciones.",
             "account": "Elige qué correos de la cuenta recibes."
         },
         "pickCoworker": "Elige un coworker"
@@ -910,6 +912,42 @@
         "back": "Atrás",
         "backTo": "Volver a {page}"
     },
+    "slackPro": {
+        "description": "Tus coworkers en tu Slack, cada uno con su propio nombre.",
+        "connectedTo": "Conectado a {team}.",
+        "tokenMissing": "Pega un nuevo token de Slack para añadir, renombrar o quitar coworkers. Los que ya están en Slack siguen trabajando.",
+        "tokenRenew": "Pegar un token",
+        "allowed": "{name} está en Slack.",
+        "notAllowed": "El coworker no se añadió a Slack.",
+        "token": {
+            "title": "Conecta tu Slack",
+            "description": "Una vez por Slack, lo hace uno de sus administradores.",
+            "renew": "Tus coworkers están en {team}. Un token nuevo los mantiene ahí.",
+            "stepOpen": "Abre la configuración de apps de Slack, con la sesión iniciada en tu Slack.",
+            "stepGenerate": "Abajo, en Your App Configuration Tokens, haz clic en Generate Token y elige tu Slack.",
+            "stepPaste": "Copia el Refresh Token (o los dos tokens) y pégalo abajo.",
+            "label": "Token de Slack",
+            "helper": "Se guarda cifrado. Solo crea, actualiza y elimina las apps de tus coworkers.",
+            "freePlan": "Un Slack gratuito admite 10 apps, incluidas las de Slack: cuenta una por coworker.",
+            "save": "Conectar Slack",
+            "saved": "Slack está conectado."
+        },
+        "pick": {
+            "title": "Añade un coworker a Slack",
+            "description": "Se une a tu Slack como una app propia.",
+            "empty": "Todos los coworkers de este workspace ya están en Slack.",
+            "creating": "Creando…",
+            "freePlan": "Cualquiera en tu Slack puede mencionar al coworker o enviarle un mensaje directo."
+        },
+        "allow": {
+            "header": "Autorizar en Slack",
+            "description": "Un clic en Slack y el coworker ya está dentro.",
+            "title": "Autoriza a {name} en Slack",
+            "hint": "Slack pide a quien añade una app que la autorice. Haz clic en Allow en la página que se abre.",
+            "open": "Abrir Slack",
+            "waiting": "Esta página avanza sola en cuanto se autorice la app de {name}. Si tu Slack pide a un administrador que apruebe las apps, espera a que lo haga."
+        }
+    },
     "deleteWorkspace": {
         "title": "¿Eliminar {name}?",
         "description": "No se puede deshacer.",
@@ -921,5 +959,89 @@
         "lifetime": "Su plan vitalicio se va con él. No puede pasar a otro workspace.",
         "type": "Escribe <strong></strong> para confirmar.",
         "confirm": "Eliminar workspace"
+    },
+    "auditLog": {
+        "title": "Registro de auditoría",
+        "description": "Quién cambió qué en este workspace, y cuándo.",
+        "rerun": "{brand}",
+        "coworker": "Coworker",
+        "truncated": "Solo se muestran los {limit, number} eventos más recientes, aquí y en la exportación.",
+        "filters": {
+            "who": "Quién",
+            "type": "Tipo",
+            "box": "Box",
+            "noBox": "Todo el workspace",
+            "search": "Buscar eventos",
+            "export": "Exportar CSV",
+            "remove": "Quitar filtro",
+            "clearAll": "Borrar todo",
+            "shown": "{shown} de {total, plural, one {# evento} other {# eventos}}"
+        },
+        "categories": {
+            "access": "Acceso",
+            "approval": "Aprobaciones",
+            "publish": "Publicación",
+            "vault": "Vault",
+            "soul": "Soul"
+        },
+        "table": {
+            "title": "Eventos",
+            "when": "Cuándo",
+            "who": "Quién",
+            "what": "Qué",
+            "box": "Box",
+            "from": "Origen",
+            "more": "Mostrar {count} más",
+            "none": "Ningún evento coincide con estos filtros"
+        },
+        "sources": {
+            "app": "App de {brand}",
+            "api": "API",
+            "mobile": "App móvil",
+            "run": "Ejecución de un coworker"
+        },
+        "detail": {
+            "what": "Acción",
+            "who": "Por",
+            "when": "Fecha",
+            "change": "Cambio",
+            "box": "Box",
+            "source": "Origen",
+            "noBox": "Todo el workspace"
+        },
+        "empty": {
+            "title": "Aún no hay nada registrado",
+            "description": "Los cambios de rol, aprobaciones, publicaciones y cambios del Vault aparecen aquí."
+        },
+        "error": {
+            "noEngine": {
+                "title": "Aún no hay máquina",
+                "description": "El registro de auditoría aparece cuando la máquina del workspace ejecuta su primer coworker."
+            },
+            "unreachable": {
+                "title": "El registro de auditoría no está disponible ahora",
+                "description": "La máquina del workspace no respondió. Ábrelo de nuevo en un momento."
+            },
+            "outdated": {
+                "title": "El registro de auditoría necesita una máquina más reciente",
+                "description": "La máquina del workspace usa una versión anterior. El registro empieza cuando se actualice."
+            }
+        },
+        "actions": {
+            "memberInvited": "Invitó a {target}",
+            "inviteRevoked": "Revocó la invitación de {target}",
+            "memberRemoved": "Quitó a {target} del workspace",
+            "roleChanged": "Cambió el rol de {target} de {before} a {after}",
+            "boxAccessChanged": "Cambió las Boxes a las que {target} tiene acceso",
+            "boxVisibilityChanged": "Cambió quién puede abrir la Box {target}",
+            "actionApproved": "Aprobó {target}",
+            "actionDenied": "Denegó {target}",
+            "pagePublished": "Publicó {target}",
+            "pageUnpublished": "Dejó de publicar {target}",
+            "vaultAppAdded": "Añadió {target} al Vault",
+            "vaultAppRemoved": "Quitó {target} del Vault",
+            "vaultAccessChanged": "Cambió quién puede usar {target}",
+            "soulChanged": "Editó el soul de {target}"
+        }
     }
 }

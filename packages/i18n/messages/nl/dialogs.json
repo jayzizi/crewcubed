@@ -620,10 +620,12 @@
         "title": "Meldingen",
         "tabs": {
             "coworkers": "Coworkers",
+            "alerts": "Waarschuwingen",
             "account": "Account"
         },
         "descriptions": {
             "coworkers": "Waarvoor je gestoord mag worden. Wordt meteen opgeslagen.",
+            "alerts": "Hoor het als runs mislukken of goedkeuringen blijven liggen.",
             "account": "Kies welke account-e-mails je ontvangt."
         },
         "pickCoworker": "Kies een coworker"
@@ -910,6 +912,42 @@
         "back": "Terug",
         "backTo": "Terug naar {page}"
     },
+    "slackPro": {
+        "description": "Je coworkers in je Slack, elk onder een eigen naam.",
+        "connectedTo": "Gekoppeld aan {team}.",
+        "tokenMissing": "Plak een nieuwe Slack-token om coworkers toe te voegen, te hernoemen of te verwijderen. Wie al in Slack zit, blijft werken.",
+        "tokenRenew": "Token plakken",
+        "allowed": "{name} zit in Slack.",
+        "notAllowed": "De coworker is niet aan Slack toegevoegd.",
+        "token": {
+            "title": "Je Slack koppelen",
+            "description": "Eén keer per Slack, door een beheerder ervan.",
+            "renew": "Je coworkers zitten in {team}. Met een nieuwe token blijven ze daar.",
+            "stepOpen": "Open de app-instellingen van Slack, ingelogd in je Slack.",
+            "stepGenerate": "Klik onderaan, onder Your App Configuration Tokens, op Generate Token en kies je Slack.",
+            "stepPaste": "Kopieer de Refresh Token (of beide tokens) en plak hem hieronder.",
+            "label": "Slack-token",
+            "helper": "Versleuteld bewaard. Hij maakt, wijzigt en verwijdert alleen de apps van je coworkers.",
+            "freePlan": "Een gratis Slack heeft plek voor 10 apps, die van Slack zelf meegerekend: reken er één per coworker.",
+            "save": "Slack koppelen",
+            "saved": "Slack is gekoppeld."
+        },
+        "pick": {
+            "title": "Een coworker aan Slack toevoegen",
+            "description": "Hij komt in je Slack als een eigen app.",
+            "empty": "Elke coworker van deze workspace zit al in Slack.",
+            "creating": "Aanmaken…",
+            "freePlan": "Iedereen in je Slack kan de coworker noemen of een DM sturen."
+        },
+        "allow": {
+            "header": "Toestaan in Slack",
+            "description": "Eén klik in Slack, en de coworker is binnen.",
+            "title": "{name} toestaan in Slack",
+            "hint": "Slack vraagt wie een app toevoegt om die toe te staan. Klik op Allow op de pagina die opent.",
+            "open": "Slack openen",
+            "waiting": "Deze pagina werkt zichzelf bij zodra {name} is toegestaan. Als je Slack nieuwe apps door een beheerder laat goedkeuren, wacht hij daarop."
+        }
+    },
     "deleteWorkspace": {
         "title": "{name} verwijderen?",
         "description": "Dit kan niet ongedaan worden gemaakt.",
@@ -921,5 +959,89 @@
         "lifetime": "Het lifetime-abonnement verdwijnt mee. Het kan niet naar een andere workspace.",
         "type": "Typ <strong></strong> om te bevestigen.",
         "confirm": "Workspace verwijderen"
+    },
+    "auditLog": {
+        "title": "Auditlog",
+        "description": "Wie wat heeft gewijzigd in deze workspace, en wanneer.",
+        "rerun": "{brand}",
+        "coworker": "Coworker",
+        "truncated": "Alleen de {limit, number} meest recente gebeurtenissen worden getoond, hier en in de export.",
+        "filters": {
+            "who": "Wie",
+            "type": "Type",
+            "box": "Box",
+            "noBox": "Hele workspace",
+            "search": "Gebeurtenissen zoeken",
+            "export": "CSV exporteren",
+            "remove": "Filter verwijderen",
+            "clearAll": "Alles wissen",
+            "shown": "{shown} van {total, plural, one {# gebeurtenis} other {# gebeurtenissen}}"
+        },
+        "categories": {
+            "access": "Toegang",
+            "approval": "Goedkeuringen",
+            "publish": "Publicatie",
+            "vault": "Vault",
+            "soul": "Soul"
+        },
+        "table": {
+            "title": "Gebeurtenissen",
+            "when": "Wanneer",
+            "who": "Wie",
+            "what": "Wat",
+            "box": "Box",
+            "from": "Bron",
+            "more": "{count} meer tonen",
+            "none": "Geen gebeurtenis past bij deze filters"
+        },
+        "sources": {
+            "app": "{brand}-app",
+            "api": "API",
+            "mobile": "Mobiele app",
+            "run": "Coworker-run"
+        },
+        "detail": {
+            "what": "Actie",
+            "who": "Door",
+            "when": "Datum",
+            "change": "Wijziging",
+            "box": "Box",
+            "source": "Bron",
+            "noBox": "Hele workspace"
+        },
+        "empty": {
+            "title": "Nog niets vastgelegd",
+            "description": "Rolwijzigingen, goedkeuringen, publicaties en Vault-wijzigingen verschijnen hier."
+        },
+        "error": {
+            "noEngine": {
+                "title": "Nog geen machine",
+                "description": "De auditlog verschijnt zodra de machine van de workspace zijn eerste coworker draait."
+            },
+            "unreachable": {
+                "title": "De auditlog is nu niet beschikbaar",
+                "description": "De machine van de workspace antwoordde niet. Open hem zo opnieuw."
+            },
+            "outdated": {
+                "title": "De auditlog heeft een nieuwere machine nodig",
+                "description": "De machine van de workspace draait een oudere versie. De log start na de update."
+            }
+        },
+        "actions": {
+            "memberInvited": "Heeft {target} uitgenodigd",
+            "inviteRevoked": "Heeft de uitnodiging van {target} ingetrokken",
+            "memberRemoved": "Heeft {target} uit de workspace verwijderd",
+            "roleChanged": "Heeft de rol van {target} gewijzigd van {before} naar {after}",
+            "boxAccessChanged": "Heeft gewijzigd tot welke Boxes {target} toegang heeft",
+            "boxVisibilityChanged": "Heeft gewijzigd wie de Box {target} kan openen",
+            "actionApproved": "Heeft {target} goedgekeurd",
+            "actionDenied": "Heeft {target} geweigerd",
+            "pagePublished": "Heeft {target} gepubliceerd",
+            "pageUnpublished": "Heeft de publicatie van {target} ingetrokken",
+            "vaultAppAdded": "Heeft {target} aan de Vault toegevoegd",
+            "vaultAppRemoved": "Heeft {target} uit de Vault verwijderd",
+            "vaultAccessChanged": "Heeft gewijzigd wie {target} kan gebruiken",
+            "soulChanged": "Heeft de soul van {target} bewerkt"
+        }
     }
 }

@@ -10,6 +10,7 @@ import { InboxClearAllDialog, InboxMarkAllMenu } from '@/components/notification
 import { InboxPeekCard } from '@/components/notifications/InboxPeekCard'
 import { InboxQuickReply } from '@/components/notifications/InboxQuickReply'
 import { InboxRowMenu } from '@/components/notifications/InboxRowMenu'
+import { useWorkspaceFeature } from '@/components/workspace/workspace-features'
 import { useInboxAnnouncer } from '@/hooks/useInboxAnnouncer'
 import { inboxCount, useInboxItems, type InboxItem } from '@/hooks/useInboxItems'
 import { useInboxPeek, type InboxPeekTarget } from '@/hooks/useInboxPeek'
@@ -20,6 +21,7 @@ import { ArrowRight } from '@/lib/icons'
 import type { AnnouncedNotification } from '@/lib/notifications/announcement'
 import { openConversationFromNotification } from '@/lib/notifications/open-conversation'
 import { markInboxItemRead, openForemanConversation, openInboxItem, openMention } from '@/lib/notifications/open-inbox-item'
+import { openRunAlert } from '@/lib/notifications/open-run-alert'
 import { reasonSentence } from '@/lib/notifications/reason-copy'
 import { useBoardStore } from '@/stores/board.store'
 import { useForemanStore } from '@/stores/foreman.store'
@@ -44,6 +46,7 @@ export function WorkspaceInbox({ trigger = 'pill' }: { trigger?: 'pill' | 'row' 
     const onEngine = useForemanStore(state => state.surface === 'engine')
     const agents = useBoardStore(s => s.agents)
     const hydrated = useBoardStore(s => s.hydrated)
+    const vault = useWorkspaceFeature('vault')
     const { items, sessions } = useInboxItems()
     // Until its notification is read, a row may well be someone else's: it waits rather than flashes.
     const reasonsLoaded = sessions.every(s => s.reason !== undefined)
@@ -92,7 +95,7 @@ export function WorkspaceInbox({ trigger = 'pill' }: { trigger?: 'pill' | 'row' 
             ...(notification.mention && { actor: { name: notification.mention.authorName, avatarUrl: items.find(item => item.mention?.id === notification.mention?.id)?.actor?.avatarUrl ?? null } }),
             id: notification.id,
             agentId: notification.agentId ?? '',
-            agentName: notification.vaultEntry?.app ?? agents.find(a => a.id === notification.agentId)?.name ?? t('unknownCoworker'),
+            agentName: notification.vaultEntry?.app ?? notification.runAlert?.name ?? agents.find(a => a.id === notification.agentId)?.name ?? t('unknownCoworker'),
             status: notification.status,
             title: notification.mention ? tMentionCopy('title', { name: firstNameOf(notification.mention.authorName) }) : (rowOf(notification)?.title ?? ''),
             message: notification.headline,
@@ -113,15 +116,19 @@ export function WorkspaceInbox({ trigger = 'pill' }: { trigger?: 'pill' | 'row' 
             show(null)
             return openMention(notification.mention)
         }
-        if (notification.vaultEntry) {
+        if (notification.vaultEntry && vault) {
             show(null)
             return useWorkspaceSettingsStore.getState().openVault(notification.vaultEntry.itemId)
+        }
+        if (notification.runAlert) {
+            show(null)
+            return openRunAlert(notification.runAlert)
         }
         if (notification.agentId && PEEK_STATUSES.has(notification.status)) {
             return show({ peek: { entry: entryOf(notification), target: { agentId: notification.agentId, sessionId: rowOf(notification)?.id ?? null, engineSessionId: notification.engineSessionId }, engineRunId: notification.engineRunId } })
         }
         show({ notification })
-    }, [current, show, entryOf, rowOf])
+    }, [current, show, entryOf, rowOf, vault])
 
     const openItem = useCallback((item: InboxItem) => {
         if (PEEK_STATUSES.has(item.status) && !item.sessionIds) {

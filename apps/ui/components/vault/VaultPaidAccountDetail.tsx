@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
-import { Badge } from '@rerun/ui/primitives'
+import { Badge, StatusDot } from '@rerun/ui/primitives'
 
 import { disconnectAppConnectionAction } from '@/app/api/_actions/apps.actions'
 import { attachVaultPaidAccountAction, detachVaultPaidAccountAction } from '@/app/api/_actions/vault.actions'
@@ -61,15 +61,18 @@ export function VaultPaidAccountDetail({ account, listing, onBack, onChanged }: 
             <PanelScroller className="space-y-6 p-4">
                 <p className="text-xs text-muted-foreground">{t('paid.managedInApp', { provider: appInfo(account.slug).providerLabel })}</p>
 
-                <VaultCoworkersGroup
-                    coworkers={listing.coworkers}
-                    isOn={coworker => account.agentIds.includes(coworker.id)}
-                    onToggle={(coworker, on) => void toggle(coworker.id, on)}
-                    everyone={false}
-                    everyoneReason={t('reasons.paidAppEveryone')}
-                    hiddenCoworkers={account.hiddenAgents}
-                    busy={busy}
-                />
+                {/* A coworker's Slack app is that coworker in Slack: there is nobody else to put on it. */}
+                {account.slug !== 'slack' && (
+                    <VaultCoworkersGroup
+                        coworkers={listing.coworkers}
+                        isOn={coworker => account.agentIds.includes(coworker.id)}
+                        onToggle={(coworker, on) => void toggle(coworker.id, on)}
+                        everyone={false}
+                        everyoneReason={t('reasons.paidAppEveryone')}
+                        hiddenCoworkers={account.hiddenAgents}
+                        busy={busy}
+                    />
+                )}
 
                 <DisconnectAccount account={account} adminOnly={adminOnly} onBack={onBack} />
             </PanelScroller>
@@ -124,9 +127,10 @@ function DisconnectAccount({ account, adminOnly, onBack }: { account: VaultPaidA
     )
 }
 
-export function PaidAccountStatusBadge({ account }: { account: Pick<VaultPaidAccount, 'status'> }) {
+export function PaidAccountStatusBadge({ account, dot }: { account: Pick<VaultPaidAccount, 'status'>; dot?: boolean }) {
     const t = useTranslations('vault')
     if (account.status === 'connected') {
+        if (dot) return <StatusDot tone="success" label={t('status.connected')} title={t('status.connected')} className="m-1" />
         return (
             <Badge size="xs" tone="green" glow={false}>
                 {t('status.connected')}

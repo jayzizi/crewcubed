@@ -20,7 +20,7 @@ export type CalledBy = { id: string; name: string; waiting: boolean; chain: stri
 // source, which the published apps know; only the run's `trigger_source` says `checkin`. `slug` and
 // `name` are those of the routine that asked for it, or the check-in's own.
 export type RunTrigger =
-    | { source: 'chat'; author?: MessageAuthor; userLanguage?: string; callableAgentIds?: string[]; calledBy?: CalledBy; teamRequests?: boolean }
+    | { source: 'chat'; author?: MessageAuthor; userLanguage?: string; callableAgentIds?: string[]; calledBy?: CalledBy; teamRequests?: boolean; privateSetup?: boolean }
     | { source: 'schedule'; slug: string; name: string }
     | { source: 'trigger'; slug: string; name: string }
     | { source: 'job'; computer: string; jobId: string }
@@ -58,6 +58,8 @@ export type RunContext = {
     callTargets?: AgentRow[]
     // Who the person behind the run reaches, handed down to every coworker it calls.
     callableAgentIds?: string[]
+    // The hub asked this run to keep the coworker's make-up to itself; a coworker it calls does too.
+    privateSetup?: boolean
     hostBreaker?: HostBreaker
     partialResults?: PartialResult[]
     skillProposals?: SkillProposalNotice[]

@@ -20,6 +20,7 @@ function opencode(overrides: Partial<BoxConnection> = {}): BoxConnection {
         cliModels: null,
         providerModels: null,
         discoveredModels: null,
+        customHeaders: [],
         ...overrides,
     }
 }
@@ -69,6 +70,17 @@ describe('the OpenCode model list of a connection', () => {
     it('offers the live catalog in the pickers, the snapshot without one', () => {
         expect(offeredModels(opencode({ providerModels: [fresh] })).map(model => model.id)).toEqual(['go/glm-6-preview', ...DEFAULT_CONNECTION_MODELS.opencode])
         expect(enabledModels(opencode()).map(model => model.id)).toEqual(DEFAULT_CONNECTION_MODELS.opencode)
+    })
+
+    it('lists the switched-on models in the order the connection holds them', () => {
+        const reordered = [...DEFAULT_CONNECTION_MODELS.opencode].reverse()
+        expect(enabledModels(opencode({ models: reordered })).map(model => model.id)).toEqual(reordered)
+    })
+
+    it('keeps the Go models ahead of a pay-as-you-go one switched on before them', () => {
+        const console = OPENCODE_SNAPSHOT.find(model => model.plan === 'console')!.id
+        const go = DEFAULT_CONNECTION_MODELS.opencode
+        expect(enabledModels(opencode({ models: [console, ...go] })).map(model => model.id)).toEqual([...go, console])
     })
 
     it('summarises the three Go windows once there is a reading', () => {

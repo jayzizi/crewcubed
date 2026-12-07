@@ -1,6 +1,6 @@
 'use client'
 
-import type { Conversation } from '@rerun/contracts'
+import type { Conversation, SessionStatus } from '@rerun/contracts'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 import { listForemanConversationsAction } from '@/app/api/_actions/foreman-conversation.actions'
@@ -37,7 +37,8 @@ function historyEntryOf(conversation: Thread): SessionHistoryEntry {
     return { ...threadRowOf(conversation), agentId: conversation.agentId, engineSessionId: conversation.engineSessionId, originAgentName: null, kind: 'thread', archivedAt: conversation.archivedAt ?? null }
 }
 
-export type ForemanThreads = { threads: ThreadRow[]; entries: SessionHistoryEntry[]; archived: SessionHistoryEntry[]; sessionIds: ReadonlySet<string>; refresh: () => void }
+// `general`: this person's General once they spoke in it, null before.
+export type ForemanThreads = { threads: ThreadRow[]; entries: SessionHistoryEntry[]; archived: SessionHistoryEntry[]; sessionIds: ReadonlySet<string>; general: { id: string; status: SessionStatus } | null; refresh: () => void }
 
 /**
  * General's threads, the newest first: as branches of General (`threads`) and as rows of the list of
@@ -50,6 +51,12 @@ export function useForemanThreads(enabled: boolean): ForemanThreads {
     const { user } = useSession()
     const [conversations, setConversations] = useState<Conversation[]>([])
     const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
+    const shownIds = useRef<ReadonlySet<string>>(new Set())
+
+    const take = useCallback((rows: Conversation[]) => {
+        shownIds.current = new Set(rows.flatMap(row => row.id ?? []))
+        setConversations(rows)
+    }, [])
 
     // A read the network drops is taken again at the next realtime event or resync; the rows in
     // hand stay until then.
@@ -58,22 +65,22 @@ export function useForemanThreads(enabled: boolean): ForemanThreads {
         timer.current = setTimeout(() => {
             timer.current = null
             void listForemanConversationsAction()
-                .then(setConversations)
+                .then(take)
                 .catch(() => {})
         }, REFRESH_DEBOUNCE_MS)
-    }, [])
+    }, [take])
 
     useEffect(() => {
         if (!enabled) return
         let alive = true
         listForemanConversationsAction()
-            .then(rows => alive && setConversations(rows))
+            .then(rows => alive && take(rows))
             .catch(() => {})
         return () => {
             alive = false
             if (timer.current) clearTimeout(timer.current)
         }
-    }, [enabled])
+    }, [enabled, take])
 
     useRealtimeSubscription('sessions', {
         channelId: `foreman-conversations-${user?.id ?? 'none'}`,
@@ -81,18 +88,23 @@ export function useForemanThreads(enabled: boolean): ForemanThreads {
         filter: { column: 'owner_user_id', value: user?.id ?? '' },
         onInsert: refresh,
         onUpdate: refresh,
-        onDelete: refresh,
+        // A DELETE reaches every tab of every workspace, unfiltered and carrying only its id (RER-796).
+        onDelete: row => {
+            if (shownIds.current.has(row.id)) refresh()
+        },
         onResync: refresh,
     })
 
     return useMemo(() => {
         const all = conversations.filter(isThread)
         const threads = all.filter(thread => !thread.archivedAt)
+        const general = conversations.find(conversation => conversation.kind === 'general' && conversation.id)
         return {
             threads: threads.map(threadRowOf),
             entries: threads.map(historyEntryOf),
             archived: all.filter(thread => thread.archivedAt).map(historyEntryOf),
             sessionIds: new Set(conversations.flatMap(conversation => conversation.id ?? [])),
+            general: general?.id ? { id: general.id, status: general.status } : null,
             refresh,
         }
     }, [conversations, refresh])

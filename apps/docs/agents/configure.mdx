@@ -5,7 +5,7 @@ description: "Its prompt, its model, what it is allowed to do, and how to share 
 
 import { Shot } from '/snippets/media.jsx'
 
-Click a coworker on the board. Its panel opens on the conversation. At the top of the panel, the pill with the coworker's name opens its **coworker card**, and the pill on the left opens its **Threads**.
+Click a coworker on the board. Its panel opens on the conversation you left on screen on this device. A coworker you open here for the first time opens on its newest result you have not read, when it has one. Results you have not read stay counted on the coworker and in your inbox. At the top of the panel, the pill with the coworker's name opens its **coworker card**, and the pill on the left opens its **Threads**.
 
 The card shows the coworker's name and Box, a thumbnail of its computer, and a door to each of its screens. **Share** and the bell sit at the top of the card, **Delete this coworker** at the bottom.
 
@@ -42,15 +42,18 @@ You do not have to write it yourself. A coworker created from a description writ
 - **Name**: what you see on the board. See [Name and handle](#name-and-handle).
 - **Soul (system prompt)**: see [The soul](#the-soul).
 - **Verbosity**: how long its replies are, not how much work it does. Pick **Minimal**, **Concise**, **Normal** or **Detailed**. **Normal** is the default and adds no instruction to the prompt.
+- **Variables**: the keys the coworker keeps on its machine, by name only, with the apps or servers that read each one. See [Its variables](/agents/apps#its-variables).
 - **Share links**: the links you created to [share the coworker](#share-a-coworker), with how many times each was used. Shown once there is one.
 - **Access**: who can use and manage the coworker, through its Box. **Manage access** changes it.
 - **Notifications**: **Choose what reaches you** opens your notification settings for this coworker. See [Human in the loop](/agents/human-in-the-loop#notifications).
 
 Click **Save changes** to save the name, the soul and the verbosity. **Delete coworker** removes it for good, after you type its name (click the name to copy it, then paste it); **Delete** in its right-click menu, on the board or in the list of the classic view, does the same. Deleting a coworker first stops its running conversations, and those its calls started on other coworkers, so nothing it set off keeps running after it is gone.
 
-<Shot src="/images/agents/configure/settings" alt="The General settings of Lead Scout: its name, its soul, the verbosity, its access and Save changes" />
+<Shot src="/images/agents/configure/settings" alt="The General settings of Lead Scout: its name, the Switched on switch, its soul, the verbosity, its access and Save changes" />
 
-A coworker your plan no longer covers stays on the board as inactive: it keeps everything, runs nothing, and its settings cannot be changed until the plan covers it again. There is no switch to turn a coworker off by hand.
+The **Switched on** switch, under its name, turns the coworker off and back on. A coworker switched off keeps its soul, its skills, its memory, its files and its place on the board, but runs nothing and costs nothing: its running conversations stop, its scheduled tasks and triggers pause, and nobody can talk to it. Switching it back on restarts exactly the scheduled tasks that were running, and needs a free coworker slot when your plan counts them. You need **Can manage** on its Box. While it is off, its other tabs show **Switch on** instead, and the Chief of Staff or [`update_agent`](/api/tools/agents#update_agent) with `active` do the same.
+
+A coworker your plan no longer covers stays on the board as inactive in the same way: it keeps everything, runs nothing, and its settings cannot be changed until the plan covers it again.
 
 ## Model and provider
 
@@ -125,9 +128,19 @@ A model running in Ollama on your own computer can run your coworkers through a 
 
 Your computer has to stay on, with Ollama and the tunnel running, for your coworkers to work on it.
 
+#### Behind Cloudflare Access
+
+To keep the tunnel closed to everyone but Rerun, put it behind a Cloudflare Access application with a **Service Auth** policy, and create a service token for it in Cloudflare Zero Trust. Every request then has to carry the token in two headers:
+
+1. In the **Custom endpoint** form, under the key, click **Add headers**.
+2. Add `CF-Access-Client-Id` with the token's client ID, then **Add a header** and `CF-Access-Client-Secret` with its secret.
+3. Click **Connect**.
+
+Rerun sends these headers with every request to the server: the model list, the check of the address and every run. Their values are stored as secrets and never shown again: in the connection, under **Endpoint**, **Headers** lists their names. Type a new value to replace one, or remove it with the bin. Without them, Cloudflare turns the request away and the form says so, asking for the service token.
+
 ### The AI providers dialog
 
-Open the workspace menu and click **AI providers**. Only an admin can change it. The dialog lists:
+Open the workspace menu and click **AI providers**. Only an admin can change it. The [Chief of Staff](/chief-of-staff#run-your-coworkers-on-your-own-plan) also opens it on a plan, from the card it leaves after your first coworker. The dialog lists:
 
 | Section | What it holds |
 | --- | --- |
@@ -137,7 +150,7 @@ Open the workspace menu and click **AI providers**. Only an admin can change it.
 | **Your subscriptions** | A Claude, ChatGPT or Grok plan you already pay for. Click **Add subscription** and sign in once |
 | **Your API keys** | Your own Anthropic, OpenAI, Google or OpenRouter key, or a custom endpoint. Click **Add API key** |
 
-Open a connection to rename it, sign in again or replace its key, and choose which of its models your coworkers can use. Once you sign in again, the conversations its sign-out stopped are no longer in error: they leave **To handle** on their own, as soon as no other account of the same provider is still signed out. A fresh workspace has no default of its own and runs on Rerun. Removing a connection moves every coworker and automation that used it back to the workspace default.
+Open a connection to rename it, sign in again or replace its key, and choose which of its models your coworkers can use. Its page shows them **In the model picker**, as coworkers see it, beside the models **Turned off**. Drag a model from one list to the other to turn it on or off, or click **+** on a turned-off one. Drag the models within the picker to set their order: every model picker lists them in it, and the first one is the model the connection runs when none is named. A subscription's page also shows how much of each of its limits is used and when it resets, at your own local time. Once you sign in again, the conversations its sign-out stopped are no longer in error: they leave **To handle** on their own, as soon as no other account of the same provider is still signed out. A fresh workspace has no default of its own and runs on Rerun. Removing a connection moves every coworker and automation that used it back to the workspace default.
 
 A plan that includes no Rerun credit shows **Rerun** as **Not included**: its models stay in the model picker but greyed out, and coworkers run on a subscription or an API key you add. You can still buy Rerun credits with **Top up**, in the Rerun connection.
 
@@ -150,7 +163,8 @@ When the Claude, ChatGPT or Grok plan a coworker runs on hits its usage limit (t
 - They also write a skill you accepted with **Remember** when the plan the conversation ran on is out, unless you moved the coworker to another model since: that model writes it. A coworker that follows a **Rerun** workspace default does not spend the credit for it.
 - You can add up to 5 backups.
 - **Rerun credit as last resort** is off by default. Switched on, the coworker moves to Rerun only once every plan in the list is out, and the credit is never spent otherwise.
-- With no backup, the run stops on the limit and the chat offers **Switch**. Pick a model there and the coworker carries on from where it stopped, without you sending anything. **Switch** is greyed for someone who cannot change the coworker's model: an admin or a manager of its Box picks one.
+- With no backup free, the run pauses instead of failing, and carries on by itself from where it stopped as soon as its plan or one of its backups resets, without you sending anything. A line in the chat says until when, for example **ChatGPT usage limit reached · resumes at 4:40 PM · Switch model**. When the plan gave no reset time, the coworker tries again after 30 minutes, and waits again if the plan is still out. The same goes for scheduled runs and webhooks that hit the limit midway. A run that waited a week in all stops on the limit after all.
+- Sending a message during the pause, or clicking **Switch model**, takes its place: pick a model and the coworker carries on from where it stopped right away. **Switch model** is greyed for someone who cannot change the coworker's model: an admin or a manager of its Box picks one. A ChatGPT workspace out of credits or at its spend cap does not refill with the plan's window: there, the run stops and the chat offers **Switch**.
 
 On a ChatGPT plan, a coworker also generates and edits images with the image tool built into Codex. On a self-hosted install, the models and providers are set up as described in [AI models](/self-host/models).
 

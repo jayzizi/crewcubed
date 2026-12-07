@@ -1,6 +1,6 @@
 import type { Me } from '@rerun/contracts'
 import * as WebBrowser from 'expo-web-browser'
-import { Alert } from 'react-native'
+import { Alert, TurboModuleRegistry } from 'react-native'
 
 import { deleteAccount, fetchDeletionBlockers } from '@/api/account'
 import { ApiError } from '@/api/client'
@@ -14,20 +14,62 @@ function crispWebsiteId(): string {
     return process.env.EXPO_PUBLIC_CRISP_WEBSITE_ID?.trim() ?? ''
 }
 
+type CrispSdk = typeof import('react-native-crisp-chat-sdk')
+
+let crispConfigured = false
+
+// The package looks its native module up as it loads, and throws in a development build made before
+// it was added: it is only loaded once the module is known to be there.
+function nativeCrisp(): CrispSdk | null {
+    const websiteId = crispWebsiteId()
+    if (!websiteId || !TurboModuleRegistry.get('NativeCrispModule')) return null
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const crisp = require('react-native-crisp-chat-sdk') as CrispSdk
+    if (!crispConfigured) {
+        crisp.configure(websiteId)
+        crispConfigured = true
+    }
+    return crisp
+}
+
+const supportEmail = (user: Me['user'] | undefined) => (user?.email && !user.email.endsWith(PHONE_ALIAS_SUFFIX) ? user.email : null)
+
 export function initialsOf(user: Me['user'] | undefined): string | null {
     const words = user?.name?.trim().split(/\s+/).filter(Boolean) ?? []
     if (words.length) return words.slice(0, 2).map(word => word[0].toUpperCase()).join('')
     return user?.email?.[0]?.toUpperCase() ?? null
 }
 
-export function contactSupport(user: Me['user'] | undefined) {
+// The account's key opens the conversation it has on the web. Crisp only takes it before the chat
+// shows, and keeps the session past a sign-out until forgetSupportChat unbinds it.
+export async function contactSupport(user: Me['user'] | undefined) {
+    const email = supportEmail(user)
+    const crisp = nativeCrisp()
+    if (crisp) {
+        crisp.setTokenId(user?.supportChatToken ?? null)
+        if (email) crisp.setUserEmail(email, null)
+        crisp.show()
+        return
+    }
     const websiteId = crispWebsiteId()
-    if (!websiteId) return WebBrowser.openBrowserAsync(WEB_ORIGIN)
-    const email = user?.email && !user.email.endsWith(PHONE_ALIAS_SUFFIX) ? `&user_email=${encodeURIComponent(user.email)}` : ''
-    // The account's key opens the conversation it has on the web. No session_merge here: the in-app
-    // browser keeps its cookies past a sign-out, and the next account would inherit that conversation.
+    if (!websiteId) {
+        await WebBrowser.openBrowserAsync(WEB_ORIGIN)
+        return
+    }
+    // No session_merge here: the in-app browser keeps its cookies past a sign-out, and the next
+    // account would inherit that conversation.
+    const emailParameter = email ? `&user_email=${encodeURIComponent(email)}` : ''
     const token = user?.supportChatToken ? `&token_id=${encodeURIComponent(user.supportChatToken)}` : ''
-    return WebBrowser.openBrowserAsync(`https://go.crisp.chat/chat/embed/?website_id=${websiteId}${email}${token}`)
+    await WebBrowser.openBrowserAsync(`https://go.crisp.chat/chat/embed/?website_id=${websiteId}${emailParameter}${token}`)
+}
+
+// At a sign-out, or a session lost on its own: the conversation stays on Crisp's side and comes back
+// through the account's key, but the next account to sign in on this phone must not read it.
+export function forgetSupportChat() {
+    const crisp = nativeCrisp()
+    if (!crisp) return
+    crisp.setTokenId(null)
+    crisp.resetSession()
 }
 
 const confirm = (title: string, message: string, action: string, cancel: string) =>

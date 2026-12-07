@@ -2,14 +2,14 @@
     "nav": {
         "label": "Organisatie",
         "workspaces": "Workspaces",
+        "access": "Toegang",
+        "models": "Modellen",
         "credit": "Tegoed",
         "team": "Team",
         "brand": "Merk",
         "domains": "Domeinen",
         "api": "API",
-        "back": "Terug naar de app",
         "reserve": "{amount} <hint>in reserve</hint>",
-        "account": "Je account",
         "switch": "{name}, workspace wisselen",
         "alerts": "{count, plural, one {# heeft je nodig} other {# hebben je nodig}}",
         "billing": "Facturatie",
@@ -17,7 +17,7 @@
     },
     "suspended": {
         "title": "Deze organisatie is opgeschort",
-        "description": "De workspaces zijn gestopt en er kan niets worden gewijzigd."
+        "description": "De workspaces zijn gestopt. Alleen een eigenaar kan nog betalen en API-sleutels intrekken."
     },
     "blocked": {
         "suspended": "Deze organisatie is opgeschort",
@@ -700,6 +700,154 @@
             "title": "Je abonnement is beëindigd",
             "description": "Je klantworkspaces zijn gearchiveerd en worden verwijderd op {date}.",
             "action": "Opnieuw abonneren"
+        }
+    },
+    "access": {
+        "title": "Toegang",
+        "hint": "Wat je klanten in hun workspaces kunnen doen. Elke workspace volgt deze standaarden, tenzij je die van de workspace zelf aanpast.",
+        "unsaved": "Niet-opgeslagen wijzigingen",
+        "discard": "Verwerpen",
+        "presets": {
+            "label": "Begin met",
+            "full": "Volledige toegang",
+            "standard": "Standaard",
+            "useOnly": "Alleen gebruiken"
+        },
+        "coworkerConfig": {
+            "title": "Coworkers",
+            "label": "Coworker-instellingen",
+            "description": "Instructies, skills, geheugen en tools",
+            "edit": "Bewerken",
+            "view": "Bekijken",
+            "hidden": "Verborgen"
+        },
+        "groups": {
+            "workspace": "Workspace",
+            "coworkers": "Bouwen",
+            "sharing": "Delen en ontwikkelaars"
+        },
+        "features": {
+            "billing": {
+                "label": "Facturatie",
+                "description": "Facturatielink en tegoedmeter"
+            },
+            "aiProviders": {
+                "label": "AI-providers",
+                "description": "Eigen modellen en abonnementen"
+            },
+            "modelPicker": {
+                "label": "Modelkeuze",
+                "description": "Het model van een coworker of chat kiezen"
+            },
+            "inviteMembers": {
+                "label": "Mensen uitnodigen",
+                "description": "Leden aan de workspace toevoegen"
+            },
+            "brain": {
+                "label": "Brain",
+                "description": "Bedrijfskennis en gedeelde bestanden"
+            },
+            "vault": {
+                "label": "Vault",
+                "description": "Sleutels en apps die de coworkers delen"
+            },
+            "usage": {
+                "label": "Gebruik",
+                "description": "Uitgaven en activiteit"
+            },
+            "auditLog": {
+                "label": "Auditlog",
+                "description": "Wie wat deed in de workspace"
+            },
+            "createCoworkers": {
+                "label": "Coworkers maken",
+                "description": "Coworkers en Boxes toevoegen, installeren en verwijderen"
+            },
+            "computer": {
+                "label": "Computer",
+                "description": "Scherm, bestanden en terminal van een coworker"
+            },
+            "connectApps": {
+                "label": "Apps",
+                "description": "Apps, diensten en MCP-servers koppelen"
+            },
+            "routines": {
+                "label": "Routines",
+                "description": "Geplande taken en triggers"
+            },
+            "shareLinks": {
+                "label": "Deellinks",
+                "description": "Een coworker delen via een link"
+            },
+            "publish": {
+                "label": "Gepubliceerde pagina's",
+                "description": "Bestanden publiceren als webpagina's"
+            },
+            "apiKeys": {
+                "label": "API-sleutels",
+                "description": "API-sleutels en MCP-toegang"
+            },
+            "webhooks": {
+                "label": "Webhooks",
+                "description": "Gebeurtenissen naar andere tools sturen"
+            }
+        },
+        "lockedByConfig": "Uit zolang de coworker-instellingen verborgen zijn",
+        "detail": {
+            "useDefaults": "Je standaarden gebruiken",
+            "useDefaultsHint": "Ingesteld op de pagina <link>Toegang</link>"
+        },
+        "leave": {
+            "title": "Verlaten zonder opslaan?",
+            "description": "Je wijzigingen aan de toegang gaan verloren.",
+            "confirm": "Verlaten",
+            "stay": "Blijven"
+        }
+    },
+    "models": {
+        "title": "Modellen",
+        "hint": "Waar de coworkers van je workspaces hun modellen vandaan halen.",
+        "source": {
+            "title": "Betaald met",
+            "rerunCredit": {
+                "label": "Je tegoed",
+                "summary": "Het tegoed dat je uitdeelt betaalt elk model"
+            },
+            "ownKey": {
+                "label": "Je OpenRouter-sleutel",
+                "summary": "Je sleutel betaalt de modellen, je tegoed alleen betaalde data"
+            }
+        },
+        "key": {
+            "title": "OpenRouter-sleutel",
+            "label": "Sleutel",
+            "replace": "Nieuwe sleutel",
+            "current": "Sleutel eindigend op {hint}",
+            "helper": "Gecontroleerd bij OpenRouter en daarna versleuteld bewaard. Hij komt nooit bij je klanten.",
+            "save": "Sleutel opslaan",
+            "remove": "Sleutel verwijderen",
+            "removeConfirm": {
+                "title": "Je OpenRouter-sleutel verwijderen?",
+                "description": "Elke workspace gebruikt weer je tegoed. Een workspace zonder tegoed stopt."
+            }
+        },
+        "keyError": {
+            "refused": "OpenRouter heeft je sleutel geweigerd: de coworkers van je klanten zijn gestopt. Plak een nieuwe.",
+            "outOfFunds": "Je OpenRouter-sleutel heeft geen tegoed meer: de coworkers van je klanten staan stil tot je het aanvult."
+        },
+        "tiers": {
+            "title": "Modellen",
+            "hint": "Het OpenRouter-model achter elk niveau dat je klanten kiezen. Leeg gelaten blijft het standaardmodel.",
+            "fast": "Snel",
+            "balanced": "Gebalanceerd",
+            "smart": "Slim"
+        },
+        "cap": {
+            "title": "Maandlimiet",
+            "label": "Per workspace, in dollars",
+            "helper": "Een workspace die in een kalendermaand zoveel van je sleutel uitgeeft, stopt tot de volgende.",
+            "none": "Geen limiet",
+            "invalid": "Vul een bedrag boven 0 in"
         }
     }
 }

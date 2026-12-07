@@ -22,7 +22,9 @@
             "message_received": "메시지가 왔을 때",
             "accepted_invitation": "초대가 수락됐을 때",
             "invitation_received": "초대를 받았을 때"
-        }
+        },
+        "slackOwnApp": "Slack에서 동료는 자기 이름을 가진 별도의 앱이에요. Slack Pro에서 추가하세요.",
+        "slackOpen": "Slack Pro 열기"
     },
     "authMethod": {
         "label": {
@@ -177,6 +179,7 @@
         "loadFailed": "불러오지 못했어요: {name}",
         "notFoundSkipped": "카탈로그에 없어서 건너뛰었어요.",
         "notNow": "나중에",
+        "unreachable": "이 채팅에서는 이 동료에게 접근할 수 없어요.",
         "connect": "연결",
         "cancel": "취소",
         "connected": "{name} 연결됨",
@@ -188,7 +191,15 @@
         "nextApp": "다음 앱",
         "fromVault": "이미 Vault에 있음",
         "useAccount": "{label} 사용",
-        "connectNew": "새 계정"
+        "connectNew": "새 계정",
+        "otherAccountHint": "다른 계정을 선택하려면 먼저 이 브라우저에서 로그아웃하세요: {name}",
+        "computer": {
+            "divider": "또는 무료로",
+            "or": "또는",
+            "use": "컴퓨터에서 {site} 사용",
+            "chosenTitle": "컴퓨터에서, {site}",
+            "chosenHint": "제가 열어서 로그인 단계를 넘겨드려요."
+        }
     },
     "signInPopup": {
         "connecting": "{name}에 연결하는 중…",
@@ -205,5 +216,15 @@
         "dev": "개발",
         "productivity": "생산성",
         "other": "기타"
+    },
+    "thirdParty": {
+        "filter": "필터",
+        "direct": "직접 연결",
+        "premium": "프리미엄",
+        "through": "{name}을(를) 거침",
+        "directHint": "제3자 없음",
+        "premiumHint": "LinkedIn Pro 같은 유료 앱",
+        "hiddenByFilter": "{count, plural, other {필터로 앱 #개가 숨겨짐}}",
+        "clearFilters": "필터 지우기"
     }
 }

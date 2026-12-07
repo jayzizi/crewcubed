@@ -5,6 +5,7 @@ import { newId } from '../../lib/ids.js'
 import { commandGranted } from '../../remote/access.js'
 import { codexMcpApprovalNote, codexMcpRefusals } from '../../remote/codex-mcp-approval.js'
 import { refusedCommand } from '../../remote/command-policy.js'
+import { fileDecision } from '../../remote/file-access.js'
 import { commandVerdict } from '../../remote/policy.js'
 import { listComputerViews, liveConnection } from '../../remote/registry.js'
 import { callFailure, findComputer, unavailable, unknownComputer } from './remote-common.js'
@@ -66,6 +67,14 @@ function alwaysOffer(view: RemoteComputerView, commands: string[], paths: string
     return folders.length === 1 ? { rule: 'folder', value: folders[0]!, interpreter: false } : null
 }
 
+// Everything the card would ask for already goes through without a yes, by the same rules remote_exec
+// and the file tools apply: a card there would ask for nothing and could offer nothing to keep.
+function letsThrough(view: RemoteComputerView, commands: string[], paths: string[]): boolean {
+    if (commands.length + paths.length === 0) return false
+    if (paths.length > 0 && !view.facts) return false
+    return commands.every(command => !refusedCommand(command) && commandVerdict(view, command).allowed) && paths.every(path => fileDecision(view, path, []).kind === 'allowed')
+}
+
 export function remoteComputerTools(ctx: RunContext): ToolSet {
     const author = ctx.author?.name
 
@@ -94,10 +103,11 @@ export function remoteComputerTools(ctx: RunContext): ToolSet {
         if (busy) return busy
         const connection = liveConnection(view.id)
         if (!connection) return unavailable({ ...view, online: false }) as string
-        if (!connection.offers('screen')) return `Not asked: ${name} does not let coworkers use its screen. Its owner turns Screen control on in the ${productName()} desktop app (account, Desktop app tab), on a Mac. Tell the user; do not retry.`
+        if (!connection.offers('screen')) return `Not asked: ${name} does not let coworkers use its screen. Its owner turns Screen control on in the ${productName()} desktop app (account, Desktop app tab), on a Mac or a Windows PC. Tell the user; do not retry.`
         try {
             const { windows } = await connection.call('screen.windows', { author })
             const window = findScreenWindow(windows, wanted.app, wanted.window)
+            if (window?.elevated) return `Not asked: the ${window.app} window on ${name} runs as administrator, and Windows lets no other app click or type in it. Tell the user to pick another window, or to open that app without administrator rights; do not retry.`
             if (window) return { window: { id: window.id, app: window.app, title: window.title } }
             const open = [...new Set(windows.slice(0, 15).map(item => `${item.app}${item.title ? ` (${item.title})` : ''}`))].join(', ')
             return `Not asked: no ${wanted.app}${wanted.window ? ` window "${wanted.window}"` : ' window'} is open on ${name}.${open ? ` Open windows: ${open}.` : ''} Ask again naming one of them, or tell the user to open it first.`
@@ -209,27 +219,31 @@ export function remoteComputerTools(ctx: RunContext): ToolSet {
                     paths: jsonTolerantArray(z.array(z.string().min(1).max(4096)).max(20)).optional().describe('The files or folders you will read or write'),
                     screen: z
                         .object({
-                            app: z.string().min(1).max(200).describe('The app, as macOS names it: "Google Chrome", "Figma"'),
+                            app: z.string().min(1).max(200).describe('The app, as the computer names it: "Google Chrome", "Figma"'),
                             window: z.string().max(200).optional().describe('A part of the window title, when the app has several windows: "ChatGPT"'),
                         })
                         .optional()
-                        .describe('The one window of the screen you will use, alone on its card: no commands nor paths with it'),
+                        .describe('The one window of the screen you will use, alone on its card: left aside when you name commands or paths'),
                 })
-                .refine(input => (input.commands?.length ?? 0) + (input.paths?.length ?? 0) > 0 || !!input.screen, 'Name the commands, the paths or the window you ask for')
-                .refine(input => !input.screen || (input.commands?.length ?? 0) + (input.paths?.length ?? 0) === 0, 'Ask for the screen on a card of its own'),
+                .refine(input => (input.commands?.length ?? 0) + (input.paths?.length ?? 0) > 0 || !!input.screen, 'Name the commands, the paths or the window you ask for'),
             // The card reads what "Always allow" would keep from here: the program named the way this
             // computer's shell names it, or the folder, and only where the owner's rules are kept at all.
             // The screen never offers it: each session is its own yes.
             execute: async ({ computer, commands = [], paths = [], screen }) => {
                 const { view, known } = await findComputer(computer)
                 // Thrown, as every card that would be of no use: no card shows and the turn goes on.
-                if (screen) {
+                if (screen && commands.length === 0 && paths.length === 0) {
                     if (!view) throw new Error(unknownComputer(computer, known))
                     const checked = await screenCard(view, screen)
                     if (typeof checked === 'string') throw new Error(checked)
                     return { ...hitlAck(ctx.turnOrder), card: { computerId: view.id, always: null, window: checked.window } }
                 }
-                return { ...hitlAck(ctx.turnOrder), card: { computerId: view?.id ?? null, always: view ? alwaysOffer(view, commands, paths) : null } }
+                if (view && letsThrough(view, commands, paths)) {
+                    const why = view.settings.mode === 'full' ? 'has full access' : 'already lets these through: always allowed by its owner'
+                    throw new Error(`Not asked: #${view.handle} ${why}, so they need no yes. Run them now with remote_exec or the remote_file tools, without a card.`)
+                }
+                const leftAside = screen ? { note: 'The window was left aside: ask for the screen on a card of its own, once this one is answered, if you need it.' } : {}
+                return { ...hitlAck(ctx.turnOrder), ...leftAside, card: { computerId: view?.id ?? null, always: view ? alwaysOffer(view, commands, paths) : null } }
             },
         }),
     }

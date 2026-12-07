@@ -47,6 +47,12 @@
         },
         "lifetimeSlot": {
             "detail": "Ömür boyu planınızdan ayrı olarak aylık faturalandırılır"
+        },
+        "perCoworker": {
+            "subscriberTrial": "Sonra coworker başına {price}, planınızla faturalandırılır",
+            "workspaceTrial": "Sonra coworker başına {price}, planınızla faturalandırılır",
+            "lifetimeTrial": "Sonra coworker başına {price}, aylık faturalandırılır",
+            "buySlot": "Coworker başına {price}"
         }
     },
     "connectHint": {
@@ -69,7 +75,8 @@
     "presentation": {
         "pitch": {
             "linkedin": "Coworker'larınız LinkedIn hesabınızdan potansiyel müşteri arar. Sizin için yazar, bağlantı kurar ve takip eder.",
-            "whatsapp": "Coworker'larınız WhatsApp numaranızdan yanıt verir. Sohbeti okur, yanıtlar ve sizin için takip eder."
+            "whatsapp": "Coworker'larınız WhatsApp numaranızdan yanıt verir. Sohbeti okur, yanıtlar ve sizin için takip eder.",
+            "slack": "Coworker'larınız Slack'inize kendi adlarıyla katılır. Herkes onlardan bahsedebilir veya onlara DM gönderebilir."
         },
         "capabilities": {
             "linkedinMessages": {
@@ -95,6 +102,18 @@
             "whatsappCareful": {
                 "title": "Numaranıza özen gösterir",
                 "text": "WhatsApp'ın günlük sınırları içinde kalır ve tanımadığı kişilere asla yazmaz."
+            },
+            "slackProfile": {
+                "title": "Kendi profilleri",
+                "text": "Her coworker, Slack'inizde adı ve yüzüyle ayrı bir uygulamadır."
+            },
+            "slackThreads": {
+                "title": "Yanıtlar ileti dizisinde",
+                "text": "Bir bahsetme veya DM coworker'ı başlatır, yanıt aynı ileti dizisine gelir."
+            },
+            "slackApprovals": {
+                "title": "Düğmelerle sorular",
+                "text": "Onaylar ve sorular düğme olarak gelir, sohbet {brand} içinde de yer alır."
             }
         }
     },
@@ -104,9 +123,11 @@
         "freeSlotHint": {
             "subscriberTrial": "Bir hesap bağlayın, {days} gün ücretsiz",
             "workspaceTrial": "Bir hesap bağlayın, denemeniz boyunca $0",
-            "default": "Doldurmak için bir {provider} hesabı bağlayın"
+            "default": "Doldurmak için bir {provider} hesabı bağlayın",
+            "slack": "Doldurmak için Slack'e bir coworker ekleyin"
         },
         "addAnother": "Başka bir hesap ekle",
+        "addAnotherCoworker": "Başka bir coworker ekle",
         "addAnotherHint": "Planınıza {price} karşılığında bir yer ekler",
         "addAnotherHintLifetime": "{price} karşılığında bir yer ekler",
         "status": {
@@ -122,7 +143,10 @@
             "rateLimited": "Bir gün dinleniyor, {provider} yavaşlamasını istedi",
             "unpaid": "Yerinin ödemesi yapılmadı",
             "unused": "Henüz hiçbir coworker kullanmıyor. Bir coworker'ın Servisler bölümünden seçin.",
-            "usedBy": "Kullanan: {names}"
+            "usedBy": "Kullanan: {names}",
+            "slackIn": "Slack'te",
+            "slackWaiting": "Slack'te izin bekliyor",
+            "slackRemoved": "Slack'ten kaldırıldı, yeniden izin verin"
         },
         "defaultName": "{provider} hesabı",
         "reconnect": "Yeniden bağla",
@@ -143,6 +167,7 @@
         "connectedIcon": "{provider} bağlandı",
         "title": "{app} etkin",
         "body": "<b>{label}</b> bağlandı. Çalıştırmak için bir coworker'ın Servisler bölümünden seçin.",
+        "bodySlack": "<b>{label}</b> artık Slack'inizde. Ona DM gönderin ya da bir kanala davet edip ondan bahsedin.",
         "yourAccount": "Hesabınız",
         "done": "Tamam"
     },

@@ -85,7 +85,8 @@
     "conversation": {
         "emptyTitle": "Noch keine Nachrichten",
         "emptyDescription": "Starte eine Unterhaltung, um hier Nachrichten zu sehen",
-        "scrollToLatest": "Zur neuesten Nachricht scrollen"
+        "scrollToLatest": "Zur neuesten Nachricht scrollen",
+        "loadOlderFailed": "Ältere Nachrichten konnten nicht geladen werden. Erneut versuchen"
     },
     "brainProposal": {
         "create": "Neue Brain-Seite: {title}",
@@ -234,6 +235,12 @@
         "limitUntil": "{plan}-Limit erreicht · {model} bis {time}",
         "limitUntilDate": "{plan}-Limit erreicht · {model} bis {date}, {time}",
         "back": "{plan} ist zurückgesetzt. Wieder auf {model}."
+    },
+    "limitPause": {
+        "resumesAt": "geht um {time} weiter",
+        "resumesOn": "geht am {date}, {time} weiter",
+        "resuming": "geht jetzt weiter",
+        "switch": "Modell wechseln"
     },
     "scheduledRun": {
         "label": "Geplante Ausführung",

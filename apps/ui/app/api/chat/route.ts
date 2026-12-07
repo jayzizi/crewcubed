@@ -17,6 +17,7 @@ import { preferredLanguage } from '@/lib/foreman/language'
 import { stripVoiceMarker } from '@/lib/voice/marker'
 import { createServiceRoleClient } from '@/supabase/serviceRole'
 import { FOREMAN_AGENT_ID, MESSAGE_EDIT_ENGINE_OUTDATED, MESSAGE_NOT_FOUND, SESSION_ARCHIVED, SESSION_NOT_FOUND, engineMessageIdOf, parseQuote, reasoningEffortSchema, type MessageAuthor, type SessionKind, type SessionSource } from '@rerun/contracts'
+import { turnRulesFor } from '@/lib/workspace/features.server'
 
 type ChatRequestBody = {
     agentId?: unknown
@@ -161,13 +162,16 @@ export async function POST(request: Request) {
     }
 
     const isNew = !sessionId
+    const rules = await turnRulesFor(actor)
+    const choice = rules.modelChoice ? { connectionId, model, effort } : {}
+    const privateSetup = rules.privateSetup ? { privateSetup: true } : {}
     return sendTurn({
         target,
         text,
         sender: actor,
         author,
         queued: queued === true,
-        engine: async () => ({ connectionId, model, effort, source, callableAgentIds: await callablePromise, ...(replaceFrom && { replaceFrom }), install: !!install && isNew, userLanguage: install && isNew ? (preferredLanguage(request.headers.get('accept-language')) ?? undefined) : undefined }),
+        engine: async () => ({ ...choice, ...privateSetup, source, callableAgentIds: await callablePromise, ...(replaceFrom && { replaceFrom }), install: !!install && isNew, userLanguage: install && isNew ? (preferredLanguage(request.headers.get('accept-language')) ?? undefined) : undefined }),
         conversationId: sessionId,
         engineSessionId,
         log: `agent=${agentId}`,

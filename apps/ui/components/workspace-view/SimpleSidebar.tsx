@@ -9,6 +9,7 @@ import { memo, useEffect, useMemo, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { TooltipDisabledReason, TooltipLabeled } from '@/components/ui/tooltip'
+import { useWorkspaceFeature } from '@/components/workspace/workspace-features'
 import { WhatsNewCornerCard } from '@/components/changelog/WhatsNewCorner'
 import { GettingStartedPill } from '@/components/foreman/getting-started/GettingStartedPill'
 import { HelpButton } from '@/components/layout/HelpButton'
@@ -26,6 +27,7 @@ import { useWorkspaceAccess } from '@/hooks/useWorkspaceAccess'
 import { accountLabel } from '@/lib/auth/placeholder-email'
 import { readProfile } from '@/lib/auth/user-profile'
 import type { IsoAgent } from '@/lib/board/types'
+import { unseenCountsByAgent } from '@/lib/notifications/unseen-runs'
 import { loadCollapsedBoxes, saveCollapsedBoxes, sidebarSections } from '@/lib/workspace-view'
 import { BoxIcon, CirclePlusIcon, GridIcon, PlusIcon, SearchIcon, SettingsIcon, UsersIcon } from '@/lib/icons'
 import { useAccountStore } from '@/stores/account.store'
@@ -63,6 +65,7 @@ export const SimpleSidebar = memo(function SimpleSidebar({ onOpenCoworker, actio
     const openLibrary = useBuilderDialogsStore(s => s.openLibrary)
     const setNewBoxOpen = useBuilderDialogsStore(s => s.setNewBoxOpen)
     const { needsMachineReason } = useWorkspaceAccess()
+    const createCoworkers = useWorkspaceFeature('createCoworkers')
     const { user, workspace } = useSession()
     const workspaceId = workspace?.id ?? null
     const singleBoxReason = workspace?.is_sandbox ? tAccess('sandboxSingleBox') : undefined
@@ -77,7 +80,8 @@ export const SimpleSidebar = memo(function SimpleSidebar({ onOpenCoworker, actio
         saveCollapsedBoxes(workspaceId, next)
     }
     const [boxDialog, setBoxDialog] = useState<{ kind: BoxDialogKind; boxId: string } | null>(null)
-    const unseenAgents = useMemo(() => new Set(unseenRuns.map(run => run.agent_id)), [unseenRuns])
+    const unseenCounts = useMemo(() => unseenCountsByAgent(unseenRuns), [unseenRuns])
+    const renderTile = (agent: IsoAgent) => <CoworkerTile agent={agent} preview={previews[agent.id]} viewerId={user?.id ?? null} selected={agent.id === selectedAgentId} unseen={unseenCounts.has(agent.id)} unseenCount={unseenCounts.get(agent.id) ?? 0} onOpen={() => onOpenCoworker(agent.id)} actions={actionsFor(agent.id)} />
     const [listElement, setListElement] = useState<HTMLElement | null>(null)
     const listFade = useScrollFade(listElement)
 
@@ -99,20 +103,24 @@ export const SimpleSidebar = memo(function SimpleSidebar({ onOpenCoworker, actio
             <div className="flex items-center gap-1 pt-2 pe-3 pb-1 ps-5">
                 <h2 className="text-xs font-medium text-muted-foreground">{t('label')}</h2>
                 <span className="flex-1" />
-                <TooltipDisabledReason reason={singleBoxReason}>
-                    <TooltipLabeled label={t('newBox')}>
-                        <Button variant="ghost" size="icon-sm" aria-label={t('newBox')} disabled={!!singleBoxReason} onClick={() => setNewBoxOpen(true)}>
-                            <BoxIcon className="size-4" />
-                        </Button>
-                    </TooltipLabeled>
-                </TooltipDisabledReason>
-                <TooltipDisabledReason reason={needsMachineReason ?? undefined}>
-                    <TooltipLabeled label={tBuilder('newCoworker')}>
-                        <Button variant="ghost" size="icon-sm" aria-label={tBuilder('newCoworker')} disabled={!!needsMachineReason} onClick={openNewAgent}>
-                            <PlusIcon className="size-4" />
-                        </Button>
-                    </TooltipLabeled>
-                </TooltipDisabledReason>
+                {createCoworkers && (
+                    <>
+                        <TooltipDisabledReason reason={singleBoxReason}>
+                            <TooltipLabeled label={t('newBox')}>
+                                <Button variant="ghost" size="icon-sm" aria-label={t('newBox')} disabled={!!singleBoxReason} onClick={() => setNewBoxOpen(true)}>
+                                    <BoxIcon className="size-4" />
+                                </Button>
+                            </TooltipLabeled>
+                        </TooltipDisabledReason>
+                        <TooltipDisabledReason reason={needsMachineReason ?? undefined}>
+                            <TooltipLabeled label={tBuilder('newCoworker')}>
+                                <Button variant="ghost" size="icon-sm" aria-label={tBuilder('newCoworker')} disabled={!!needsMachineReason} onClick={openNewAgent}>
+                                    <PlusIcon className="size-4" />
+                                </Button>
+                            </TooltipLabeled>
+                        </TooltipDisabledReason>
+                    </>
+                )}
             </div>
 
             <nav ref={setListElement} aria-label={t('label')} className="me-2 min-h-0 flex-1 overflow-y-auto ps-2" style={{ maskImage: listFade, WebkitMaskImage: listFade }}>
@@ -125,20 +133,22 @@ export const SimpleSidebar = memo(function SimpleSidebar({ onOpenCoworker, actio
                             icon={UsersIcon}
                             title={t('empty')}
                             action={
-                                <div className="flex flex-wrap justify-center gap-2">
-                                    <TooltipDisabledReason reason={needsMachineReason ?? undefined}>
-                                        <Button size="sm" disabled={!!needsMachineReason} onClick={openNewAgent}>
-                                            <CirclePlusIcon className="size-4" />
-                                            {tBuilder('newCoworker')}
-                                        </Button>
-                                    </TooltipDisabledReason>
-                                    <TooltipDisabledReason reason={needsMachineReason ?? undefined}>
-                                        <Button size="sm" variant="outline" disabled={!!needsMachineReason} onClick={() => openLibrary()}>
-                                            <GridIcon className="size-4" />
-                                            {tBuilder('template')}
-                                        </Button>
-                                    </TooltipDisabledReason>
-                                </div>
+                                createCoworkers && (
+                                    <div className="flex flex-wrap justify-center gap-2">
+                                        <TooltipDisabledReason reason={needsMachineReason ?? undefined}>
+                                            <Button size="sm" disabled={!!needsMachineReason} onClick={openNewAgent}>
+                                                <CirclePlusIcon className="size-4" />
+                                                {tBuilder('newCoworker')}
+                                            </Button>
+                                        </TooltipDisabledReason>
+                                        <TooltipDisabledReason reason={needsMachineReason ?? undefined}>
+                                            <Button size="sm" variant="outline" disabled={!!needsMachineReason} onClick={() => openLibrary()}>
+                                                <GridIcon className="size-4" />
+                                                {tBuilder('template')}
+                                            </Button>
+                                        </TooltipDisabledReason>
+                                    </div>
+                                )
                             }
                         />
                     ) : (
@@ -147,7 +157,7 @@ export const SimpleSidebar = memo(function SimpleSidebar({ onOpenCoworker, actio
                             collapsed={collapsed}
                             onToggle={toggleBox}
                             onDialog={(kind, boxId) => setBoxDialog({ kind, boxId })}
-                            renderTile={(agent: IsoAgent) => <CoworkerTile agent={agent} preview={previews[agent.id]} viewerId={user?.id ?? null} selected={agent.id === selectedAgentId} unseen={unseenAgents.has(agent.id)} onOpen={() => onOpenCoworker(agent.id)} actions={actionsFor(agent.id)} />}
+                            renderTile={renderTile}
                         />
                     )}
                 </div>
