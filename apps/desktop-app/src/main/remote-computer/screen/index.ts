@@ -7,7 +7,6 @@ import type { DesktopScreenPermission, RemoteScreenEndReason } from '@rerun/cont
 import { CHANNEL_IDENTITIES } from '../../../shared/channels'
 import { shellPlatform } from '../../identity'
 import { ScreenController, ScreenFailure, type ScreenPermissions } from './controller'
-
 import { helperAvailable, ScreenHelper } from './helper'
 import { hideOverlay, passThroughIds, showOverlay } from './overlay'
 
@@ -52,7 +51,6 @@ async function captureWindow(helper: ScreenHelper, windowId: string, maxWidth: n
     if (!/^\d+$/.test(windowId)) throw new ScreenFailure('invalid', 'Not a window.')
     const dir = await mkdtemp(join(tmpdir(), 'rerun-screen-'))
     try {
-import { CHANNEL_IDENTITIES } from '../../../shared/channels'
         let image: Electron.NativeImage
         if (process.platform === 'win32') {
             const file = join(dir, 'window.bgra')
