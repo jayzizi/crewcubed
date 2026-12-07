@@ -67,7 +67,9 @@ jobs:
       matrix:
         include:
           - name: macOS
-            os: macos-15
+            # Intel runner: GitHub's Apple Silicon (arm64) Macs can go a whole day without a free machine.
+            # One Intel Mac still builds both the Intel and the Apple Silicon app (and the universal helper).
+            os: macos-15-intel
             targets: --mac dmg zip --arm64 --x64
           - name: Windows
             os: windows-latest
