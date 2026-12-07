@@ -77,10 +77,9 @@ chain: a ticket, the browser, a claim back through the scheme.
 
 ## Self-hosted
 
-"Connect to your server" (the menu's Change Server…, or the link under the sign-in methods) asks
-`/api/desktop/config` whether the address is a Rerun hub that serves this version, warns about plain
-http on another machine, and moves the app there: each server keeps its own session. The IPC guard
-follows the server the window shows, not only the configured one.
+Crew Cubed stays on `https://app.crewcubed.com`: the menus have no Change Server… item and the shell
+does not advertise the `server` capability, so the web app shows no "Connect to your server" link.
+The server picker page still opens if the configured server is not a Crew Cubed hub.
 
 ## Native
 
