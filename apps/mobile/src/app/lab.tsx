@@ -5,7 +5,6 @@ import { ScrollView, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { AgentBuddy } from '@/components/buddy/AgentBuddy'
-import { ChipPage, type ChatTab } from '@/components/chat/ChatHeader'
 import { Composer } from '@/components/chat/Composer'
 import { ConversationSkeleton } from '@/components/chat/ConversationSkeleton'
 import { ModelChip, RoundButton } from '@/components/chat/ComposerControls'
@@ -32,18 +31,16 @@ import { BUDDY_MOODS } from '@/components/buddy/look'
 import { CodeField } from '@/components/auth/CodeField'
 import { PhoneField } from '@/components/auth/PhoneField'
 import { ForemanOrb } from '@/components/orb/ForemanOrb'
-import { GlassSurface } from '@/components/ui/GlassSurface'
 import { PillButton } from '@/components/ui/PillButton'
 import { UpdateRequired } from '@/components/update/UpdateRequired'
 import { AppText } from '@/components/ui/AppText'
 import { Badge, type BadgeTone } from '@/components/ui/Badge'
 import { Button, type ButtonVariant } from '@/components/ui/Button'
 import { Chip } from '@/components/ui/Chip'
-import { GLASS_BUTTON_SIZE } from '@/components/ui/GlassButton'
 import { TextField } from '@/components/ui/TextField'
 import { statusLine } from '@/components/ui/status'
 import { environment } from '@/config/environment'
-import { type Coworker, coworkers, MOCK_TRANSCRIPT, MOCK_VOICE_PEAKS, sessions } from '@/mocks/data'
+import { coworkers, MOCK_TRANSCRIPT, MOCK_VOICE_PEAKS, sessions } from '@/mocks/data'
 import { findModel } from '@/mocks/models'
 import { ThemeScope, useTheme } from '@/theme/theme'
 import { palette, radius, spacing, type ColorScheme } from '@/theme/tokens'
@@ -104,29 +101,28 @@ const SCREENS: { label: string; href: Href }[] = [
     { label: 'Controls: menus, picker, pills', href: '/lab-controls' },
     { label: 'Controls, dark', href: '/lab-controls?scheme=dark' },
     { label: 'Crew Cubed on the Home', href: '/lab-foreman' },
-    { label: 'Crew Cubed chat, conversation', href: '/lab-chat?coworker=foreman&tabs=1&state=conversation' },
-    { label: 'Crew Cubed chat, running', href: '/lab-chat?coworker=foreman&tabs=1&state=running' },
-    { label: 'Crew Cubed chat, question', href: '/lab-chat?coworker=foreman&tabs=1&state=question' },
-    { label: 'Crew Cubed chat, empty', href: '/lab-chat?coworker=foreman&tabs=0' },
-    { label: 'Crew Cubed chat, streaming', href: '/lab-chat?coworker=foreman&tabs=1&state=streaming' },
-    { label: 'Crew Cubed chat, loading', href: '/lab-chat?coworker=foreman&tabs=1&state=loading' },
+    { label: 'Crew Cubed chat, General', href: '/lab-chat?coworker=foreman&state=conversation' },
+    { label: 'Crew Cubed chat, running', href: '/lab-chat?coworker=foreman&state=running' },
+    { label: 'Crew Cubed chat, question', href: '/lab-chat?coworker=foreman&state=question' },
+    { label: 'Crew Cubed chat, empty', href: '/lab-chat?coworker=foreman&state=empty' },
+    { label: 'Crew Cubed chat, streaming', href: '/lab-chat?coworker=foreman&state=streaming' },
+    { label: 'Crew Cubed chat, loading', href: '/lab-chat?coworker=foreman&state=loading' },
     { label: 'Perf, 200 messages', href: '/lab-perf' },
-    { label: 'Chat, 1 tab', href: '/lab-chat?tabs=1' },
-    { label: 'Chat, 3 tabs, first active', href: '/lab-chat?tabs=3&active=0' },
-    { label: 'Chat, 6 tabs, middle active', href: '/lab-chat?tabs=6&active=3' },
-    { label: 'Chat, 6 tabs, last active', href: '/lab-chat?tabs=6&active=5' },
-    { label: 'Chat, streaming', href: '/lab-chat?tabs=3&active=1&state=streaming' },
-    { label: 'Chat, loading', href: '/lab-chat?tabs=3&active=1&state=loading' },
-    { label: 'Chat, approval', href: '/lab-chat?tabs=3&active=1&state=approval' },
+    { label: 'Chat, General', href: '/lab-chat' },
+    { label: 'Chat, a thread', href: '/lab-chat?thread=1' },
+    { label: 'Chat, a thread streaming', href: '/lab-chat?thread=1&state=streaming' },
+    { label: 'Chat, a thread loading', href: '/lab-chat?thread=1&state=loading' },
+    { label: 'Chat, a thread asking approval', href: '/lab-chat?thread=1&state=approval' },
+    { label: 'Chat, a new thread', href: '/lab-chat?thread=new&state=empty' },
     { label: 'Reply by quoting', href: '/lab-quote' },
     { label: 'Reply by quoting, dark', href: '/lab-quote?scheme=dark' },
-    { label: 'Threads, General', href: '/lab-threads' },
-    { label: 'Threads, General, dark', href: '/lab-threads?scheme=dark' },
+    { label: 'Threads: General, a tap pushes the thread', href: '/lab-threads' },
+    { label: 'Threads, dark', href: '/lab-threads?scheme=dark' },
     { label: 'Threads, General with no message yet', href: '/lab-threads?general=empty' },
     { label: 'Threads, General alone', href: '/lab-threads?general=empty&threads=none' },
-    { label: 'Conversations A, native menu', href: '/lab-conversations?variant=a' },
-    { label: 'Conversations B, sheet by date', href: '/lab-conversations?variant=b' },
-    { label: 'Conversations C, sheet by state', href: '/lab-conversations?variant=c' },
+    { label: 'Threads sheet', href: '/lab-threads-sheet' },
+    { label: 'Threads sheet, no thread yet', href: '/lab-threads-sheet?threads=none' },
+    { label: 'Threads sheet, loading', href: '/lab-threads-sheet?state=loading' },
     { label: 'Coworker details', href: '/lab-coworker?state=normal' },
     { label: 'Side insets, Home', href: '/lab-insets?screen=home' },
     { label: 'Side insets, coworker details', href: '/lab-insets?screen=coworker' },
@@ -194,8 +190,8 @@ const SCREENS: { label: string; href: Href }[] = [
     { label: 'Provider, OpenRouter', href: '/lab-providers?screen=detail&id=cnx-openrouter' },
     { label: 'Provider, OpenRouter key rejected', href: '/lab-providers?screen=detail&id=cnx-openrouter&state=reconnect' },
     { label: 'Provider, OpenCode key rejected', href: '/lab-providers?screen=detail&id=cnx-opencode&state=reconnect' },
-    { label: 'Provider, Crew Cubed', href: '/lab-providers?screen=detail&id=rerun' },
-    { label: 'Provider, Crew Cubed credits used up', href: '/lab-providers?screen=detail&id=rerun&state=credit' },
+    { label: 'Provider, Rerun', href: '/lab-providers?screen=detail&id=rerun' },
+    { label: 'Provider, Rerun credits used up', href: '/lab-providers?screen=detail&id=rerun&state=credit' },
     { label: 'Provider, OpenRouter, member', href: '/lab-providers?screen=detail&id=cnx-openrouter&role=member' },
     { label: 'Provider, OpenRouter key rejected, member', href: '/lab-providers?screen=detail&id=cnx-openrouter&state=reconnect&role=member' },
     { label: 'Add a provider, member', href: '/lab-providers?screen=add&role=member' },
@@ -230,7 +226,7 @@ const LAB_WORKSPACES: WorkspaceSummary[] = [
     { id: 3, name: 'Northwind', iconUrl: null, plan: 'solo', subscribed: true, role: 'admin' },
     { id: 4, name: 'Broken logo', iconUrl: 'https://example.invalid/logo.png', plan: 'solo', subscribed: false, role: 'admin' },
 ]
-const hitlProps = (toolCallId: string, input: Record<string, unknown>, kind: 'question' | 'approval' | 'secret' | 'takeover' = 'question', output?: unknown) => ({ pending: { kind, toolCallId, input, output }, agentId: 'agent-scout', coworkerName: 'Scout', webUrl: 'https://app.crewcubed.com', onAnswer: noop, onDismiss: noop })
+const hitlProps = (toolCallId: string, input: Record<string, unknown>, kind: 'question' | 'approval' | 'secret' | 'takeover' = 'question', output?: unknown) => ({ pending: { kind, toolCallId, input, output }, agentId: 'agent-scout', coworkerName: 'Scout', webUrl: 'https://app.rerun.build', onAnswer: noop, onDismiss: noop })
 
 // The microphone records for real; the upload and the transcription take a beat, then nothing is sent.
 const LAB_VOICE: VoiceSender = {
@@ -285,10 +281,6 @@ function Pieces({ scheme }: { scheme: ColorScheme }) {
                         <CoworkerRow key={id} coworker={byId(id)} line={statusLine(byId(id), latestOf(id))} minutesAgo={byId(id).updatedMinutesAgo} unread={byId(id).unread} onPress={noop} />
                     ))}
                     <SectionHeader label="Coworkers" count={3} collapsed onToggle={noop} />
-                </View>
-                <View style={{ flexDirection: 'row', gap: spacing.sm, paddingHorizontal: spacing.lg }}>
-                    <LabChip coworker={byId('agent-pulse')} session={{ id: 'pulse-1', title: 'LinkedIn post on pricing', running: true, empty: false }} active />
-                    <LabChip coworker={byId('agent-scout')} session={{ id: 'lab-new', title: null, running: false, empty: true }} active={false} />
                 </View>
                 <View style={{ gap: spacing.sm, paddingHorizontal: spacing.xl }}>
                     <RunStatus coworker={byId('agent-recap')} phase="waking" />
@@ -361,14 +353,6 @@ function Controls({ scheme }: { scheme: ColorScheme }) {
                 </View>
             </View>
         </ThemeScope>
-    )
-}
-
-function LabChip({ coworker, session, active }: { coworker: Coworker; session: ChatTab; active: boolean }) {
-    return (
-        <GlassSurface style={{ borderRadius: GLASS_BUTTON_SIZE / 2, overflow: 'hidden' }}>
-            <ChipPage coworker={coworker} session={session} active={active} width={170} />
-        </GlassSurface>
     )
 }
 
@@ -480,16 +464,12 @@ export default function Lab() {
                     ))}
                 </View>
             </Group>
-            <Group title="Conversation loading: the thread, an unnamed tab">
+            <Group title="Conversation loading">
                 <View style={{ gap: spacing.sm }}>
                     {(['light', 'dark'] as const).map(scheme => (
                         <ThemeScope key={scheme} scheme={scheme}>
                             <View style={{ gap: spacing.xl, padding: spacing.md, borderRadius: radius.lg, backgroundColor: palette[scheme].background, borderWidth: 1, borderColor: palette[scheme].border }}>
                                 <ConversationSkeleton />
-                                <View style={{ flexDirection: 'row', gap: spacing.sm }}>
-                                    <LabChip coworker={byId('agent-pulse')} session={{ id: 'pulse-loading', title: null, running: false, empty: false, loading: true }} active />
-                                    <LabChip coworker={byId('agent-pulse')} session={{ id: 'pulse-loaded', title: 'LinkedIn post on pricing', running: false, empty: false }} active={false} />
-                                </View>
                             </View>
                         </ThemeScope>
                     ))}
@@ -551,7 +531,7 @@ export default function Lab() {
                         <ThemeScope key={scheme} scheme={scheme}>
                             <View style={{ gap: spacing.md, padding: spacing.md, borderRadius: radius.lg, backgroundColor: palette[scheme].background, borderWidth: 1, borderColor: palette[scheme].border }}>
                                 <HitlBlock {...hitlProps('lab-1', { ...LAB_QUESTION, v: 9 })} />
-                                <UnknownCallBlock call={{ toolCallId: 'lab-2', toolName: 'request_signature', input: { reason: 'Sign the NDA with Acme before I send the proposal.' } }} coworkerName="Scout" webUrl="https://app.crewcubed.com" />
+                                <UnknownCallBlock call={{ toolCallId: 'lab-2', toolName: 'request_signature', input: { reason: 'Sign the NDA with Acme before I send the proposal.' } }} coworkerName="Scout" webUrl="https://app.rerun.build" />
                             </View>
                         </ThemeScope>
                     ))}

@@ -22,6 +22,7 @@ import {
     setOrganizationWorkspaceMemberRoleAction,
     takeBackOrganizationCreditAction,
 } from '@/ee/actions/organization.actions'
+import { installOrganizationTemplatesAction } from '@/ee/actions/organization-templates.actions'
 import { creditBalance, type CreditUsage } from '@/ee/lib/billing/credit-usage'
 import { CONSOLE_HOME } from '@/ee/lib/organizations/console-routes'
 import type { OrganizationWorkspaceDetail } from '@/ee/services/organization-workspaces.service'
@@ -38,16 +39,18 @@ import { useConsoleChange } from './useConsoleChange'
 import { useConsoleData } from './useConsoleData'
 import { useTakeBackNotice } from './useTakeBackNotice'
 import { useBuyCredit } from './useBuyCredit'
+import type { PickableTemplate } from './TemplatePicker'
 import { WorkspaceDetailView, type DetailAction } from './WorkspaceDetailView'
+import { WorkspaceModels } from './WorkspaceModels'
 import { WorkspaceUsage } from './WorkspaceUsage'
 
 type Loaded = { workspace: OrganizationWorkspaceDetail }
 
-type WorkspaceDetailScreenProps = { initial: Loaded; initialPeople: WorkspacePeople; usage: Promise<CreditUsage | null> }
+type WorkspaceDetailScreenProps = { initial: Loaded; initialPeople: WorkspacePeople; usage: Promise<CreditUsage | null>; templates: PickableTemplate[] }
 
 const isWaiting = ({ workspace }: Loaded) => isBusy(consoleStatusOf(workspace))
 
-export function WorkspaceDetailScreen({ initial, initialPeople, usage }: WorkspaceDetailScreenProps) {
+export function WorkspaceDetailScreen({ initial, initialPeople, usage, templates }: WorkspaceDetailScreenProps) {
     const workspaceId = initial.workspace.id
     const t = useTranslations('organization')
     const router = useRouter()
@@ -58,6 +61,7 @@ export function WorkspaceDetailScreen({ initial, initialPeople, usage }: Workspa
     const people = useConsoleData(initialPeople, () => listOrganizationWorkspaceMembersAction(workspaceId))
     const reload = () => Promise.all([reloadWorkspace(), reloadConsole()])
     const { pending, run } = useConsoleChange<DetailAction>(reload)
+    const templating = useConsoleChange(reload)
     const credit = useConsoleChange(reload)
     const access = useConsoleChange(() => Promise.all([people.reload(), reload()]))
     const noticeTakeBack = useTakeBackNotice()
@@ -120,6 +124,7 @@ export function WorkspaceDetailScreen({ initial, initialPeople, usage }: Workspa
             reserveMicros={reserveMicros}
             machine={consoleMachineOf(workspace)}
             access={<AccessOfWorkspace workspaceId={workspace.id} block={block} />}
+            models={<ModelsOfWorkspace workspaceId={workspace.id} />}
             usage={
                 <Suspense fallback={<WorkspaceUsage balance={null} usage={null} />}>
                     <SpentCredit usage={usage} usedMicros={workspace.usedMicros} leftMicros={workspace.leftMicros} />
@@ -150,6 +155,15 @@ export function WorkspaceDetailScreen({ initial, initialPeople, usage }: Workspa
             onArchive={() => run('archive', () => archiveOrganizationWorkspaceAction(workspaceId))}
             onRestore={() => run('restore', () => restoreOrganizationWorkspaceAction(workspaceId))}
             onDelete={() => run('delete', () => deleteOrganizationWorkspaceAction(workspaceId), { leave: leaveDeleted })}
+            templates={templates}
+            onInstallTemplates={templateIds => {
+                const name = shown.name
+                const installing = toast.loading(t('templates.install.started', { name }))
+                void templating.change(() => installOrganizationTemplatesAction(workspaceId, templateIds)).then(result => {
+                    toast.dismiss(installing)
+                    if (result.ok && 'installed' in result) toast.success(t('templates.install.done', { count: Number(result.installed), name }))
+                })
+            }}
         />
     )
 }
@@ -163,4 +177,9 @@ function SpentCredit({ usage, usedMicros, leftMicros }: { usage: Promise<CreditU
 
 function AccessOfWorkspace({ workspaceId, block }: { workspaceId: number; block: WriteBlock | null }) {
     return <WorkspaceAccess workspaceId={workspaceId} blockReason={useBlockReason(block)} />
+}
+
+// Its models spend the organization's money: owners only, like the Models page.
+function ModelsOfWorkspace({ workspaceId }: { workspaceId: number }) {
+    return <WorkspaceModels workspaceId={workspaceId} blockReason={useBlockReason(useWriteBlock('owner'))} />
 }

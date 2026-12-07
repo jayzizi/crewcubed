@@ -13,7 +13,8 @@
         "switch": "{name}, çalışma alanını değiştir",
         "alerts": "{count, plural, one {# sizi bekliyor} other {# sizi bekliyor}}",
         "billing": "Faturalandırma",
-        "offer": "White label"
+        "offer": "White label",
+        "templates": "Şablonlar"
     },
     "suspended": {
         "title": "Bu kuruluş askıya alındı",
@@ -81,7 +82,9 @@
             "description": "Şimdi bir tane ekleyin: bugün orantılı olarak tahsil edilir ve her çalışma alanı yeni toplamın fiyatını alır.",
             "add": "Aylık {amount} daha fazlasına bir çalışma alanı ekle"
         },
-        "noCreditHint": "Yok: coworker'ları kendi Claude veya ChatGPT'leriyle çalışır."
+        "noCreditHint": "Yok: coworker'ları kendi Claude veya ChatGPT'leriyle çalışır.",
+        "templates": "Şablonlar",
+        "templatesHint": "Çalışma alanı kurulduktan sonra yüklenir. Her biri bir kopyadır."
     },
     "detail": {
         "open": "Aç",
@@ -98,7 +101,8 @@
         "noCredit": "Henüz kredi yok",
         "unspent": "Henüz harcanmadı",
         "daysLeft": "{days, plural, =0 {Bir günden az kaldı} one {Yaklaşık # gün kaldı} other {Yaklaşık # gün kaldı}}",
-        "ownAi": "Kredi verilmedi: coworker'ları kendi yapay zekâlarıyla çalışır."
+        "ownAi": "Kredi verilmedi: coworker'ları kendi yapay zekâlarıyla çalışır.",
+        "installTemplate": "Şablon yükle"
     },
     "people": {
         "you": "Siz",
@@ -320,6 +324,33 @@
             "dark": "Koyu",
             "handle": "Açık ve koyu tema arasındaki ayrımı kaydır",
             "handleValue": "%{light} açık, %{dark} koyu"
+        },
+        "images": {
+            "title": "Coworker görselleri",
+            "hint": "Müşterileriniz her coworker için bunlardan birini seçer. Kare görseller en iyi sonucu verir: görselleri kırpar ve yeniden boyutlandırırız.",
+            "add": "Görsel ekle",
+            "drop": "Eklemek için görselleri bırakın",
+            "emptyTitle": "Henüz görsel yok",
+            "emptyHint": "PNG, JPEG veya WebP dosyalarını buraya bırakın ya da seçmek için tıklayın.",
+            "name": "Görsel adı",
+            "namePlaceholder": "Ad",
+            "remove": "{name} öğesini kaldır",
+            "chiefOfStaff": "Chief of Staff",
+            "chiefOfStaffName": "Chief of Staff",
+            "chiefOfStaffHint": "Yönettiğiniz her çalışma alanında gösterilir.",
+            "chiefOfStaffInitials": "Görsel yoksa baş harflerini gösterir.",
+            "upload": "Yükle",
+            "replace": "Değiştir",
+            "useInitials": "Baş harfleri kullan",
+            "problems": {
+                "type": "{name} bir PNG, JPEG veya WebP görseli değil.",
+                "tooLarge": "{name} {max} MB sınırını aşıyor."
+            }
+        },
+        "themeLink": {
+            "title": "Tema",
+            "description": "Uygulamanın her rengi, yazı tipi ve köşesi, açık ve koyu modda.",
+            "open": "Temayı düzenle"
         }
     },
     "domains": {
@@ -529,7 +560,9 @@
     "preview": {
         "titles": {
             "app": "Uygulamanın önizlemesi",
-            "auth": "Giriş sayfasının önizlemesi"
+            "auth": "Giriş sayfasının önizlemesi",
+            "components": "Uygulama bileşenlerinin önizlemesi",
+            "dialog": "Bir iletişim kutusunun önizlemesi"
         },
         "admin": "Yönetici",
         "search": "Ara",
@@ -555,7 +588,60 @@
             "echo": "CRM eşitlemesi",
             "vega": "Bu hafta dört yeni müşteri adayı."
         },
-        "signIn": "{name} hesabınızda oturum açın"
+        "signIn": "{name} hesabınızda oturum açın",
+        "components": {
+            "title": "Haftalık rapor",
+            "subtitle": "Uygulamanın her parçası, sizin temanızla.",
+            "buttons": "Düğmeler",
+            "primary": "Yeni coworker",
+            "secondary": "İkincil",
+            "outline": "Çerçeveli",
+            "ghost": "Hayalet",
+            "destructive": "Sil",
+            "disabled": "Devre dışı",
+            "fields": "Alanlar",
+            "fieldLabel": "Şirket adı",
+            "fieldHint": "Müşterileriniz onu böyle görür.",
+            "fieldValue": "Northwind",
+            "fieldError": "E-posta",
+            "fieldErrorText": "Geçerli bir e-posta adresi girin",
+            "choices": "Seçenekler",
+            "day": "Gün",
+            "week": "Hafta",
+            "month": "Ay",
+            "toggle": "Günlük özet",
+            "checkbox": "Bana bir kopya gönder",
+            "tabAll": "Tümü",
+            "tabMine": "Benim",
+            "cards": "Kartlar",
+            "cardTitle": "Aylık kapanış",
+            "cardBody": "Ledger 214 işlemi mutabık kıldı.",
+            "credit": "Kullanılan kredi",
+            "statuses": "Durumlar",
+            "done": "Tamamlandı",
+            "working": "Çalışıyor",
+            "needsYou": "Sizi bekliyor",
+            "failed": "Başarısız",
+            "badge": "Yeni",
+            "brandText": "Marka metni",
+            "text": "Metin",
+            "body": "Nova yanıtı hazırladı ve onayınızı bekliyor.",
+            "muted": "3 dakika önce güncellendi",
+            "code": "npm run report",
+            "alertInfo": "Engine bekleniyor",
+            "alertWarning": "Şu an yavaş",
+            "alertError": "Gmail bağlantısı kesildi",
+            "alerts": "Uyarılar"
+        },
+        "dialog": {
+            "title": "Bir ekip arkadaşını davet edin",
+            "description": "Çalışma alanına katılması için bir e-posta alır.",
+            "email": "E-posta",
+            "role": "Rol",
+            "member": "Üye",
+            "admin": "Yönetici",
+            "send": "Davet gönder"
+        }
     },
     "start": {
         "title": "White label",
@@ -790,6 +876,10 @@
             "webhooks": {
                 "label": "Webhook'lar",
                 "description": "Olayları başka araçlara gönderme"
+            },
+            "rerunTemplates": {
+                "label": "Rerun şablonları",
+                "description": "Kütüphanedeki ücretsiz Rerun şablonları"
             }
         },
         "lockedByConfig": "Coworker kurulumu gizliyken kapalı",
@@ -823,31 +913,279 @@
             "label": "Anahtar",
             "replace": "Yeni anahtar",
             "current": "Sonu {hint} ile biten anahtar",
-            "helper": "OpenRouter ile doğrulanır, ardından şifreli saklanır. Müşterilerinize asla ulaşmaz.",
             "save": "Anahtarı kaydet",
             "remove": "Anahtarı kaldır",
-            "removeConfirm": {
-                "title": "OpenRouter anahtarınız kaldırılsın mı?",
-                "description": "Tüm çalışma alanları kredinize geri döner. Kredisi olmayan çalışma alanı durur."
+            "organization": {
+                "helper": "OpenRouter ile doğrulanır, ardından şifreli saklanır. Müşterilerinize asla ulaşmaz.",
+                "refused": "OpenRouter anahtarınızı reddetti: müşterilerinizin coworker'ları durduruldu. Yeni bir anahtar yapıştırın.",
+                "outOfFunds": "OpenRouter anahtarınızın bakiyesi bitti: bakiye ekleyene kadar müşterilerinizin coworker'ları durduruldu.",
+                "removeConfirm": {
+                    "title": "OpenRouter anahtarınız kaldırılsın mı?",
+                    "description": "Kendi anahtarı olmayan her çalışma alanı kredinize geri döner. Kredisi olmayan çalışma alanı durur."
+                }
+            },
+            "workspace": {
+                "helper": "Bu çalışma alanının harcaması sizin anahtarınız yerine bu anahtardan karşılanır. Şifreli saklanır, müşteriye asla gösterilmez.",
+                "refused": "OpenRouter bu çalışma alanının anahtarını reddetti: coworker'ları durduruldu. Yeni bir anahtar yapıştırın.",
+                "outOfFunds": "Bu çalışma alanının anahtarının bakiyesi bitti: bakiye ekleyene kadar coworker'ları durduruldu.",
+                "removeConfirm": {
+                    "title": "Bu çalışma alanının anahtarı kaldırılsın mı?",
+                    "description": "Çalışma alanı anahtarınıza, anahtarınız yoksa kredinize geri döner."
+                }
             }
         },
-        "keyError": {
-            "refused": "OpenRouter anahtarınızı reddetti: müşterilerinizin coworker'ları durduruldu. Yeni bir anahtar yapıştırın.",
-            "outOfFunds": "OpenRouter anahtarınızın bakiyesi bitti: bakiye ekleyene kadar müşterilerinizin coworker'ları durduruldu."
-        },
         "tiers": {
-            "title": "Modeller",
-            "hint": "Müşterilerinizin seçtiği her seviyenin arkasındaki OpenRouter modeli. Boş bırakılırsa varsayılan model kalır.",
             "fast": "Hızlı",
             "balanced": "Dengeli",
-            "smart": "Akıllı"
+            "smart": "Akıllı",
+            "descriptions": {
+                "fast": "Hızlı yanıtlar ve basit görevler",
+                "balanced": "İşin çoğu, makul bir fiyata",
+                "smart": "Uzun ve zor görevler"
+            }
         },
         "cap": {
             "title": "Aylık limit",
-            "label": "Çalışma alanı başına, dolar cinsinden",
-            "helper": "Bir takvim ayında anahtarınızdan bu kadar harcayan çalışma alanı, sonraki aya kadar durur.",
             "none": "Limit yok",
-            "invalid": "0'dan büyük bir tutar girin"
+            "invalid": "0'dan büyük bir tutar girin",
+            "defaultLabel": "Varsayılan olarak çalışma alanı başına, dolar cinsinden",
+            "defaultHelper": "Bir takvim ayında bu kadar harcayan çalışma alanı, sonraki aya kadar durur. Her çalışma alanının kendi limiti olabilir."
+        },
+        "catalog": {
+            "title": "Katalog",
+            "hint": "Müşterilerinizin seçtiği modeller. İlk üçü yerleşik seviyelerdir: takma adlarını korurlar, böylece bunlara ayarlı coworker'lar çalışmaya devam eder.",
+            "lockedHint": "Krediniz kullanılırken müşterileriniz üç yerleşik seviye arasından seçer.",
+            "needsKey": "Kendi kataloğunuz OpenRouter anahtarınızla çalışır",
+            "add": "Model ekle",
+            "search": "{count, number} OpenRouter modelinde ara",
+            "searchEmpty": "Eşleşen OpenRouter modeli yok",
+            "facts": "{context} · giriş {input} · çıkış {output}, 1M token başına",
+            "context": "{context} bağlam",
+            "level": "Yerleşik",
+            "noDescription": "Açıklama yok",
+            "edit": "Düzenle: {name}",
+            "remove": "Kaldır: {name}",
+            "removeShort": "Kaldır",
+            "done": "Bitti",
+            "alias": "Takma ad: {id}",
+            "changeModel": "Modeli değiştir",
+            "useBuiltInModel": "Yerleşik modeli kullan",
+            "name": "Ad",
+            "description": "Kısa açıklama",
+            "descriptionPlaceholder": "En iyi olduğu iş"
+        },
+        "workspace": {
+            "title": "Modeller",
+            "useDefaults": "Varsayılanlarınızı kullanın",
+            "useDefaultsHint": "<link>Modeller</link> sayfasında ayarlanır",
+            "discard": "Vazgeç",
+            "allowedCount": "{count, number} / {total, number} izinli",
+            "allow": "İzin ver: {name}",
+            "default": "Varsayılan",
+            "makeDefault": "Varsayılan yap",
+            "cap": "Aylık limit, dolar cinsinden",
+            "capHelper": "Limite ulaşıldığında coworker'ları sonraki aya kadar durur.",
+            "capFollows": "Varsayılan limitiniz.",
+            "capInvalid": "0'dan büyük bir tutar girin",
+            "noCap": "Limit yok",
+            "spentLabel": "Bu ay",
+            "spentOf": "{spent} / {cap}",
+            "key": {
+                "title": "Kendi OpenRouter anahtarı",
+                "onOwn": "Bu çalışma alanı kendi anahtarıyla çalışır.",
+                "onOrganization": "Anahtarı yoksa sizin anahtarınızla veya kredinizle çalışır."
+            }
+        }
+    },
+    "theme": {
+        "title": "Tema",
+        "back": "Marka",
+        "light": "Açık",
+        "dark": "Koyu",
+        "changed": "Değişti",
+        "reset": "Varsayılana sıfırla",
+        "resetAll": "Tüm temayı sıfırla",
+        "resetAllConfirm": {
+            "title": "Tüm tema sıfırlansın mı?",
+            "description": "Tüm renkler, yazı tipleri ve gelişmiş CSS varsayılanlara döner. Siz kaydedene kadar müşterileriniz için hiçbir şey değişmez.",
+            "confirm": "Sıfırla"
+        },
+        "edit": "Düzenle: {name}",
+        "value": "Değer",
+        "valueHint": "Onaltılık bir renk veya oklch(0.6 0.2 260) gibi herhangi bir CSS rengi.",
+        "valueInvalid": "Bu alanın kabul ettiği bir değer değil",
+        "tabs": {
+            "colors": "Renkler",
+            "fonts": "Yazı tipleri",
+            "shape": "Biçim",
+            "css": "Gelişmiş CSS"
+        },
+        "groups": {
+            "backgrounds": "Arka planlar",
+            "text": "Metin",
+            "borders": "Kenarlıklar",
+            "brand": "Marka",
+            "status": "Durum",
+            "chat": "Sohbet",
+            "sidebar": "Kenar çubuğu",
+            "radius": "Köşeler",
+            "shadows": "Gölgeler"
+        },
+        "variables": {
+            "background": "Sayfa",
+            "card": "Kartlar",
+            "popover": "Menüler",
+            "primary": "Ana düğme",
+            "secondary": "İkincil düğme",
+            "muted": "Sakin yüzeyler",
+            "accent": "Üzerine gelme",
+            "frame": "Pencere çerçevesi",
+            "foreground": "Metin",
+            "card-foreground": "Kartlardaki metin",
+            "popover-foreground": "Menülerdeki metin",
+            "primary-foreground": "Ana düğmedeki metin",
+            "secondary-foreground": "İkincil düğmelerdeki metin",
+            "muted-foreground": "İkincil metin",
+            "accent-foreground": "Üzerine gelince metin",
+            "border": "Kenarlıklar",
+            "input": "Alanlar",
+            "ring": "Odak halkası",
+            "brand": "Marka",
+            "brand-text": "Marka metni",
+            "brand-tint": "Marka açık tonu",
+            "brand-ink": "Markanın üzerindeki metin",
+            "brand-chart": "Grafikler",
+            "success": "Tamamlandı",
+            "warning": "Uyarı",
+            "info": "Bekliyor",
+            "attention": "Bir insan gerekiyor",
+            "destructive": "Hata",
+            "destructive-foreground": "Hatanın üzerindeki metin",
+            "bubble": "Sizin mesajınız",
+            "bubble-ink": "Mesajınızdaki metin",
+            "sidebar": "Kenar çubuğu",
+            "sidebar-foreground": "Kenar çubuğu metni",
+            "sidebar-primary": "Kenar çubuğu seçimi",
+            "sidebar-primary-foreground": "Seçimin üzerindeki metin",
+            "sidebar-accent": "Kenar çubuğunda üzerine gelme",
+            "sidebar-accent-foreground": "Kenar çubuğunda üzerine gelince metin",
+            "sidebar-border": "Kenar çubuğu kenarlığı",
+            "radius": "Köşe yarıçapı",
+            "relief-solid": "Düğme kabartması",
+            "relief-subtle": "Alan kabartması"
+        },
+        "warnings": {
+            "title": "{count, plural, one {# şey kontrol edilmeli} other {# şey kontrol edilmeli}}",
+            "contrast": "{name}, {on} üzerinde zor okunuyor ({ratio}:1, önerilen {least}:1)",
+            "status": "{name}, {status} durum rengine benziyor",
+            "hint": "Kaydetme yine de çalışır: bunlar öneridir."
+        },
+        "fonts": {
+            "text": "Metin",
+            "heading": "Başlıklar",
+            "code": "Kod",
+            "googleHint": "Google yazı tipleri kaydettiğinizde sunucularımıza kopyalanır: müşterilerinizin tarayıcıları Google'a hiç bağlanmaz.",
+            "googlePlaceholder": "Yazı tipi ara",
+            "file": "Yazı tipi yükle",
+            "fileHint": "WOFF2, en fazla 2 MB.",
+            "fallback": "Arapça ve İbranice kendi yazı tiplerini korur.",
+            "noResults": "Eşleşen yazı tipi yok"
+        },
+        "css": {
+            "title": "Gelişmiş CSS",
+            "hint": "Temadan sonra olduğu gibi eklenir. @import ve diğer sitelere bağlantılar kaldırılır. En fazla {max, number} karakter.",
+            "risk": "Buradaki kurallar uygulamayı müşterileriniz için bozabilir. Konsol her zaman okunaklı kalır, böylece geri dönüp düzeltebilirsiniz."
+        },
+        "transfer": {
+            "menu": "İçe veya dışa aktar",
+            "importJson": "JSON tema içe aktar",
+            "pasteShadcn": "shadcn teması yapıştır",
+            "export": "JSON olarak dışa aktar",
+            "pasteTitle": "shadcn teması yapıştır",
+            "pasteDescription": "ui.shadcn.com/themes veya tweakcn içindeki :root ve .dark blokları, olduğu gibi.",
+            "pasteApply": "Uygula",
+            "pasteInvalid": ":root veya .dark bloğu bulunamadı",
+            "importInvalid": "Bu dosya dışa aktarılmış bir tema değil."
+        },
+        "surfaces": {
+            "app": "Uygulama",
+            "auth": "Giriş",
+            "components": "Bileşenler",
+            "dialog": "İletişim kutusu"
+        },
+        "split": "Bölünmüş",
+        "groupHints": {
+            "backgrounds": "Sayfa, kartlar, menüler ve düğmeler",
+            "text": "Her metin, her arka planda",
+            "borders": "Çizgiler, alanlar ve odak halkası",
+            "brand": "Sizin renginiz: sinyaller, rozetler, bağlantılar",
+            "status": "Tamamlandı, uyarı, bekliyor, hata",
+            "chat": "Müşterilerinizin mesajlarının balonu",
+            "sidebar": "Uygulamanın solundaki sütun",
+            "radius": "Her köşenin ne kadar yuvarlak olduğu",
+            "shadows": "Düğme ve alanların kabartması"
+        },
+        "previewTitle": "Önizleme",
+        "previewMode": "Açık veya koyu"
+    },
+    "templates": {
+        "title": "Şablonlar",
+        "new": "Yeni şablon",
+        "empty": {
+            "title": "Henüz şablon yok",
+            "description": "Bir kez kurduğunuz coworker'ları kaydedin, ardından her müşteri çalışma alanına yükleyin."
+        },
+        "board": "{name}, {count, plural, one {# coworker} other {# coworker}}",
+        "noDescription": "Açıklama yok",
+        "coworkers": "{count, plural, one {# coworker} other {# coworker}}",
+        "installs": "{count, plural, =0 {Hiç yüklenmedi} one {Bir kez yüklendi} other {# kez yüklendi}}",
+        "menu": "İşlemler: {name}",
+        "recapture": "Yeniden kaydet",
+        "saved": "{name} kaydedildi. Konsoldan müşterilerinize sunun.",
+        "recaptureGone": "Geldiği çalışma alanı silindi",
+        "delete": "Sil",
+        "deleteConfirm": {
+            "title": "{name} silinsin mi?",
+            "description": "Müşteriler artık bu şablonu yükleyemez. Önceden yüklenmiş coworker'lar olduğu gibi kalır.",
+            "confirm": "Şablonu sil"
+        },
+        "reach": {
+            "label": "Kimler yükleyebilir",
+            "internal": {
+                "label": "Dahili",
+                "summary": "Yalnızca ekibiniz yükler"
+            },
+            "all": {
+                "label": "Tüm çalışma alanları",
+                "summary": "Her müşteri kütüphanesinde"
+            },
+            "chosen": {
+                "label": "Seçilen çalışma alanları",
+                "summary": "Yalnızca seçtikleriniz"
+            },
+            "chosenCount": "{count, plural, =0 {Çalışma alanı yok} one {# çalışma alanı} other {# çalışma alanı}}",
+            "search": "Çalışma alanı ara",
+            "noMatch": "Eşleşen çalışma alanı yok",
+            "dialogTitle": "Kimler yükleyebilir: {name}",
+            "dialogDescription": "Yükleme bir kopya oluşturur: burada yapılan bir değişiklik, önceden yüklenmiş coworker'ları asla etkilemez."
+        },
+        "create": {
+            "title": "Yeni şablon",
+            "description": "Coworker'larını kopyalayacağı çalışma alanını seçin.",
+            "name": "Ad",
+            "namePlaceholder": "Diş kliniği resepsiyonu",
+            "summary": "Açıklama",
+            "summaryPlaceholder": "Bu coworker'ların bir müşteri için yaptıkları",
+            "source": "Kaynak",
+            "coworkers": "{count, plural, one {# coworker} other {# coworker}}",
+            "continue": "Coworker'ları seç"
+        },
+        "install": {
+            "title": "Yükleme hedefi: {name}",
+            "description": "Her şablon, coworker'larının bir kopyasını ekler.",
+            "submit": "{count, plural, =0 {Yükle} one {# şablon yükle} other {# şablon yükle}}",
+            "started": "Yükleniyor: {name}…",
+            "done": "{count, plural, one {# coworker yüklendi} other {# coworker yüklendi}}: {name}"
         }
     }
 }

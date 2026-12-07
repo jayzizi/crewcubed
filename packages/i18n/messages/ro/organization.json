@@ -13,7 +13,8 @@
         "switch": "{name}, schimbați spațiul de lucru",
         "alerts": "{count, plural, one {# vă așteaptă} few {# vă așteaptă} other {# vă așteaptă}}",
         "billing": "Facturare",
-        "offer": "White label"
+        "offer": "White label",
+        "templates": "Șabloane"
     },
     "suspended": {
         "title": "Această organizație este suspendată",
@@ -81,7 +82,9 @@
             "description": "Adăugați unul acum: se facturează astăzi, proporțional, și fiecare spațiu de lucru primește prețul noului total.",
             "add": "Adăugați un spațiu de lucru pentru încă {amount} pe lună"
         },
-        "noCreditHint": "Fără: coworkerii lor rulează pe propriul Claude sau ChatGPT."
+        "noCreditHint": "Fără: coworkerii lor rulează pe propriul Claude sau ChatGPT.",
+        "templates": "Șabloane",
+        "templatesHint": "Se instalează după ce spațiul de lucru este configurat. Fiecare este o copie."
     },
     "detail": {
         "open": "Deschideți",
@@ -98,7 +101,8 @@
         "noCredit": "Niciun credit deocamdată",
         "unspent": "Necheltuit deocamdată",
         "daysLeft": "{days, plural, =0 {Mai puțin de o zi rămasă} one {Mai este aproximativ # zi} few {Mai sunt aproximativ # zile} other {Mai sunt aproximativ # de zile}}",
-        "ownAi": "Fără credit acordat: coworkerii lor rulează pe propriul AI."
+        "ownAi": "Fără credit acordat: coworkerii lor rulează pe propriul AI.",
+        "installTemplate": "Instalați un șablon"
     },
     "people": {
         "you": "Dumneavoastră",
@@ -320,6 +324,33 @@
             "dark": "Întunecat",
             "handle": "Mutați separarea dintre tema luminoasă și cea întunecată",
             "handleValue": "{light}% luminos, {dark}% întunecat"
+        },
+        "images": {
+            "title": "Imaginile coworkerilor",
+            "hint": "Clienții dumneavoastră aleg una dintre ele pentru fiecare coworker. Imaginile pătrate funcționează cel mai bine: le decupăm și le redimensionăm.",
+            "add": "Adăugați imagini",
+            "drop": "Trageți imagini aici pentru a le adăuga",
+            "emptyTitle": "Încă nu există imagini",
+            "emptyHint": "Trageți aici fișiere PNG, JPEG sau WebP ori faceți clic pentru a le alege.",
+            "name": "Numele imaginii",
+            "namePlaceholder": "Nume",
+            "remove": "Eliminați {name}",
+            "chiefOfStaff": "Chief of Staff",
+            "chiefOfStaffName": "Chief of Staff",
+            "chiefOfStaffHint": "Afișat în fiecare spațiu de lucru pe care îl administrați.",
+            "chiefOfStaffInitials": "Fără imagine, afișează inițialele.",
+            "upload": "Încărcați",
+            "replace": "Înlocuiți",
+            "useInitials": "Folosiți inițialele",
+            "problems": {
+                "type": "{name} nu este o imagine PNG, JPEG sau WebP.",
+                "tooLarge": "{name} depășește {max} MB."
+            }
+        },
+        "themeLink": {
+            "title": "Temă",
+            "description": "Fiecare culoare, font și colț al aplicației, în modul luminos și întunecat.",
+            "open": "Editați tema"
         }
     },
     "domains": {
@@ -529,7 +560,9 @@
     "preview": {
         "titles": {
             "app": "Previzualizarea aplicației",
-            "auth": "Previzualizarea paginii de conectare"
+            "auth": "Previzualizarea paginii de conectare",
+            "components": "Previzualizarea componentelor aplicației",
+            "dialog": "Previzualizarea unei ferestre de dialog"
         },
         "admin": "Administrator",
         "search": "Căutare",
@@ -555,7 +588,60 @@
             "echo": "Sincronizați CRM-ul",
             "vega": "Patru leaduri noi săptămâna aceasta."
         },
-        "signIn": "Conectați-vă la {name}"
+        "signIn": "Conectați-vă la {name}",
+        "components": {
+            "title": "Raport săptămânal",
+            "subtitle": "Fiecare element al aplicației, în tema dumneavoastră.",
+            "buttons": "Butoane",
+            "primary": "Coworker nou",
+            "secondary": "Secundar",
+            "outline": "Contur",
+            "ghost": "Transparent",
+            "destructive": "Ștergeți",
+            "disabled": "Dezactivat",
+            "fields": "Câmpuri",
+            "fieldLabel": "Numele companiei",
+            "fieldHint": "Așa cum îl văd clienții dumneavoastră.",
+            "fieldValue": "Northwind",
+            "fieldError": "E-mail",
+            "fieldErrorText": "Introduceți o adresă de e-mail validă",
+            "choices": "Opțiuni",
+            "day": "Zi",
+            "week": "Săptămână",
+            "month": "Lună",
+            "toggle": "Rezumat zilnic",
+            "checkbox": "Trimiteți-mi o copie",
+            "tabAll": "Toate",
+            "tabMine": "Ale mele",
+            "cards": "Carduri",
+            "cardTitle": "Închiderea lunii",
+            "cardBody": "Ledger a reconciliat 214 tranzacții.",
+            "credit": "Credit folosit",
+            "statuses": "Stări",
+            "done": "Gata",
+            "working": "La lucru",
+            "needsYou": "Are nevoie de dumneavoastră",
+            "failed": "Eșuat",
+            "badge": "Nou",
+            "brandText": "Text de brand",
+            "text": "Text",
+            "body": "Nova a redactat răspunsul și așteaptă aprobarea dumneavoastră.",
+            "muted": "Actualizat acum 3 minute",
+            "code": "npm run report",
+            "alertInfo": "Se așteaptă motorul",
+            "alertWarning": "Lent în acest moment",
+            "alertError": "Gmail deconectat",
+            "alerts": "Alerte"
+        },
+        "dialog": {
+            "title": "Invitați un coleg",
+            "description": "Primește un e-mail pentru a se alătura spațiului de lucru.",
+            "email": "E-mail",
+            "role": "Rol",
+            "member": "Membru",
+            "admin": "Administrator",
+            "send": "Trimiteți invitația"
+        }
     },
     "start": {
         "title": "White label",
@@ -790,6 +876,10 @@
             "webhooks": {
                 "label": "Webhookuri",
                 "description": "Trimiteți evenimente către alte instrumente"
+            },
+            "rerunTemplates": {
+                "label": "Șabloane Rerun",
+                "description": "Șabloanele gratuite Rerun din bibliotecă"
             }
         },
         "lockedByConfig": "Dezactivat cât timp configurarea coworkerilor este ascunsă",
@@ -823,31 +913,279 @@
             "label": "Cheie",
             "replace": "Cheie nouă",
             "current": "Cheie care se termină în {hint}",
-            "helper": "Verificată la OpenRouter, apoi păstrată criptat. Nu ajunge niciodată la clienții dumneavoastră.",
             "save": "Salvați cheia",
             "remove": "Eliminați cheia",
-            "removeConfirm": {
-                "title": "Eliminați cheia OpenRouter?",
-                "description": "Toate spațiile de lucru revin la creditul dumneavoastră. Unul fără credit se oprește."
+            "organization": {
+                "helper": "Verificată la OpenRouter, apoi păstrată criptat. Nu ajunge niciodată la clienții dumneavoastră.",
+                "refused": "OpenRouter a refuzat cheia dumneavoastră: coworkerii clienților sunt opriți. Lipiți una nouă.",
+                "outOfFunds": "Cheia dumneavoastră OpenRouter nu mai are fonduri: coworkerii clienților sunt opriți până când adăugați fonduri.",
+                "removeConfirm": {
+                    "title": "Eliminați cheia OpenRouter?",
+                    "description": "Fiecare spațiu de lucru fără cheie proprie revine la creditul dumneavoastră. Unul fără credit se oprește."
+                }
+            },
+            "workspace": {
+                "helper": "Cheltuielile acestui spațiu de lucru trec pe această cheie, nu pe a dumneavoastră. Păstrată criptat, nu este arătată niciodată clientului.",
+                "refused": "OpenRouter a refuzat cheia acestui spațiu de lucru: coworkerii lui sunt opriți. Lipiți una nouă.",
+                "outOfFunds": "Cheia acestui spațiu de lucru nu mai are fonduri: coworkerii lui sunt opriți până când adăugați fonduri.",
+                "removeConfirm": {
+                    "title": "Eliminați cheia acestui spațiu de lucru?",
+                    "description": "Revine la cheia dumneavoastră sau, fără ea, la creditul dumneavoastră."
+                }
             }
         },
-        "keyError": {
-            "refused": "OpenRouter a refuzat cheia dumneavoastră: coworkerii clienților sunt opriți. Lipiți una nouă.",
-            "outOfFunds": "Cheia dumneavoastră OpenRouter nu mai are fonduri: coworkerii clienților sunt opriți până când adăugați fonduri."
-        },
         "tiers": {
-            "title": "Modele",
-            "hint": "Modelul OpenRouter din spatele fiecărui nivel ales de clienți. Lăsat gol, rămâne modelul implicit.",
             "fast": "Rapid",
             "balanced": "Echilibrat",
-            "smart": "Inteligent"
+            "smart": "Inteligent",
+            "descriptions": {
+                "fast": "Răspunsuri rapide și sarcini simple",
+                "balanced": "Majoritatea muncii, la un preț corect",
+                "smart": "Sarcini lungi și dificile"
+            }
         },
         "cap": {
             "title": "Plafon lunar",
-            "label": "Per spațiu de lucru, în dolari",
-            "helper": "Un spațiu de lucru care cheltuie această sumă din cheia dumneavoastră într-o lună calendaristică se oprește până luna următoare.",
             "none": "Fără plafon",
-            "invalid": "Introduceți o sumă mai mare de 0"
+            "invalid": "Introduceți o sumă mai mare de 0",
+            "defaultLabel": "Implicit per spațiu de lucru, în dolari",
+            "defaultHelper": "Un spațiu de lucru care cheltuie această sumă într-o lună calendaristică se oprește până luna următoare. Fiecare spațiu de lucru poate avea propriul plafon."
+        },
+        "catalog": {
+            "title": "Catalog",
+            "hint": "Modelele din care aleg clienții dumneavoastră. Primele trei sunt nivelurile integrate: își păstrează aliasul, astfel coworkerii setați pe ele continuă să funcționeze.",
+            "lockedHint": "Pe creditul dumneavoastră, clienții aleg dintre cele trei niveluri integrate.",
+            "needsKey": "Catalogul propriu funcționează cu cheia dumneavoastră OpenRouter",
+            "add": "Adăugați un model",
+            "search": "Căutați printre modelele OpenRouter ({count, number})",
+            "searchEmpty": "Niciun model OpenRouter nu corespunde",
+            "facts": "{context} · {input} intrare · {output} ieșire per 1 mil.",
+            "context": "Context {context}",
+            "level": "Integrat",
+            "noDescription": "Fără descriere",
+            "edit": "Editați {name}",
+            "remove": "Eliminați {name}",
+            "removeShort": "Eliminați",
+            "done": "Gata",
+            "alias": "Alias {id}",
+            "changeModel": "Schimbați modelul",
+            "useBuiltInModel": "Folosiți modelul integrat",
+            "name": "Nume",
+            "description": "Descriere scurtă",
+            "descriptionPlaceholder": "La ce se pricepe"
+        },
+        "workspace": {
+            "title": "Modele",
+            "useDefaults": "Folosiți setările implicite",
+            "useDefaultsHint": "Stabilite pe pagina <link>Modele</link>",
+            "discard": "Renunțați",
+            "allowedCount": "{count, number} din {total, number} permise",
+            "allow": "Permiteți {name}",
+            "default": "Implicit",
+            "makeDefault": "Setați ca implicit",
+            "cap": "Plafon lunar, în dolari",
+            "capHelper": "Coworkerii lui se opresc când este atins, până luna următoare.",
+            "capFollows": "Plafonul dumneavoastră implicit.",
+            "capInvalid": "Introduceți o sumă mai mare de 0",
+            "noCap": "Fără plafon",
+            "spentLabel": "Luna aceasta",
+            "spentOf": "{spent} din {cap}",
+            "key": {
+                "title": "Cheie OpenRouter proprie",
+                "onOwn": "Acest spațiu de lucru funcționează cu propria cheie.",
+                "onOrganization": "Fără ea, funcționează cu cheia sau cu creditul dumneavoastră."
+            }
+        }
+    },
+    "theme": {
+        "title": "Temă",
+        "back": "Brand",
+        "light": "Luminos",
+        "dark": "Întunecat",
+        "changed": "Modificat",
+        "reset": "Reveniți la implicit",
+        "resetAll": "Resetați toată tema",
+        "resetAllConfirm": {
+            "title": "Resetați toată tema?",
+            "description": "Toate culorile, fonturile și CSS-ul avansat revin la valorile implicite. Clienții dumneavoastră nu văd nicio schimbare până când salvați.",
+            "confirm": "Resetați"
+        },
+        "edit": "Editați {name}",
+        "value": "Valoare",
+        "valueHint": "O culoare hex sau orice culoare CSS, de exemplu oklch(0.6 0.2 260).",
+        "valueInvalid": "Valoare neacceptată de acest câmp",
+        "tabs": {
+            "colors": "Culori",
+            "fonts": "Fonturi",
+            "shape": "Formă",
+            "css": "CSS avansat"
+        },
+        "groups": {
+            "backgrounds": "Fundaluri",
+            "text": "Text",
+            "borders": "Borduri",
+            "brand": "Brand",
+            "status": "Stare",
+            "chat": "Chat",
+            "sidebar": "Bară laterală",
+            "radius": "Colțuri",
+            "shadows": "Umbre"
+        },
+        "variables": {
+            "background": "Pagină",
+            "card": "Carduri",
+            "popover": "Meniuri",
+            "primary": "Butonul principal",
+            "secondary": "Butonul secundar",
+            "muted": "Suprafețe discrete",
+            "accent": "Trecere cu cursorul",
+            "frame": "Cadrul ferestrei",
+            "foreground": "Text",
+            "card-foreground": "Text pe carduri",
+            "popover-foreground": "Text în meniuri",
+            "primary-foreground": "Text pe butonul principal",
+            "secondary-foreground": "Text pe butoanele secundare",
+            "muted-foreground": "Text secundar",
+            "accent-foreground": "Text la trecerea cursorului",
+            "border": "Borduri",
+            "input": "Câmpuri",
+            "ring": "Inel de focalizare",
+            "brand": "Brand",
+            "brand-text": "Text de brand",
+            "brand-tint": "Brand deschis",
+            "brand-ink": "Text pe brand",
+            "brand-chart": "Grafice",
+            "success": "Gata",
+            "warning": "Avertisment",
+            "info": "În așteptare",
+            "attention": "Are nevoie de o persoană",
+            "destructive": "Eroare",
+            "destructive-foreground": "Text pe eroare",
+            "bubble": "Mesajul dumneavoastră",
+            "bubble-ink": "Text în mesajul dumneavoastră",
+            "sidebar": "Bară laterală",
+            "sidebar-foreground": "Text în bara laterală",
+            "sidebar-primary": "Selecție în bara laterală",
+            "sidebar-primary-foreground": "Text pe selecție",
+            "sidebar-accent": "Cursor peste bara laterală",
+            "sidebar-accent-foreground": "Text la cursor peste bară",
+            "sidebar-border": "Bordura barei laterale",
+            "radius": "Rotunjirea colțurilor",
+            "relief-solid": "Relief butoane",
+            "relief-subtle": "Relief câmpuri"
+        },
+        "warnings": {
+            "title": "{count, plural, one {# lucru de verificat} few {# lucruri de verificat} other {# de lucruri de verificat}}",
+            "contrast": "{name} se citește greu pe {on} ({ratio}:1, recomandat {least}:1)",
+            "status": "{name} seamănă cu culoarea de stare {status}",
+            "hint": "Puteți salva oricum: sunt doar sfaturi."
+        },
+        "fonts": {
+            "text": "Text",
+            "heading": "Titluri",
+            "code": "Cod",
+            "googleHint": "Fonturile Google sunt copiate pe serverele noastre la salvare: browserele clienților dumneavoastră nu apelează niciodată Google.",
+            "googlePlaceholder": "Căutați fonturi",
+            "file": "Încărcați un font",
+            "fileHint": "WOFF2, cel mult 2 MB.",
+            "fallback": "Arabă și ebraică își păstrează fonturile proprii.",
+            "noResults": "Niciun font nu corespunde"
+        },
+        "css": {
+            "title": "CSS avansat",
+            "hint": "Adăugat după temă, ca atare. @import și linkurile către alte site-uri sunt eliminate. Cel mult {max, number} de caractere.",
+            "risk": "Regulile de aici pot strica aplicația pentru clienții dumneavoastră. Consola rămâne mereu lizibilă, deci puteți reveni și corecta."
+        },
+        "transfer": {
+            "menu": "Import sau export",
+            "importJson": "Importați o temă JSON",
+            "pasteShadcn": "Lipiți o temă shadcn",
+            "export": "Exportați ca JSON",
+            "pasteTitle": "Lipiți o temă shadcn",
+            "pasteDescription": "Blocurile :root și .dark de pe ui.shadcn.com/themes sau tweakcn, ca atare.",
+            "pasteApply": "Aplicați",
+            "pasteInvalid": "Nu s-a găsit niciun bloc :root sau .dark",
+            "importInvalid": "Acest fișier nu este o temă exportată."
+        },
+        "surfaces": {
+            "app": "Aplicație",
+            "auth": "Conectare",
+            "components": "Componente",
+            "dialog": "Dialog"
+        },
+        "split": "Împărțit",
+        "groupHints": {
+            "backgrounds": "Pagină, carduri, meniuri și butoane",
+            "text": "Fiecare text, pe fiecare fundal",
+            "borders": "Linii, câmpuri și inelul de focalizare",
+            "brand": "Culoarea dumneavoastră: semnale, insigne, linkuri",
+            "status": "Gata, avertisment, în așteptare, eroare",
+            "chat": "Bula mesajelor clienților dumneavoastră",
+            "sidebar": "Coloana din stânga aplicației",
+            "radius": "Cât de rotund este fiecare colț",
+            "shadows": "Relieful butoanelor și câmpurilor"
+        },
+        "previewTitle": "Previzualizare",
+        "previewMode": "Luminos sau întunecat"
+    },
+    "templates": {
+        "title": "Șabloane",
+        "new": "Șablon nou",
+        "empty": {
+            "title": "Niciun șablon deocamdată",
+            "description": "Salvați coworkerii configurați o dată, apoi instalați-i în fiecare spațiu de lucru al clienților."
+        },
+        "board": "{name}, {count, plural, one {# coworker} few {# coworkeri} other {# de coworkeri}}",
+        "noDescription": "Fără descriere",
+        "coworkers": "{count, plural, one {# coworker} few {# coworkeri} other {# de coworkeri}}",
+        "installs": "{count, plural, =0 {Nu a fost instalat niciodată} one {Instalat o dată} few {Instalat de # ori} other {Instalat de # de ori}}",
+        "menu": "Acțiuni pentru {name}",
+        "recapture": "Capturați din nou",
+        "saved": "Șablonul {name} a fost salvat. Oferiți-l clienților din consolă.",
+        "recaptureGone": "Spațiul de lucru din care provine a fost șters",
+        "delete": "Ștergeți",
+        "deleteConfirm": {
+            "title": "Ștergeți {name}?",
+            "description": "Clienții nu îl vor mai putea instala. Coworkerii deja instalați rămân neschimbați.",
+            "confirm": "Ștergeți șablonul"
+        },
+        "reach": {
+            "label": "Cine îl poate instala",
+            "internal": {
+                "label": "Intern",
+                "summary": "Doar echipa dumneavoastră îl instalează"
+            },
+            "all": {
+                "label": "Toate spațiile de lucru",
+                "summary": "În biblioteca fiecărui client"
+            },
+            "chosen": {
+                "label": "Spații de lucru alese",
+                "summary": "Doar cele pe care le alegeți"
+            },
+            "chosenCount": "{count, plural, =0 {Niciun spațiu de lucru} one {# spațiu de lucru} few {# spații de lucru} other {# de spații de lucru}}",
+            "search": "Căutați spații de lucru",
+            "noMatch": "Niciun spațiu de lucru corespunzător",
+            "dialogTitle": "Cine poate instala {name}",
+            "dialogDescription": "Instalarea creează o copie: o modificare aici nu afectează niciodată coworkerii deja instalați."
+        },
+        "create": {
+            "title": "Șablon nou",
+            "description": "Alegeți spațiul de lucru ai cărui coworkeri îi copiază.",
+            "name": "Nume",
+            "namePlaceholder": "Recepție cabinet stomatologic",
+            "summary": "Descriere",
+            "summaryPlaceholder": "Ce fac acești coworkeri pentru un client",
+            "source": "Capturat din",
+            "coworkers": "{count, plural, one {# coworker} few {# coworkeri} other {# de coworkeri}}",
+            "continue": "Alegeți coworkerii"
+        },
+        "install": {
+            "title": "Instalați în {name}",
+            "description": "Fiecare șablon adaugă o copie a coworkerilor săi.",
+            "submit": "{count, plural, =0 {Instalați} one {Instalați # șablon} few {Instalați # șabloane} other {Instalați # de șabloane}}",
+            "started": "Se instalează în {name}…",
+            "done": "{count, plural, one {# coworker instalat} few {# coworkeri instalați} other {# de coworkeri instalați}} în {name}"
         }
     }
 }

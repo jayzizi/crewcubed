@@ -2,7 +2,8 @@ import { z } from 'zod'
 
 import { isRecord } from './record.js'
 
-// What an organization may switch off in the workspaces it runs for its clients. A switched-off feature
+// What an organization may switch off in the workspaces it runs for its clients. `rerunTemplates` is the
+// library of Rerun's own free templates, next to the ones the organization offers. A switched-off feature
 // is gone for every account of the client: hidden in the app, refused by the hub. The organization's
 // own team and its API key are never held back: they set up what the client does not see. A workspace
 // outside any organization has every feature, always.
@@ -17,6 +18,7 @@ export const WORKSPACE_FEATURES = [
     'usage',
     'auditLog',
     'createCoworkers',
+    'rerunTemplates',
     'computer',
     'connectApps',
     'routines',
@@ -34,7 +36,7 @@ export type CoworkerConfigAccess = (typeof COWORKER_CONFIG_ACCESS)[number]
 
 export const WORKSPACE_FEATURE_GROUPS = {
     workspace: ['billing', 'aiProviders', 'modelPicker', 'inviteMembers', 'brain', 'vault', 'usage', 'auditLog'],
-    coworkers: ['createCoworkers', 'computer', 'connectApps', 'routines'],
+    coworkers: ['createCoworkers', 'rerunTemplates', 'computer', 'connectApps', 'routines'],
     sharing: ['shareLinks', 'publish', 'apiKeys', 'webhooks'],
 } as const satisfies Record<string, readonly WorkspaceFeature[]>
 
@@ -44,7 +46,8 @@ export const workspaceFeaturesSchema = z.object({
 })
 export type WorkspaceFeatures = z.infer<typeof workspaceFeaturesSchema>
 
-// One schema for everything an organization sets on a workspace; the models join it later.
+// What an organization sets on the access of a workspace. A workspace stores it under `features` of
+// `organization_settings`, next to its `models`: each part absent follows the organization on its own.
 export const workspaceSettingsSchema = z.object({ features: workspaceFeaturesSchema })
 export type WorkspaceSettings = z.infer<typeof workspaceSettingsSchema>
 
@@ -85,4 +88,18 @@ export function readWorkspaceSettings(stored: unknown, fallback: WorkspaceSettin
     const coworkerConfig = COWORKER_CONFIG_ACCESS.find(access => access === features.coworkerConfig)
     if (coworkerConfig) merged.coworkerConfig = coworkerConfig
     return { features: merged }
+}
+
+// The access a workspace has of its own, null while it follows its organization's defaults.
+export function ownWorkspaceSettings(stored: unknown): WorkspaceSettings | null {
+    return isRecord(stored) && isRecord(stored.features) ? readWorkspaceSettings(stored) : null
+}
+
+// `organization_settings` with one part set, or taken away (null) so it follows the organization again.
+// Null when nothing of its own is left.
+export function withOrganizationSetting(stored: unknown, part: 'features' | 'models', value: unknown): Record<string, unknown> | null {
+    const next: Record<string, unknown> = { ...(isRecord(stored) ? stored : {}) }
+    if (value === null) delete next[part]
+    else next[part] = value
+    return Object.keys(next).length ? next : null
 }

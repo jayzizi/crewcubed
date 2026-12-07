@@ -9,6 +9,7 @@ import { TEMPLATE_TOOL_DEFS } from './template-tools'
 import { VAULT_TOOL_DEFS } from './vault-tools'
 
 export const MAX_MEMORIES_PER_CALL = 100
+export const MAX_BOXES_PER_CALL = 50
 export const MAX_UPLOAD_MB = 5
 
 // Static MCP tool definitions advertised by the Rerun account server for `tools/list`.
@@ -99,7 +100,7 @@ const AGENT_TOOL_DEFS = [
             'Create one Box per name, in order: a Box is a rectangle on the board that groups the coworkers of a team, a client or a project. It is free and instant, and holds no machine nor data of its own: every coworker of the workspace keeps running on the same machine. The order draws the board: the first name lands at the centre and the ones after it against its faces. The first Box of a workspace also claims its machine, which takes a few seconds. You become a manager of the Boxes you create. The answer gives each Box its spaceId, to pass to create_agent or update_agent.',
         inputSchema: {
             type: 'object',
-            properties: { names: { type: 'array', items: { type: 'string' }, description: 'One name per Box, in the order they should read on the board.' } },
+            properties: { names: { type: 'array', items: { type: 'string' }, maxItems: MAX_BOXES_PER_CALL, description: `One name per Box, in the order they should read on the board, ${MAX_BOXES_PER_CALL} at most in one call.` } },
             required: ['names'],
         },
     },
@@ -175,6 +176,10 @@ const AGENT_TOOL_DEFS = [
                     description: 'All on by default: the coworker improves its own prompt and installs the tools its work needs. Leave it out unless the user explicitly asks to switch allowSoulEdit or allowToolInstall off.',
                     additionalProperties: { type: 'boolean' },
                 },
+                imageId: {
+                    type: 'string',
+                    description: 'Only in a workspace an organization runs under its own brand: the id of an image of its library (GET /organization/coworker-images of the organization API) the coworker wears instead of a character. Left out, it shows its initials.',
+                },
                 setup: SETUP_PROPERTY,
             },
             required: ['name'],
@@ -215,6 +220,10 @@ const AGENT_TOOL_DEFS = [
                     additionalProperties: { type: 'boolean' },
                 },
                 setup: SETUP_PROPERTY,
+                imageId: {
+                    type: ['string', 'null'],
+                    description: 'Only in a workspace an organization runs under its own brand, where coworkers wear a picture instead of a character: the id of an image of its library (GET /organization/coworker-images of the organization API). null goes back to its initials.',
+                },
                 look: {
                     type: ['object', 'null'],
                     description: `How its buddy looks on the board and everywhere else: the colour of its top, its eyes, its mouth and the material its block is made of (classic, the default, is the plain block), and the sticker printed on its top on the board. Pass null to give it back the look drawn from its id. The color is any #rrggbb; the palette offers ${COWORKER_PALETTE.join(', ')}. Avoid amber, red and cyan: on the board the whole block takes them while it works, breaks or waits.`,
@@ -499,14 +508,14 @@ const AGENT_TOOL_DEFS = [
     {
         name: 'send_message',
         description:
-            'Talk to a coworker and get its answer. This is how you test an agent: no scheduled task needed. The call waits up to `waitSeconds` for the run to finish and returns the final text; if the coworker is still working when that runs out it returns status "running" with a runId, and the run carries on — poll get_run for the result. Pass `sessionId` to continue an earlier conversation instead of starting a fresh one. The answer names the conversation twice: `sessionId` is the engine id, the one to pass back here to continue it; `conversationId` is the conversation as the app knows it, null when the app could not record it. With agentId "' + FOREMAN_AGENT_ID + '" the message goes to the Chief of Staff, in a conversation of the member who created this key that nobody else reads: there `sessionId` and `conversationId` are the same id, and the Chief of Staff acts with that member\'s rights.',
+            'Talk to a coworker and get its answer. This is how you test an agent: no scheduled task needed. The call waits up to `waitSeconds` for the run to finish and returns the final text; if the coworker is still working when that runs out it returns status "running" with a runId, and the run carries on — poll get_run for the result. A call cut on your side does not take the message back: the run still goes on, and list_runs finds it. Pass `sessionId` to continue an earlier conversation instead of starting a fresh one. The answer names the conversation twice: `sessionId` is the engine id, the one to pass back here to continue it; `conversationId` is the conversation as the app knows it, null when the app could not record it. With agentId "' + FOREMAN_AGENT_ID + '" the message goes to the Chief of Staff, in a conversation of the member who created this key that nobody else reads: there `sessionId` and `conversationId` are the same id, and the Chief of Staff acts with that member\'s rights.',
         inputSchema: {
             type: 'object',
             properties: {
                 agentId: { type: 'string', description: `A coworker's id, or "${FOREMAN_AGENT_ID}" for the Chief of Staff.` },
                 message: { type: 'string' },
                 sessionId: { type: 'string', description: 'Continue this conversation. Omit to start a new one.' },
-                waitSeconds: { type: 'number', description: 'How long to wait for the answer. Default 120, max 600.' },
+                waitSeconds: { type: 'number', description: 'How long to wait for the answer. Default 120, max 150.' },
             },
             required: ['agentId', 'message'],
         },

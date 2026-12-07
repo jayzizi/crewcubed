@@ -419,6 +419,17 @@ describe('reconcileBoard', () => {
         expect(useBoardStore.getState().agents.map(a => a.id)).toEqual(['scout'])
     })
 
+    // Realtime sends the DELETE of every workspace, with only an id (RER-796).
+    it('changes nothing when a row of another workspace is deleted', () => {
+        loaded([agentRow('scout', 's1', 1)], [spaceRow('s1', 0, 7)])
+        useBoardStore.getState()._onSessionInsert({ id: 'session-1', agentId: 'scout', originAgentId: null, status: 'working', limitResumesAt: null })
+        const before = useBoardStore.getState()
+        before._onSessionDelete('elsewhere')
+        before._onAgentDelete('elsewhere')
+        before._realtimeDeleteSpace('elsewhere')
+        expect(useBoardStore.getState()).toBe(before)
+    })
+
     it('does not bring back a Box deleted while the board was being read', async () => {
         loaded([], [spaceRow('s1', 0, 7), spaceRow('gone', 9, 16)])
         db.rows = { agents: [], spaces: [spaceRow('s1', 0, 7), spaceRow('gone', 9, 16)], space_members: [] }
@@ -698,6 +709,53 @@ describe('requestCreation', () => {
             useBoardStore.setState({ spaces: [space('used', 0, 7)] })
             useBoardStore.getState().requestCreation({ ...scratch, spaceId: 'used' }, MEMBER)
             expect(actions.createAgentWithSetupAction).not.toHaveBeenCalled()
+        })
+    })
+
+    describe('in a workspace without a board', () => {
+        beforeEach(() => useBoardStore.getState().setCreationFrame({ boxesOnly: 7 }))
+
+        it('has the server make the first Box, then creates in it, never touching the grid', async () => {
+            const { claimSpaceAction } = await import('@/app/api/_actions/space.actions')
+            vi.mocked(claimSpaceAction).mockResolvedValue({ ok: true, spaceId: 'first', colStart: 0, rowStart: 0 })
+            actions.createAgentWithSetupAction.mockResolvedValue({ ok: true, agentId: 'a1', active: true, checklist: [] })
+            useBoardStore.setState({ spaces: [] })
+            useBoardStore.getState().requestCreation(scratch, ADMIN)
+            expect(useBoardStore.getState().placement).toBeNull()
+            await vi.waitFor(() => expect(useBoardStore.getState().selectedAgentId).toBe('a1'))
+            expect(claimSpaceAction).toHaveBeenCalledWith({ workspaceId: 7 })
+            expect(actions.createAgentWithSetupAction).toHaveBeenCalledWith(expect.objectContaining({ name: 'Scout', workspaceId: 7, spaceId: 'first', col: undefined, row: undefined }))
+        })
+
+        it('claims one Box for two creations asked together', async () => {
+            const { claimSpaceAction } = await import('@/app/api/_actions/space.actions')
+            vi.mocked(claimSpaceAction).mockResolvedValue({ ok: true, spaceId: 'first', colStart: 0, rowStart: 0 })
+            actions.installTemplateAction.mockResolvedValue({ ok: true, imported: 1, failed: [], agentIds: [] })
+            actions.createAgentWithSetupAction.mockResolvedValue({ ok: true, agentId: 'a1', active: true, checklist: [] })
+            useBoardStore.setState({ spaces: [] })
+            useBoardStore.getState().requestCreation(scratch, ADMIN)
+            useBoardStore.getState().requestCreation({ kind: 'template', slug: 'crm-kit', title: 'CRM kit', agentNames: ['Scout'] }, ADMIN)
+            await vi.waitFor(() => expect(actions.installTemplateAction).toHaveBeenCalledWith(expect.objectContaining({ slug: 'crm-kit', spaceId: 'first' })))
+            expect(claimSpaceAction).toHaveBeenCalledTimes(1)
+        })
+
+        it('says so and creates nothing when the Box is refused', async () => {
+            const { claimSpaceAction } = await import('@/app/api/_actions/space.actions')
+            vi.mocked(claimSpaceAction).mockResolvedValue({ ok: false, error: 'No plan' })
+            useBoardStore.setState({ spaces: [] })
+            useBoardStore.getState().requestCreation(scratch, ADMIN)
+            await vi.waitFor(() => expect(toast.error).toHaveBeenCalled())
+            expect(actions.createAgentWithSetupAction).not.toHaveBeenCalled()
+            expect(useBoardStore.getState().placement).toBeNull()
+        })
+
+        it('uses the Boxes already there like the Simple view does', async () => {
+            const { claimSpaceAction } = await import('@/app/api/_actions/space.actions')
+            actions.createAgentWithSetupAction.mockResolvedValue({ ok: true, agentId: 'a1', active: true, checklist: [] })
+            useBoardStore.setState({ spaces: [space('s1', 0, 9)] })
+            useBoardStore.getState().requestCreation(scratch, ADMIN)
+            await vi.waitFor(() => expect(actions.createAgentWithSetupAction).toHaveBeenCalledWith(expect.objectContaining({ spaceId: 's1' })))
+            expect(claimSpaceAction).not.toHaveBeenCalled()
         })
     })
 })

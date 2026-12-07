@@ -213,7 +213,7 @@ describe('NewWorkspaceView', () => {
         await click(button('250'))
         expect(container.textContent).toContain('450 left in reserve')
         await submit()
-        expect(onCreate).toHaveBeenCalledExactlyOnceWith({ name: 'Globex', adminEmail: 'hank@globex.test', logo: null, starting: { credits: 250, requestId: expect.any(String) } })
+        expect(onCreate).toHaveBeenCalledExactlyOnceWith({ name: 'Globex', adminEmail: 'hank@globex.test', logo: null, starting: { credits: 250, requestId: expect.any(String) }, templateIds: [] })
         expect(container.textContent).toContain('Globex is ready.')
         expect(container.textContent).toContain('https://x.test/invite/abc')
         expect(container.querySelector('a[href="/organization/workspaces/9"]')?.textContent).toBe('See workspace')
@@ -728,7 +728,7 @@ describe('BrandView', () => {
     const view = (onSave = vi.fn(ok), block: 'ownerOnly' | null = null) => (
         <>
             <a href="#elsewhere">Elsewhere</a>
-            <BrandView fields={FIELDS} brand={BRAND} iconUrl={null} block={block} onSave={onSave} />
+            <BrandView fields={FIELDS} brand={BRAND} iconUrl={null} coworkerImages={[]} chiefOfStaffImageUrl={null} block={block} onSave={onSave} />
         </>
     )
 
@@ -781,7 +781,7 @@ describe('BrandView', () => {
         await type('#brand-name', '  Nordlys  ')
         await type('#brand-color', '#16E')
         await submit()
-        expect(onSave).toHaveBeenCalledWith({ ...FIELDS, color: '#1166ee' }, null)
+        expect(onSave).toHaveBeenCalledWith({ ...FIELDS, color: '#1166ee' }, null, null)
     })
 
     it('takes the payment page of the agency, over https only', async () => {
@@ -792,7 +792,7 @@ describe('BrandView', () => {
         expect(button('Save').disabled).toBe(true)
         await type('#brand-billingUrl', 'https://billing.stripe.com/p/login/nordlys')
         await submit()
-        expect(onSave).toHaveBeenCalledWith({ ...FIELDS, billingUrl: 'https://billing.stripe.com/p/login/nordlys' }, null)
+        expect(onSave).toHaveBeenCalledWith({ ...FIELDS, billingUrl: 'https://billing.stripe.com/p/login/nordlys' }, null, null)
     })
 
     it('says when a color is kept off the signals', async () => {

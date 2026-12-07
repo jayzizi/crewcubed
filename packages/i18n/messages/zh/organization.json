@@ -13,7 +13,8 @@
         "switch": "{name}，切换工作区",
         "alerts": "{count, plural, other {# 项需要您处理}}",
         "billing": "账单",
-        "offer": "白标"
+        "offer": "白标",
+        "templates": "模板"
     },
     "suspended": {
         "title": "此组织已被暂停",
@@ -81,7 +82,9 @@
             "description": "现在添加一个：今天按比例收费，所有工作区都按新总数的价格计费。",
             "add": "添加一个工作区，每月多付 {amount}"
         },
-        "noCreditHint": "无：他们的同事使用自己的 Claude 或 ChatGPT 运行。"
+        "noCreditHint": "无：他们的同事使用自己的 Claude 或 ChatGPT 运行。",
+        "templates": "模板",
+        "templatesHint": "工作区设置完成后安装。每个模板都是一份副本。"
     },
     "detail": {
         "open": "打开",
@@ -98,7 +101,8 @@
         "noCredit": "还没有积分",
         "unspent": "尚未消费",
         "daysLeft": "{days, plural, =0 {剩余不到一天} other {约剩 # 天}}",
-        "ownAi": "未分配积分：他们的同事使用自己的 AI 运行。"
+        "ownAi": "未分配积分：他们的同事使用自己的 AI 运行。",
+        "installTemplate": "安装模板"
     },
     "people": {
         "you": "您",
@@ -320,6 +324,33 @@
             "dark": "深色",
             "handle": "移动浅色与深色主题之间的分隔线",
             "handleValue": "浅色 {light}%,深色 {dark}%"
+        },
+        "images": {
+            "title": "同事图片",
+            "hint": "您的客户会为每位同事从中选择一张。方形图片效果最佳：我们会自动裁剪并调整大小。",
+            "add": "添加图片",
+            "drop": "拖放图片即可添加",
+            "emptyTitle": "还没有图片",
+            "emptyHint": "将 PNG、JPEG 或 WebP 文件拖到此处，或点击选择。",
+            "name": "图片名称",
+            "namePlaceholder": "名称",
+            "remove": "移除 {name}",
+            "chiefOfStaff": "Chief of Staff",
+            "chiefOfStaffName": "Chief of Staff",
+            "chiefOfStaffHint": "显示在您运营的每个工作区中。",
+            "chiefOfStaffInitials": "没有图片时，显示其首字母。",
+            "upload": "上传",
+            "replace": "替换",
+            "useInitials": "使用首字母",
+            "problems": {
+                "type": "{name} 不是 PNG、JPEG 或 WebP 图片。",
+                "tooLarge": "{name} 超过 {max} MB。"
+            }
+        },
+        "themeLink": {
+            "title": "主题",
+            "description": "应用的每种颜色、字体和圆角，浅色与深色都能调。",
+            "open": "编辑主题"
         }
     },
     "domains": {
@@ -529,7 +560,9 @@
     "preview": {
         "titles": {
             "app": "应用预览",
-            "auth": "登录页面预览"
+            "auth": "登录页面预览",
+            "components": "应用组件预览",
+            "dialog": "对话框预览"
         },
         "admin": "管理员",
         "search": "搜索",
@@ -555,7 +588,60 @@
             "echo": "同步 CRM",
             "vega": "本周有四位新的潜在客户。"
         },
-        "signIn": "登录 {name}"
+        "signIn": "登录 {name}",
+        "components": {
+            "title": "周报",
+            "subtitle": "应用的每个部分，都采用您的主题。",
+            "buttons": "按钮",
+            "primary": "新建同事",
+            "secondary": "次要",
+            "outline": "描边",
+            "ghost": "幽灵",
+            "destructive": "删除",
+            "disabled": "已停用",
+            "fields": "输入框",
+            "fieldLabel": "公司名称",
+            "fieldHint": "客户看到的名称。",
+            "fieldValue": "Northwind",
+            "fieldError": "邮箱",
+            "fieldErrorText": "请输入有效的邮箱地址",
+            "choices": "选项",
+            "day": "日",
+            "week": "周",
+            "month": "月",
+            "toggle": "每日摘要",
+            "checkbox": "给我发一份副本",
+            "tabAll": "全部",
+            "tabMine": "我的",
+            "cards": "卡片",
+            "cardTitle": "月度结账",
+            "cardBody": "Ledger 已核对 214 笔交易。",
+            "credit": "已用积分",
+            "statuses": "状态",
+            "done": "已完成",
+            "working": "工作中",
+            "needsYou": "需要您",
+            "failed": "失败",
+            "badge": "新",
+            "brandText": "品牌文字",
+            "text": "文字",
+            "body": "Nova 已起草回复，正等您确认。",
+            "muted": "3 分钟前更新",
+            "code": "npm run report",
+            "alertInfo": "正在等待引擎",
+            "alertWarning": "目前较慢",
+            "alertError": "Gmail 已断开",
+            "alerts": "提示"
+        },
+        "dialog": {
+            "title": "邀请队友",
+            "description": "对方会收到加入工作区的邮件。",
+            "email": "邮箱",
+            "role": "角色",
+            "member": "成员",
+            "admin": "管理员",
+            "send": "发送邀请"
+        }
     },
     "start": {
         "title": "白标",
@@ -790,6 +876,10 @@
             "webhooks": {
                 "label": "Webhook",
                 "description": "向其他工具发送事件"
+            },
+            "rerunTemplates": {
+                "label": "Rerun 模板",
+                "description": "模板库中 Rerun 的免费模板"
             }
         },
         "lockedByConfig": "同事配置隐藏时不可用",
@@ -823,31 +913,279 @@
             "label": "密钥",
             "replace": "新密钥",
             "current": "密钥尾号 {hint}",
-            "helper": "经 OpenRouter 验证后加密保存，绝不会传给您的客户。",
             "save": "保存密钥",
             "remove": "删除密钥",
-            "removeConfirm": {
-                "title": "删除您的 OpenRouter 密钥？",
-                "description": "所有工作区将改回使用您的积分。没有积分的工作区会停止工作。"
+            "organization": {
+                "helper": "经 OpenRouter 验证后加密保存，绝不会传给您的客户。",
+                "refused": "OpenRouter 拒绝了您的密钥：您客户的同事已停止工作。请粘贴新的密钥。",
+                "outOfFunds": "您的 OpenRouter 密钥余额已用完：在您充值之前，您客户的同事将停止工作。",
+                "removeConfirm": {
+                    "title": "删除您的 OpenRouter 密钥？",
+                    "description": "没有自有密钥的工作区将改回使用您的积分。没有积分的工作区会停止工作。"
+                }
+            },
+            "workspace": {
+                "helper": "此工作区的费用由这个密钥支付，而不是您的密钥。加密保存，绝不会向客户显示。",
+                "refused": "OpenRouter 拒绝了此工作区的密钥：其同事已停止工作。请粘贴新的密钥。",
+                "outOfFunds": "此工作区的密钥余额已用完：在您充值之前，其同事将停止工作。",
+                "removeConfirm": {
+                    "title": "删除此工作区的密钥？",
+                    "description": "它将改回使用您的密钥；您没有密钥时，则使用您的积分。"
+                }
             }
         },
-        "keyError": {
-            "refused": "OpenRouter 拒绝了您的密钥：您客户的同事已停止工作。请粘贴新的密钥。",
-            "outOfFunds": "您的 OpenRouter 密钥余额已用完：在您充值之前，您客户的同事将停止工作。"
-        },
         "tiers": {
-            "title": "模型",
-            "hint": "客户所选各档位背后的 OpenRouter 模型。留空则沿用默认模型。",
             "fast": "快速",
             "balanced": "均衡",
-            "smart": "智能"
+            "smart": "智能",
+            "descriptions": {
+                "fast": "快速回答和简单任务",
+                "balanced": "适合大部分工作，价格合理",
+                "smart": "耗时长、难度高的任务"
+            }
         },
         "cap": {
             "title": "每月上限",
-            "label": "每个工作区，以美元计",
-            "helper": "工作区在一个自然月内用您的密钥花费达到此金额后，将停止工作至下个月。",
             "none": "无上限",
-            "invalid": "请输入大于 0 的金额"
+            "invalid": "请输入大于 0 的金额",
+            "defaultLabel": "每个工作区的默认值，以美元计",
+            "defaultHelper": "工作区在一个自然月内花费达到此金额后，将停止工作至下个月。每个工作区都可以单独设置。"
+        },
+        "catalog": {
+            "title": "模型目录",
+            "hint": "您的客户可从中选择的模型。前三个是内置档位：它们保留别名，因此使用这些档位的同事会继续运行。",
+            "lockedHint": "使用您的积分时，客户可从三个内置档位中选择。",
+            "needsKey": "自定义目录需要使用您的 OpenRouter 密钥",
+            "add": "添加模型",
+            "search": "搜索 {count, number} 个 OpenRouter 模型",
+            "searchEmpty": "没有匹配的 OpenRouter 模型",
+            "facts": "{context} · 每百万 token 输入 {input} · 输出 {output}",
+            "context": "{context} 上下文",
+            "level": "内置",
+            "noDescription": "无描述",
+            "edit": "编辑 {name}",
+            "remove": "移除 {name}",
+            "removeShort": "移除",
+            "done": "完成",
+            "alias": "别名 {id}",
+            "changeModel": "更换模型",
+            "useBuiltInModel": "使用内置模型",
+            "name": "名称",
+            "description": "简短描述",
+            "descriptionPlaceholder": "它擅长什么"
+        },
+        "workspace": {
+            "title": "模型",
+            "useDefaults": "使用您的默认设置",
+            "useDefaultsHint": "在<link>模型</link>页面中设置",
+            "discard": "放弃更改",
+            "allowedCount": "已允许 {count, number} / {total, number} 个",
+            "allow": "允许 {name}",
+            "default": "默认",
+            "makeDefault": "设为默认",
+            "cap": "每月上限，以美元计",
+            "capHelper": "达到上限后，其同事将停止工作至下个月。",
+            "capFollows": "您的默认上限。",
+            "capInvalid": "请输入大于 0 的金额",
+            "noCap": "无上限",
+            "spentLabel": "本月",
+            "spentOf": "{spent} / {cap}",
+            "key": {
+                "title": "自有 OpenRouter 密钥",
+                "onOwn": "此工作区使用自有密钥运行。",
+                "onOrganization": "没有自有密钥时，它使用您的密钥或您的积分运行。"
+            }
+        }
+    },
+    "theme": {
+        "title": "主题",
+        "back": "品牌",
+        "light": "浅色",
+        "dark": "深色",
+        "changed": "已更改",
+        "reset": "恢复默认",
+        "resetAll": "重置整个主题",
+        "resetAllConfirm": {
+            "title": "重置整个主题？",
+            "description": "所有颜色、字体和高级 CSS 都会恢复默认值。保存之前，客户那边不会有任何变化。",
+            "confirm": "重置"
+        },
+        "edit": "编辑 {name}",
+        "value": "值",
+        "valueHint": "十六进制颜色，或任意 CSS 颜色，例如 oklch(0.6 0.2 260)。",
+        "valueInvalid": "此字段不接受该值",
+        "tabs": {
+            "colors": "颜色",
+            "fonts": "字体",
+            "shape": "形状",
+            "css": "高级 CSS"
+        },
+        "groups": {
+            "backgrounds": "背景",
+            "text": "文字",
+            "borders": "边框",
+            "brand": "品牌",
+            "status": "状态",
+            "chat": "聊天",
+            "sidebar": "侧边栏",
+            "radius": "圆角",
+            "shadows": "阴影"
+        },
+        "variables": {
+            "background": "页面",
+            "card": "卡片",
+            "popover": "菜单",
+            "primary": "主按钮",
+            "secondary": "次要按钮",
+            "muted": "柔和表面",
+            "accent": "悬停",
+            "frame": "窗口边框",
+            "foreground": "文字",
+            "card-foreground": "卡片上的文字",
+            "popover-foreground": "菜单中的文字",
+            "primary-foreground": "主按钮上的文字",
+            "secondary-foreground": "次要按钮上的文字",
+            "muted-foreground": "次要文字",
+            "accent-foreground": "悬停时的文字",
+            "border": "边框",
+            "input": "输入框",
+            "ring": "焦点环",
+            "brand": "品牌",
+            "brand-text": "品牌文字",
+            "brand-tint": "品牌浅色",
+            "brand-ink": "品牌色上的文字",
+            "brand-chart": "图表",
+            "success": "已完成",
+            "warning": "警告",
+            "info": "等待中",
+            "attention": "需要人工处理",
+            "destructive": "错误",
+            "destructive-foreground": "错误色上的文字",
+            "bubble": "您的消息",
+            "bubble-ink": "您的消息中的文字",
+            "sidebar": "侧边栏",
+            "sidebar-foreground": "侧边栏文字",
+            "sidebar-primary": "侧边栏选中项",
+            "sidebar-primary-foreground": "选中项上的文字",
+            "sidebar-accent": "侧边栏悬停",
+            "sidebar-accent-foreground": "侧边栏悬停时的文字",
+            "sidebar-border": "侧边栏边框",
+            "radius": "圆角半径",
+            "relief-solid": "按钮立体感",
+            "relief-subtle": "输入框立体感"
+        },
+        "warnings": {
+            "title": "{count, plural, other {# 项需要检查}}",
+            "contrast": "{name} 在 {on} 上不易阅读（{ratio}:1，建议 {least}:1）",
+            "status": "{name} 与状态色 {status} 相近",
+            "hint": "仍可保存，这些只是建议。"
+        },
+        "fonts": {
+            "text": "文字",
+            "heading": "标题",
+            "code": "代码",
+            "googleHint": "保存时，Google 字体会复制到我们的服务器，您客户的浏览器不会访问 Google。",
+            "googlePlaceholder": "搜索字体",
+            "file": "上传字体",
+            "fileHint": "WOFF2，最大 2 MB。",
+            "fallback": "阿拉伯语和希伯来语保留自己的字体。",
+            "noResults": "没有匹配的字体"
+        },
+        "css": {
+            "title": "高级 CSS",
+            "hint": "按原样添加在主题之后。@import 和指向其他网站的链接会被移除。最多 {max, number} 个字符。",
+            "risk": "这里的规则可能会让客户的应用出错。控制台始终保持可读，您可以回来修复。"
+        },
+        "transfer": {
+            "menu": "导入或导出",
+            "importJson": "导入 JSON 主题",
+            "pasteShadcn": "粘贴 shadcn 主题",
+            "export": "导出为 JSON",
+            "pasteTitle": "粘贴 shadcn 主题",
+            "pasteDescription": "来自 ui.shadcn.com/themes 或 tweakcn 的 :root 和 .dark 代码块，原样粘贴即可。",
+            "pasteApply": "应用",
+            "pasteInvalid": "未找到 :root 或 .dark 代码块",
+            "importInvalid": "此文件不是导出的主题。"
+        },
+        "surfaces": {
+            "app": "应用",
+            "auth": "登录",
+            "components": "组件",
+            "dialog": "对话框"
+        },
+        "split": "分屏",
+        "groupHints": {
+            "backgrounds": "页面、卡片、菜单和按钮",
+            "text": "每种背景上的所有文字",
+            "borders": "线条、输入框和焦点环",
+            "brand": "您的颜色：提示、徽章、链接",
+            "status": "已完成、警告、等待、错误",
+            "chat": "客户消息的气泡",
+            "sidebar": "应用左侧的栏",
+            "radius": "每个圆角的弧度",
+            "shadows": "按钮和输入框的立体感"
+        },
+        "previewTitle": "预览",
+        "previewMode": "浅色或深色"
+    },
+    "templates": {
+        "title": "模板",
+        "new": "新建模板",
+        "empty": {
+            "title": "还没有模板",
+            "description": "把设置好的同事保存一次，然后安装到每个客户工作区。"
+        },
+        "board": "{name}，{count, plural, other {# 位同事}}",
+        "noDescription": "无描述",
+        "coworkers": "{count, plural, other {# 位同事}}",
+        "installs": "{count, plural, =0 {从未安装} other {已安装 # 次}}",
+        "menu": "{name} 的操作",
+        "recapture": "重新保存",
+        "saved": "{name} 已保存。在控制台中将其提供给您的客户。",
+        "recaptureGone": "其来源工作区已被删除",
+        "delete": "删除",
+        "deleteConfirm": {
+            "title": "删除 {name}？",
+            "description": "客户将无法再安装它。已安装的同事保持不变。",
+            "confirm": "删除模板"
+        },
+        "reach": {
+            "label": "谁可以安装",
+            "internal": {
+                "label": "内部",
+                "summary": "仅您的团队可以安装"
+            },
+            "all": {
+                "label": "所有工作区",
+                "summary": "出现在每个客户的模板库中"
+            },
+            "chosen": {
+                "label": "指定工作区",
+                "summary": "仅限您选择的工作区"
+            },
+            "chosenCount": "{count, plural, =0 {无工作区} other {# 个工作区}}",
+            "search": "搜索工作区",
+            "noMatch": "没有匹配的工作区",
+            "dialogTitle": "谁可以安装 {name}",
+            "dialogDescription": "安装会创建副本：此处的更改不会影响已安装的同事。"
+        },
+        "create": {
+            "title": "新建模板",
+            "description": "选择要复制其同事的工作区。",
+            "name": "名称",
+            "namePlaceholder": "牙科前台",
+            "summary": "描述",
+            "summaryPlaceholder": "这些同事为客户做什么",
+            "source": "来源",
+            "coworkers": "{count, plural, other {# 位同事}}",
+            "continue": "选择同事"
+        },
+        "install": {
+            "title": "安装到 {name}",
+            "description": "每个模板都会添加其同事的副本。",
+            "submit": "{count, plural, =0 {安装} other {安装 # 个模板}}",
+            "started": "正在安装到 {name}…",
+            "done": "已在 {name} 中安装 {count, plural, other {# 位同事}}"
         }
     }
 }

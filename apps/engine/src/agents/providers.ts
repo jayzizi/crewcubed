@@ -17,7 +17,7 @@ import type { ContextOccupancy, McpServer, Provider, ReasoningEffort } from '@re
 import { env } from '../config/env.js'
 import { codexHasAgentsSwitch, codexPath } from '../runtime/codex-cli.js'
 import { codexHomeDir } from '../config/paths.js'
-import { CONNECTION_TOKEN_KEY, RERUN_CONNECTION_ID, customHeadersOf } from '@rerun/contracts'
+import { CONNECTION_TOKEN_KEY, PROMPT_CACHE_TTL_HEADER, RERUN_CONNECTION_ID, customHeadersOf } from '@rerun/contracts'
 import { childProcessEnv, envOverlay } from '../lib/child-env.js'
 import { newId } from '../lib/ids.js'
 import { resolveTransport } from '../tools/mcp.js'
@@ -278,7 +278,7 @@ export function codexRelayOverrides(mcpServers: RunMcpServer[]): CodexConfigOver
 // (compaction, vision) passes the run's own, the others one of their own making.
 //
 // `readOnly` is a check-in: Codex runs its own shell in a sandbox that writes nowhere.
-export type CliModelOptions = { system?: string; claudeTools?: readonly string[]; screenshots?: ScreenshotLookup; sessionId?: string; readOnly?: boolean }
+export type CliModelOptions = { system?: string; claudeTools?: readonly string[]; screenshots?: ScreenshotLookup; sessionId?: string; readOnly?: boolean; historyAsBlocks?: boolean }
 
 // What a run hands its model beyond the tools: the prompt and the screenshots for the CLIs, the
 // conversation for OpenCode. `effort` reaches the transports that take it in their settings or their
@@ -339,6 +339,10 @@ function claudeProvider(agent: LoadedAgent, tools?: ToolSet, mcpServers: RunMcpS
                 MCP_TOOL_TIMEOUT: String(BRIDGE_TOOL_TIMEOUT_SEC * 1000),
             },
             ...(options.system !== undefined ? { systemPrompt: options.system } : {}),
+            // The history goes as blocks (the patch of `ai-sdk-provider-claude-code`): what the person
+            // wrote and what the model answered, turn after turn. Folded into one string, nothing past
+            // the prompt and the tools was ever read back from the cache.
+            ...(options.historyAsBlocks ? { streamingInput: 'always' as const } : {}),
             ...(allowedTools.length ? { mcpServers: servers, allowedTools } : {}),
             ...(capture ? { ...capture.settings, hooks: withCardTagNudge(capture.settings.hooks) } : {}),
         },
@@ -385,15 +389,25 @@ function codexExecProvider(agent: LoadedAgent) {
     })
 }
 
+// A check-in runs in Codex's read-only sandbox, where a call to a Rerun tool needs an approval: with
+// `never` Codex declines every one and the check-in reads nothing (RER-814). Only the tool calls are
+// approved, a command or a file change Codex asks for stays declined.
+const CODEX_READ_ONLY_APPROVALS: Pick<CodexAppServerSettings, 'approvalPolicy' | 'sandboxPolicy' | 'autoApprove' | 'serverRequests'> = {
+    approvalPolicy: 'on-request',
+    sandboxPolicy: 'read-only',
+    autoApprove: false,
+    serverRequests: {
+        onMcpElicitation: async request => (request.params.serverName === BRIDGE_SERVER_NAME && request.params._meta?.codex_approval_kind === 'mcp_tool_call' ? { action: 'accept', content: {} } : undefined),
+    },
+}
+
 // The chat/run transport. Only the app-server emits real text deltas — exec returns the whole turn
 // as a single chunk, which would leave the chat blank for the length of an agentic loop.
 function codexAppServerProvider(agent: LoadedAgent, tools?: ToolSet, mcpServers: RunMcpServer[] = [], options: CliModelOptions = {}) {
     return createCodexAppServer({
         defaultSettings: {
             ...codexShared(agent),
-            approvalPolicy: 'never',
-            sandboxPolicy: options.readOnly ? 'read-only' : 'danger-full-access',
-            autoApprove: true,
+            ...(options.readOnly ? CODEX_READ_ONLY_APPROVALS : { approvalPolicy: 'never', sandboxPolicy: 'danger-full-access', autoApprove: true }),
             // A thread written to disk, so the next message can resume it: the run passes its id
             // back (see `codexThreadToResume`), and Codex keys OpenAI's prompt cache on it.
             threadMode: 'persistent',
@@ -426,7 +440,7 @@ function codexAppServerProvider(agent: LoadedAgent, tools?: ToolSet, mcpServers:
 function openrouterCompatibleOptions(agent: LoadedAgent, provider: 'rerun' | 'openrouter'): Parameters<typeof createOpenAI>[0] {
     if (provider === 'rerun') {
         const { RERUN_HUB_BASE_URL: hub, RERUN_API_KEY: hubKey } = env()
-        return { apiKey: hubKey ?? '', baseURL: `${(hub ?? '').replace(/\/$/, '')}/api/llm`, headers: hubCallerHeaders(agent) }
+        return { apiKey: hubKey ?? '', baseURL: `${(hub ?? '').replace(/\/$/, '')}/api/llm`, headers: { ...hubCallerHeaders(agent), ...(agent.promptCacheTtl ? { [PROMPT_CACHE_TTL_HEADER]: agent.promptCacheTtl } : {}) } }
     }
     return {
         apiKey: connectionEnv(agent).OPENROUTER_API_KEY,
@@ -540,7 +554,7 @@ export function resolveModel(agent: LoadedAgent, override?: ModelOverride, tools
         const capture = claudeContextCapture(agent.resolved.connection?.id, onClaudeCompaction)
         // `ultra` is Codex's alone: `runEffort` never hands it to a Claude model.
         const claudeEffort = effort === 'ultra' ? null : effort
-        const claude = claudeProvider(agent, tools, mcpServers, capture, { system, screenshots, claudeTools: agent.config.tools.web ? CLAUDE_RUN_TOOLS : [] }).languageModel(model, claudeEffort ? { effort: claudeEffort } : undefined)
+        const claude = claudeProvider(agent, tools, mcpServers, capture, { system, screenshots, claudeTools: agent.config.tools.web ? CLAUDE_RUN_TOOLS : [], historyAsBlocks: true }).languageModel(model, claudeEffort ? { effort: claudeEffort } : undefined)
         return { model: wrapLanguageModel({ model: claude, middleware: [claudeScreenshotMiddleware, replies.middleware, cardTags, guard] }), close: noClose, contextUsage: capture.read, quickReplies: replies.read }
     }
     // OpenCode runs in Rerun's own loop, on the SDK of whichever format the model is served on.
@@ -553,7 +567,7 @@ export function resolveModel(agent: LoadedAgent, override?: ModelOverride, tools
     // (compaction, curator, vision, memory reconcile) have no one to show a thought to.
     if (provider === 'rerun' || provider === 'openrouter') {
         const withReasoning = reasoningFetchFor(provider === 'openrouter' ? (effort ?? null) : null)
-        const openrouter = openaiChat({ ...openrouterCompatibleOptions(agent, provider), fetch: provider === 'openrouter' ? cacheBreakpointsFetch(withReasoning) : withReasoning })
+        const openrouter = openaiChat({ ...openrouterCompatibleOptions(agent, provider), fetch: provider === 'openrouter' ? cacheBreakpointsFetch(withReasoning, agent.promptCacheTtl) : withReasoning })
         return { model: wrapLanguageModel({ model: openrouter.languageModel(model), middleware: [openrouterStreamRetryMiddleware, openrouterReasoningMiddleware, replies.middleware, cardTags, guard] }), close: noClose, quickReplies: replies.read }
     }
     if (provider === 'custom') {

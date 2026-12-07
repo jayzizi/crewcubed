@@ -61,6 +61,7 @@ version the folder is at against the one this build takes it to.
   "status": "ok",
   "activeAgents": 2,
   "activeRuns": 1,
+  "backgroundCommands": 0,
   "claimedSessions": 1,
   "desktopViewers": 0,
   "capabilities": ["files.stream", "foreman.files", "foreman.coworker", "schedules.rename", "schedules.script", "schedules.weeks", "update.artifact", "connections.opencode", "connections.custom", "connections.custom.headers", "connections.grok", "vault", "vault.rename", "vault.instance", "foreman.vault", "foreman.agent", "messages.edit", "mcp.file-secrets", "memories.update", "brain.search", "chat.side-question", "members.instructions", "sessions.archive", "agents.deep-effort", "automations.effort", "desktop"],
@@ -104,7 +105,9 @@ version the folder is at against the one this build takes it to.
 - A route whose write fails for want of space, on a disk that is `tight` or `full`, answers `507` with `{ "error": "...", "code": "disk_full" }`.
 - `activeAgents` are the agents loaded in memory, `activeRuns` the runs in flight, `claimedSessions`
   the conversations holding a run (the two should move together, apart from the script of a routine,
-  which is a run in flight with no conversation), `desktopViewers` the open screen connections.
+  which is a run in flight with no conversation), `backgroundCommands` the commands a coworker left
+  running after its turn (`nohup … &`) and started less than 12 hours ago, which hold an update back like a
+  run, `desktopViewers` the open screen connections.
 - `capabilities`: `files.stream` (`PUT .../files/raw`), `files.zip` (`GET .../files/zip`), `foreman.files` (the Chief of Staff's file
   routes), `foreman.coworker` (its memories, skills, routines and connectors, and the routes for them), `foreman.checkins` (its check-ins and their settings, see [Check-ins](#check-ins)), `schedules.rename` (a schedule `PATCH` takes `name`), `schedules.script` (a schedule can be a script, `kind: "script"`, see [Script tasks](#script-tasks)), `schedules.weeks` (a cron can run one week out of N, see [Every N weeks](#every-n-weeks)), `update.artifact` (`POST /update`
   takes a prebuilt artifact), `connections.opencode`, `connections.custom`, `connections.custom.headers` (a custom connection sends its stored headers, the probe takes `headers`), `connections.grok`, `vault`, `vault.rename` (a
@@ -120,7 +123,7 @@ version the folder is at against the one this build takes it to.
   `automations.effort` (a schedule and a trigger keep an `effort` of their own, see
   [`POST /agents/:id/schedules`](#post-agentsidschedules)), `brain.skills.audience` (a skill of the Brain has an
   audience), `hitl.service.target` (the Chief of Staff's `suggest_service` takes the `agentId` of the coworker
-  its card connects the apps to), and `desktop`
+  its card connects the apps to, the hub's id that `get_team_status` gives), and `desktop`
   only when the desktop packages are installed.
 - `commit` is the short commit of the build, `null` when unknown. `layout` is `release`,
   `monorepo` or `image`. `lastUpdate` is what the last `rerun update` did (`status` `running`,
@@ -186,8 +189,9 @@ Both fields are optional. `artifact.url` must be `https`, `sha256` 64 hex charac
 hash; otherwise `400`. Answers:
 
 - `202 { "started": true, "commit": "<current>", "lastUpdate": { ... } }`
-- `200 { "started": false, "reason": "busy", "activeRuns": 1 }` while a run (the script of a routine
-  included), a screen viewer or a browser takeover is live, unless `force` is true
+- `200 { "started": false, "reason": "busy", "activeRuns": 1, "backgroundCommands": 0 }` while a run (the script
+  of a routine included), a command a coworker left running for less than 12 hours, a screen viewer or a
+  browser takeover is live, unless `force` is true
 - `200 { "started": false, "reason": "already-updating" }`
 
 ---
@@ -1769,10 +1773,11 @@ Agents can also manage their own schedules at runtime with the `schedule_*` tool
 
 A schedule of the foreman can carry `checkIn: true` in its front matter, which its own `schedule_create`
 sets when it promises to come back to something. Such a schedule fires as a check-in for that
-promise (`reason: "promise"`, see [Check-ins](#check-ins)) rather than as a scheduled run, at most
-three times a day across all of them (an occurrence over the cap is spent without a run; one due
-while another check-in runs, or while the credit or the subscription it runs on is out, stays due); `run`
-fires it whatever the cap says. On any other agent the field means nothing.
+promise (`reason: "promise"`, see [Check-ins](#check-ins)) rather than as a scheduled run. One set
+for a given time (`runAt`) always fires. A recurring one (`cron`) fires at most three times a day
+across all of them, the ones set for a given time included (an occurrence over the cap is spent
+without a run). One due while another check-in runs, or while the credit or the subscription it runs
+on is out, stays due; `run` fires it whatever the cap says. On any other agent the field means nothing.
 
 ---
 

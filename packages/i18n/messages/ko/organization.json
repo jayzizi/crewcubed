@@ -13,7 +13,8 @@
         "switch": "{name}, 워크스페이스 변경",
         "alerts": "{count, plural, other {#건 확인 필요}}",
         "billing": "결제",
-        "offer": "White label"
+        "offer": "White label",
+        "templates": "템플릿"
     },
     "suspended": {
         "title": "이 조직은 정지되었어요",
@@ -81,7 +82,9 @@
             "description": "지금 하나를 추가하세요. 오늘 일할 계산으로 결제되고, 모든 워크스페이스에 새 합계 기준 가격이 적용돼요.",
             "add": "워크스페이스 추가 (월 {amount} 추가)"
         },
-        "noCreditHint": "없음: 동료가 자체 Claude 또는 ChatGPT로 실행돼요."
+        "noCreditHint": "없음: 동료가 자체 Claude 또는 ChatGPT로 실행돼요.",
+        "templates": "템플릿",
+        "templatesHint": "워크스페이스 설정이 끝나면 설치돼요. 각각 사본이에요."
     },
     "detail": {
         "open": "열기",
@@ -98,7 +101,8 @@
         "noCredit": "아직 크레딧 없음",
         "unspent": "아직 사용 안 함",
         "daysLeft": "{days, plural, =0 {하루도 남지 않음} other {약 #일 남음}}",
-        "ownAi": "크레딧 없음: 동료가 자체 AI로 실행돼요."
+        "ownAi": "크레딧 없음: 동료가 자체 AI로 실행돼요.",
+        "installTemplate": "템플릿 설치"
     },
     "people": {
         "you": "나",
@@ -320,6 +324,33 @@
             "dark": "다크",
             "handle": "라이트 테마와 다크 테마 사이의 구분선 이동",
             "handleValue": "라이트 {light}%, 다크 {dark}%"
+        },
+        "images": {
+            "title": "동료 이미지",
+            "hint": "고객이 동료마다 이 중 하나를 골라요. 정사각형 이미지가 가장 좋아요. 이미지는 자동으로 자르고 크기를 조정해요.",
+            "add": "이미지 추가",
+            "drop": "이미지를 놓아서 추가하세요",
+            "emptyTitle": "아직 이미지가 없어요",
+            "emptyHint": "PNG, JPEG, WebP 파일을 여기에 놓거나 클릭해서 선택하세요.",
+            "name": "이미지 이름",
+            "namePlaceholder": "이름",
+            "remove": "{name} 제거",
+            "chiefOfStaff": "Chief of Staff",
+            "chiefOfStaffName": "Chief of Staff",
+            "chiefOfStaffHint": "운영하는 모든 워크스페이스에 표시돼요.",
+            "chiefOfStaffInitials": "이미지가 없으면 이니셜이 표시돼요.",
+            "upload": "업로드",
+            "replace": "바꾸기",
+            "useInitials": "이니셜 사용",
+            "problems": {
+                "type": "PNG, JPEG, WebP 이미지가 아니에요: {name}",
+                "tooLarge": "{max}MB를 넘어요: {name}"
+            }
+        },
+        "themeLink": {
+            "title": "테마",
+            "description": "앱의 모든 색상, 글꼴, 모서리를 라이트와 다크로 설정해요.",
+            "open": "테마 편집"
         }
     },
     "domains": {
@@ -529,7 +560,9 @@
     "preview": {
         "titles": {
             "app": "앱 미리보기",
-            "auth": "로그인 페이지 미리보기"
+            "auth": "로그인 페이지 미리보기",
+            "components": "앱 구성 요소 미리보기",
+            "dialog": "대화상자 미리보기"
         },
         "admin": "관리자",
         "search": "검색",
@@ -555,7 +588,60 @@
             "echo": "CRM 동기화",
             "vega": "이번 주 새 리드 4명."
         },
-        "signIn": "{name}에 로그인"
+        "signIn": "{name}에 로그인",
+        "components": {
+            "title": "주간 리포트",
+            "subtitle": "앱의 모든 요소를 내 테마로 보여 줘요.",
+            "buttons": "버튼",
+            "primary": "새 동료",
+            "secondary": "보조",
+            "outline": "윤곽선",
+            "ghost": "고스트",
+            "destructive": "삭제",
+            "disabled": "비활성",
+            "fields": "입력란",
+            "fieldLabel": "회사 이름",
+            "fieldHint": "고객에게 보이는 이름이에요.",
+            "fieldValue": "Northwind",
+            "fieldError": "이메일",
+            "fieldErrorText": "올바른 이메일 주소를 입력하세요",
+            "choices": "선택",
+            "day": "일",
+            "week": "주",
+            "month": "월",
+            "toggle": "일일 요약",
+            "checkbox": "사본 받기",
+            "tabAll": "전체",
+            "tabMine": "내 항목",
+            "cards": "카드",
+            "cardTitle": "월 마감",
+            "cardBody": "Ledger가 거래 214건을 대조했어요.",
+            "credit": "사용한 크레딧",
+            "statuses": "상태",
+            "done": "완료",
+            "working": "작업 중",
+            "needsYou": "확인 필요",
+            "failed": "실패",
+            "badge": "신규",
+            "brandText": "브랜드 텍스트",
+            "text": "텍스트",
+            "body": "Nova가 답장 초안을 썼고 승인을 기다리고 있어요.",
+            "muted": "3분 전 업데이트",
+            "code": "npm run report",
+            "alertInfo": "엔진 대기 중",
+            "alertWarning": "지금은 느려요",
+            "alertError": "Gmail 연결 끊김",
+            "alerts": "알림"
+        },
+        "dialog": {
+            "title": "팀원 초대",
+            "description": "워크스페이스 참여 이메일이 전송돼요.",
+            "email": "이메일",
+            "role": "역할",
+            "member": "멤버",
+            "admin": "관리자",
+            "send": "초대 보내기"
+        }
     },
     "start": {
         "title": "White label",
@@ -790,6 +876,10 @@
             "webhooks": {
                 "label": "웹훅",
                 "description": "다른 도구로 이벤트 전송"
+            },
+            "rerunTemplates": {
+                "label": "Rerun 템플릿",
+                "description": "라이브러리의 Rerun 무료 템플릿"
             }
         },
         "lockedByConfig": "동료 설정이 숨겨진 동안 꺼짐",
@@ -823,31 +913,279 @@
             "label": "키",
             "replace": "새 키",
             "current": "키 끝자리: {hint}",
-            "helper": "OpenRouter에서 확인한 뒤 암호화해 보관해요. 고객에게는 절대 전달되지 않아요.",
             "save": "키 저장",
             "remove": "키 삭제",
-            "removeConfirm": {
-                "title": "OpenRouter 키를 삭제할까요?",
-                "description": "모든 워크스페이스가 크레딧으로 돌아가요. 크레딧이 없는 워크스페이스는 멈춰요."
+            "organization": {
+                "helper": "OpenRouter에서 확인한 뒤 암호화해 보관해요. 고객에게는 절대 전달되지 않아요.",
+                "refused": "OpenRouter가 키를 거부했어요. 고객의 동료가 멈췄어요. 새 키를 붙여 넣으세요.",
+                "outOfFunds": "OpenRouter 키의 잔액이 바닥났어요. 잔액을 충전할 때까지 고객의 동료가 멈춰 있어요.",
+                "removeConfirm": {
+                    "title": "OpenRouter 키를 삭제할까요?",
+                    "description": "자체 키가 없는 워크스페이스는 모두 크레딧으로 돌아가요. 크레딧이 없는 워크스페이스는 멈춰요."
+                }
+            },
+            "workspace": {
+                "helper": "이 워크스페이스의 사용 비용은 내 키 대신 이 키로 결제돼요. 암호화해 보관하고 고객에게는 보여 주지 않아요.",
+                "refused": "OpenRouter가 이 워크스페이스의 키를 거부했어요. 동료가 멈췄어요. 새 키를 붙여 넣으세요.",
+                "outOfFunds": "이 워크스페이스의 키 잔액이 바닥났어요. 잔액을 충전할 때까지 동료가 멈춰 있어요.",
+                "removeConfirm": {
+                    "title": "이 워크스페이스의 키를 삭제할까요?",
+                    "description": "내 키로 돌아가고, 키가 없으면 크레딧으로 돌아가요."
+                }
             }
         },
-        "keyError": {
-            "refused": "OpenRouter가 키를 거부했어요. 고객의 동료가 멈췄어요. 새 키를 붙여 넣으세요.",
-            "outOfFunds": "OpenRouter 키의 잔액이 바닥났어요. 잔액을 충전할 때까지 고객의 동료가 멈춰 있어요."
-        },
         "tiers": {
-            "title": "모델",
-            "hint": "고객이 고르는 각 단계에 쓰이는 OpenRouter 모델이에요. 비워 두면 기본 모델이 그대로 쓰여요.",
             "fast": "빠름",
             "balanced": "균형",
-            "smart": "스마트"
+            "smart": "스마트",
+            "descriptions": {
+                "fast": "빠른 답변과 간단한 작업",
+                "balanced": "대부분의 작업을 합리적인 가격으로",
+                "smart": "길고 어려운 작업"
+            }
         },
         "cap": {
             "title": "월 한도",
-            "label": "워크스페이스당, 달러 기준",
-            "helper": "한 달(달력 기준) 동안 키로 이 금액을 쓴 워크스페이스는 다음 달까지 멈춰요.",
             "none": "한도 없음",
-            "invalid": "0보다 큰 금액을 입력하세요"
+            "invalid": "0보다 큰 금액을 입력하세요",
+            "defaultLabel": "워크스페이스당 기본값, 달러 기준",
+            "defaultHelper": "한 달(달력 기준) 동안 이 금액을 쓴 워크스페이스는 다음 달까지 멈춰요. 워크스페이스마다 따로 정할 수 있어요."
+        },
+        "catalog": {
+            "title": "카탈로그",
+            "hint": "고객이 고를 수 있는 모델이에요. 처음 세 개는 기본 제공 단계예요. 별칭이 유지되므로 이 단계로 설정된 동료는 계속 작동해요.",
+            "lockedHint": "크레딧을 쓰는 동안 고객은 세 가지 기본 제공 단계 중에서 골라요.",
+            "needsKey": "나만의 카탈로그는 OpenRouter 키로 작동해요",
+            "add": "모델 추가",
+            "search": "OpenRouter 모델 {count, number}개 검색",
+            "searchEmpty": "일치하는 OpenRouter 모델이 없어요",
+            "facts": "{context} · 100만 토큰당 입력 {input} · 출력 {output}",
+            "context": "컨텍스트 {context}",
+            "level": "기본 제공",
+            "noDescription": "설명 없음",
+            "edit": "{name} 편집",
+            "remove": "{name} 제거",
+            "removeShort": "제거",
+            "done": "완료",
+            "alias": "별칭 {id}",
+            "changeModel": "모델 변경",
+            "useBuiltInModel": "기본 제공 모델 사용",
+            "name": "이름",
+            "description": "짧은 설명",
+            "descriptionPlaceholder": "잘하는 일"
+        },
+        "workspace": {
+            "title": "모델",
+            "useDefaults": "기본값 사용",
+            "useDefaultsHint": "<link>모델</link> 페이지에서 설정해요",
+            "discard": "변경 취소",
+            "allowedCount": "{total, number}개 중 {count, number}개 허용",
+            "allow": "{name} 허용",
+            "default": "기본",
+            "makeDefault": "기본으로 설정",
+            "cap": "월 한도, 달러 기준",
+            "capHelper": "한도에 도달하면 다음 달까지 동료가 멈춰요.",
+            "capFollows": "기본 한도를 따라요.",
+            "capInvalid": "0보다 큰 금액을 입력하세요",
+            "noCap": "한도 없음",
+            "spentLabel": "이번 달",
+            "spentOf": "{spent} / {cap}",
+            "key": {
+                "title": "자체 OpenRouter 키",
+                "onOwn": "이 워크스페이스는 자체 키로 작동해요.",
+                "onOrganization": "자체 키가 없으면 내 키나 크레딧으로 작동해요."
+            }
+        }
+    },
+    "theme": {
+        "title": "테마",
+        "back": "브랜드",
+        "light": "라이트",
+        "dark": "다크",
+        "changed": "변경됨",
+        "reset": "기본값으로 되돌리기",
+        "resetAll": "테마 전체 초기화",
+        "resetAllConfirm": {
+            "title": "테마 전체를 초기화할까요?",
+            "description": "모든 색상, 글꼴, 고급 CSS가 기본값으로 돌아가요. 저장하기 전에는 고객에게 아무 변화가 없어요.",
+            "confirm": "초기화"
+        },
+        "edit": "편집: {name}",
+        "value": "값",
+        "valueHint": "16진수 색상 또는 oklch(0.6 0.2 260) 같은 CSS 색상을 사용하세요.",
+        "valueInvalid": "이 입력란에 쓸 수 없는 값이에요",
+        "tabs": {
+            "colors": "색상",
+            "fonts": "글꼴",
+            "shape": "모양",
+            "css": "고급 CSS"
+        },
+        "groups": {
+            "backgrounds": "배경",
+            "text": "텍스트",
+            "borders": "테두리",
+            "brand": "브랜드",
+            "status": "상태",
+            "chat": "채팅",
+            "sidebar": "사이드바",
+            "radius": "모서리",
+            "shadows": "그림자"
+        },
+        "variables": {
+            "background": "페이지",
+            "card": "카드",
+            "popover": "메뉴",
+            "primary": "주 버튼",
+            "secondary": "보조 버튼",
+            "muted": "은은한 표면",
+            "accent": "호버",
+            "frame": "창 프레임",
+            "foreground": "텍스트",
+            "card-foreground": "카드 위 텍스트",
+            "popover-foreground": "메뉴 속 텍스트",
+            "primary-foreground": "주 버튼 위 텍스트",
+            "secondary-foreground": "보조 버튼 위 텍스트",
+            "muted-foreground": "보조 텍스트",
+            "accent-foreground": "호버 시 텍스트",
+            "border": "테두리",
+            "input": "입력란",
+            "ring": "포커스 링",
+            "brand": "브랜드",
+            "brand-text": "브랜드 텍스트",
+            "brand-tint": "브랜드 연한 색",
+            "brand-ink": "브랜드 색 위 텍스트",
+            "brand-chart": "차트",
+            "success": "완료",
+            "warning": "경고",
+            "info": "대기 중",
+            "attention": "사람 확인 필요",
+            "destructive": "오류",
+            "destructive-foreground": "오류 색 위 텍스트",
+            "bubble": "내 메시지",
+            "bubble-ink": "내 메시지 속 텍스트",
+            "sidebar": "사이드바",
+            "sidebar-foreground": "사이드바 텍스트",
+            "sidebar-primary": "사이드바 선택 항목",
+            "sidebar-primary-foreground": "선택 항목 위 텍스트",
+            "sidebar-accent": "사이드바 호버",
+            "sidebar-accent-foreground": "사이드바 호버 시 텍스트",
+            "sidebar-border": "사이드바 테두리",
+            "radius": "모서리 반경",
+            "relief-solid": "버튼 입체감",
+            "relief-subtle": "입력란 입체감"
+        },
+        "warnings": {
+            "title": "{count, plural, other {확인할 항목 #개}}",
+            "contrast": "가독성 낮음: {name}, 배경 {on} ({ratio}:1, 권장 {least}:1)",
+            "status": "{name}: 상태 색 {status}와 비슷해요",
+            "hint": "저장은 그대로 할 수 있어요. 참고용 안내예요."
+        },
+        "fonts": {
+            "text": "텍스트",
+            "heading": "제목",
+            "code": "코드",
+            "googleHint": "저장하면 Google 글꼴이 우리 서버로 복사돼요. 고객의 브라우저는 Google에 접속하지 않아요.",
+            "googlePlaceholder": "글꼴 검색",
+            "file": "글꼴 업로드",
+            "fileHint": "WOFF2, 최대 2MB.",
+            "fallback": "아랍어와 히브리어는 자체 글꼴을 유지해요.",
+            "noResults": "일치하는 글꼴이 없어요"
+        },
+        "css": {
+            "title": "고급 CSS",
+            "hint": "테마 뒤에 그대로 추가돼요. @import와 다른 사이트로 가는 링크는 제거돼요. 최대 {max, number}자.",
+            "risk": "여기 규칙 때문에 고객의 앱이 깨질 수 있어요. 콘솔은 항상 읽을 수 있어서 다시 와서 고칠 수 있어요."
+        },
+        "transfer": {
+            "menu": "가져오기 또는 내보내기",
+            "importJson": "JSON 테마 가져오기",
+            "pasteShadcn": "shadcn 테마 붙여넣기",
+            "export": "JSON으로 내보내기",
+            "pasteTitle": "shadcn 테마 붙여넣기",
+            "pasteDescription": "ui.shadcn.com/themes 또는 tweakcn의 :root와 .dark 블록을 그대로 붙여넣으세요.",
+            "pasteApply": "적용",
+            "pasteInvalid": ":root 또는 .dark 블록을 찾을 수 없어요",
+            "importInvalid": "이 파일은 내보낸 테마가 아닙니다."
+        },
+        "surfaces": {
+            "app": "앱",
+            "auth": "로그인",
+            "components": "구성 요소",
+            "dialog": "대화상자"
+        },
+        "split": "분할",
+        "groupHints": {
+            "backgrounds": "페이지, 카드, 메뉴, 버튼",
+            "text": "각 배경 위의 모든 텍스트",
+            "borders": "선, 입력란, 포커스 링",
+            "brand": "내 색상: 신호, 배지, 링크",
+            "status": "완료, 경고, 대기, 오류",
+            "chat": "고객 메시지의 말풍선",
+            "sidebar": "앱 왼쪽의 열",
+            "radius": "모든 모서리의 둥글기",
+            "shadows": "버튼과 입력란의 입체감"
+        },
+        "previewTitle": "미리보기",
+        "previewMode": "라이트 또는 다크"
+    },
+    "templates": {
+        "title": "템플릿",
+        "new": "새 템플릿",
+        "empty": {
+            "title": "아직 템플릿이 없어요",
+            "description": "한 번 설정한 동료를 저장하고 모든 고객 워크스페이스에 설치하세요."
+        },
+        "board": "{name}, {count, plural, other {동료 #명}}",
+        "noDescription": "설명 없음",
+        "coworkers": "{count, plural, other {동료 #명}}",
+        "installs": "{count, plural, =0 {설치한 적 없음} other {#회 설치됨}}",
+        "menu": "{name} 작업",
+        "recapture": "다시 저장",
+        "saved": "{name} 저장 완료. 콘솔에서 고객에게 제공하세요.",
+        "recaptureGone": "원본 워크스페이스가 삭제됐어요",
+        "delete": "삭제",
+        "deleteConfirm": {
+            "title": "'{name}' 템플릿을 삭제할까요?",
+            "description": "고객이 더 이상 설치할 수 없어요. 이미 설치된 동료는 그대로 유지돼요.",
+            "confirm": "템플릿 삭제"
+        },
+        "reach": {
+            "label": "설치할 수 있는 대상",
+            "internal": {
+                "label": "내부",
+                "summary": "팀에서만 설치해요"
+            },
+            "all": {
+                "label": "모든 워크스페이스",
+                "summary": "모든 고객 라이브러리에 표시"
+            },
+            "chosen": {
+                "label": "선택한 워크스페이스",
+                "summary": "고른 워크스페이스만"
+            },
+            "chosenCount": "{count, plural, =0 {워크스페이스 없음} other {워크스페이스 #개}}",
+            "search": "워크스페이스 찾기",
+            "noMatch": "일치하는 워크스페이스가 없어요",
+            "dialogTitle": "'{name}' 설치 대상",
+            "dialogDescription": "설치하면 사본이 만들어져요. 여기서 바꿔도 이미 설치된 동료에는 영향이 없어요."
+        },
+        "create": {
+            "title": "새 템플릿",
+            "description": "동료를 복사할 워크스페이스를 고르세요.",
+            "name": "이름",
+            "namePlaceholder": "치과 접수처",
+            "summary": "설명",
+            "summaryPlaceholder": "이 동료가 고객을 위해 하는 일",
+            "source": "가져온 곳",
+            "coworkers": "{count, plural, other {동료 #명}}",
+            "continue": "동료 선택"
+        },
+        "install": {
+            "title": "{name}에 설치",
+            "description": "템플릿마다 동료 사본이 추가돼요.",
+            "submit": "{count, plural, =0 {설치} other {템플릿 #개 설치}}",
+            "started": "{name}에 설치 중…",
+            "done": "{name}에 {count, plural, other {동료 #명 설치됨}}"
         }
     }
 }

@@ -2445,7 +2445,9 @@ export type Database = {
           billing: string
           billing_url: string | null
           cancel_at: string | null
+          chief_of_staff_image_url: string | null
           color: string | null
+          coworker_images: Json
           created_at: string
           current_period_end: string | null
           deletion_notice_at: string | null
@@ -2454,6 +2456,7 @@ export type Database = {
           icon_url: string | null
           id: string
           max_workspaces: number
+          model_catalog: Json | null
           model_key_error: string | null
           model_key_hint: string | null
           model_key_sealed: string | null
@@ -2472,6 +2475,7 @@ export type Database = {
           terms_accepted_at: string | null
           terms_url: string | null
           terms_version: string | null
+          theme: Json | null
           updated_at: string
           workspace_defaults: Json | null
         }
@@ -2479,7 +2483,9 @@ export type Database = {
           billing?: string
           billing_url?: string | null
           cancel_at?: string | null
+          chief_of_staff_image_url?: string | null
           color?: string | null
+          coworker_images?: Json
           created_at?: string
           current_period_end?: string | null
           deletion_notice_at?: string | null
@@ -2488,6 +2494,7 @@ export type Database = {
           icon_url?: string | null
           id?: string
           max_workspaces?: number
+          model_catalog?: Json | null
           model_key_error?: string | null
           model_key_hint?: string | null
           model_key_sealed?: string | null
@@ -2506,6 +2513,7 @@ export type Database = {
           terms_accepted_at?: string | null
           terms_url?: string | null
           terms_version?: string | null
+          theme?: Json | null
           updated_at?: string
           workspace_defaults?: Json | null
         }
@@ -2513,7 +2521,9 @@ export type Database = {
           billing?: string
           billing_url?: string | null
           cancel_at?: string | null
+          chief_of_staff_image_url?: string | null
           color?: string | null
+          coworker_images?: Json
           created_at?: string
           current_period_end?: string | null
           deletion_notice_at?: string | null
@@ -2522,6 +2532,7 @@ export type Database = {
           icon_url?: string | null
           id?: string
           max_workspaces?: number
+          model_catalog?: Json | null
           model_key_error?: string | null
           model_key_hint?: string | null
           model_key_sealed?: string | null
@@ -2540,6 +2551,7 @@ export type Database = {
           terms_accepted_at?: string | null
           terms_url?: string | null
           terms_version?: string | null
+          theme?: Json | null
           updated_at?: string
           workspace_defaults?: Json | null
         }
@@ -3706,6 +3718,9 @@ export type Database = {
           meta_description: string | null
           meta_title: string | null
           og_image_url: string | null
+          organization_id: string | null
+          organization_reach: string | null
+          organization_workspace_ids: number[]
           price_amount_cents: number
           price_currency: string
           price_synced_at: string | null
@@ -3717,6 +3732,7 @@ export type Database = {
           show_in_library: boolean
           show_in_marketplace: boolean
           slug: string
+          source_workspace_id: number | null
           status: Database["public"]["Enums"]["template_status"]
           story: Json
           stripe_price_id: string | null
@@ -3747,6 +3763,9 @@ export type Database = {
           meta_description?: string | null
           meta_title?: string | null
           og_image_url?: string | null
+          organization_id?: string | null
+          organization_reach?: string | null
+          organization_workspace_ids?: number[]
           price_amount_cents?: number
           price_currency?: string
           price_synced_at?: string | null
@@ -3758,6 +3777,7 @@ export type Database = {
           show_in_library?: boolean
           show_in_marketplace?: boolean
           slug: string
+          source_workspace_id?: number | null
           status?: Database["public"]["Enums"]["template_status"]
           story?: Json
           stripe_price_id?: string | null
@@ -3788,6 +3808,9 @@ export type Database = {
           meta_description?: string | null
           meta_title?: string | null
           og_image_url?: string | null
+          organization_id?: string | null
+          organization_reach?: string | null
+          organization_workspace_ids?: number[]
           price_amount_cents?: number
           price_currency?: string
           price_synced_at?: string | null
@@ -3799,6 +3822,7 @@ export type Database = {
           show_in_library?: boolean
           show_in_marketplace?: boolean
           slug?: string
+          source_workspace_id?: number | null
           status?: Database["public"]["Enums"]["template_status"]
           story?: Json
           stripe_price_id?: string | null
@@ -3816,6 +3840,20 @@ export type Database = {
             columns: ["creator_id"]
             isOneToOne: false
             referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "templates_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "templates_source_workspace_id_fkey"
+            columns: ["source_workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
             referencedColumns: ["id"]
           },
         ]
@@ -4824,6 +4862,9 @@ export type Database = {
           max_agents: number | null
           max_seats: number | null
           model_access: string | null
+          model_key_error: string | null
+          model_key_hint: string | null
+          model_key_sealed: string | null
           name: string | null
           onboarded_at: string | null
           organization_archived_at: string | null
@@ -4873,6 +4914,9 @@ export type Database = {
           max_agents?: number | null
           max_seats?: number | null
           model_access?: string | null
+          model_key_error?: string | null
+          model_key_hint?: string | null
+          model_key_sealed?: string | null
           name?: string | null
           onboarded_at?: string | null
           organization_archived_at?: string | null
@@ -4922,6 +4966,9 @@ export type Database = {
           max_agents?: number | null
           max_seats?: number | null
           model_access?: string | null
+          model_key_error?: string | null
+          model_key_hint?: string | null
+          model_key_sealed?: string | null
           name?: string | null
           onboarded_at?: string | null
           organization_archived_at?: string | null

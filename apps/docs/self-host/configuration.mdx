@@ -57,7 +57,7 @@ The models behind the Chief of Staff and its helpers run on `OPENROUTER_API_KEY`
 | `RERUN_CHECKIN_TRIAGE_MODEL` | `typesafe/jev-1.14` | Deciding, on a quiet day, whether the Chief of Staff [checks in](/chief-of-staff#check-ins). Without `OPENROUTER_API_KEY` the server decides by its own rules |
 | `RERUN_SCREEN_MODEL` | `typesafe/jev-1.14` | Reading what a coworker brings from outside (a web page, what a connected app returns, a message that fires a trigger) for orders planted for it, before the coworker reads it. Without `OPENROUTER_API_KEY` nothing is screened |
 | `RERUN_SCREEN_THRESHOLD` | `0.7` | How sure the screening model has to be, between 0 and 1, before a passage is withheld |
-| `RERUN_AGENT_IDEAS_MODEL` | `anthropic/claude-opus-5.5` | Suggesting coworker ideas |
+| `RERUN_AGENT_IDEAS_MODEL` | `anthropic/claude-sonnet-5.5` | Suggesting coworker ideas |
 | `RERUN_STARTER_NAMING_MODEL` | `anthropic/claude-haiku-4.5` | Naming the first team |
 | `RERUN_JOB_READER_MODEL` | `google/gemini-2.5-flash-lite` | Reading a coworker's job while you type it |
 | `RERUN_RECOMMEND_MODEL` | `anthropic/claude-haiku-4.5` | Recommending templates |
@@ -173,7 +173,7 @@ Each one switches a feature on. Empty means the feature is off, and the rest of 
 
 ## OAuth apps of your own
 
-A few services in the catalog sign in through an OAuth app registered by the install itself. Without its id and secret, that sign-in does not work: GitHub and Asana still connect with a personal access token, Facebook and Typeform do not connect, WordPress.com does not connect from an install on a rented server, whose address it refuses, and Dropbox does not connect, since it registers on its own only the clients of its partners. See [Services and apps](/self-host/services#oauth-apps-of-your-own).
+A few services in the catalog sign in through an OAuth app registered by the install itself. Without its id and secret, that sign-in does not work: GitHub and Asana still connect with a personal access token, Facebook and Typeform do not connect, WordPress.com does not connect from an install on a rented server, whose address it refuses, Dropbox does not connect, since it registers on its own only the clients of its partners, and Nifty, which registers no client on its own either, still connects with a personal access token. Nifty's client is public: its id is the only variable, with no secret. See [Services and apps](/self-host/services#oauth-apps-of-your-own).
 
 | Variables | Service | Redirect URL to register |
 | --- | --- | --- |
@@ -182,6 +182,7 @@ A few services in the catalog sign in through an OAuth app registered by the ins
 | `RERUN_WORDPRESS_MCP_CLIENT_ID`, `RERUN_WORDPRESS_MCP_CLIENT_SECRET` | WordPress.com, **Connect WordPress.com** | `NEXT_PUBLIC_APP_URL/api/mcp/oauth/callback` |
 | `RERUN_DROPBOX_MCP_CLIENT_ID`, `RERUN_DROPBOX_MCP_CLIENT_SECRET` | Dropbox, **Connect Dropbox** | `NEXT_PUBLIC_APP_URL/api/mcp/oauth/callback` |
 | `RERUN_XERO_MCP_CLIENT_ID`, `RERUN_XERO_MCP_CLIENT_SECRET` | Xero, **Connect Xero** | `NEXT_PUBLIC_APP_URL/api/mcp/oauth/callback` |
+| `RERUN_NIFTY_MCP_CLIENT_ID` | Nifty, **Sign in with Nifty** | `NEXT_PUBLIC_APP_URL/api/mcp/oauth/callback` |
 | `RERUN_FACEBOOK_CLIENT_ID`, `RERUN_FACEBOOK_CLIENT_SECRET` | Facebook, **Connect with Facebook** | `NEXT_PUBLIC_APP_URL/api/oauth/managed/facebook/callback` |
 | `RERUN_TYPEFORM_CLIENT_ID`, `RERUN_TYPEFORM_CLIENT_SECRET` | Typeform, **Connect with Typeform** | `NEXT_PUBLIC_APP_URL/api/oauth/managed/typeform/callback` |
 

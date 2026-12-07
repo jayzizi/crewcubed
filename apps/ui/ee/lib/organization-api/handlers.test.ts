@@ -64,7 +64,7 @@ describe('createWorkspace', () => {
         const created = await run('createWorkspace', { body })
         expect(created).toMatchObject({ replayed: false, creditMoved: true, workspace: { name: 'Globex', externalId: 'crm-42', status: 'active', machine: 'none', locale: 'en' } })
         expect(created.members).toEqual([{ email: 'hank@globex.test', inviteUrl: expect.stringContaining('/invite/') }])
-        expect(mocks.startSetup).toHaveBeenCalledExactlyOnceWith(expect.anything(), created.workspace.id, { boxes: [{ name: 'Sales' }], coworkers: [{ name: 'Ada', box: 'Sales' }] })
+        expect(mocks.startSetup).toHaveBeenCalledExactlyOnceWith(expect.anything(), created.workspace.id, { boxes: [{ name: 'Sales' }], coworkers: [{ name: 'Ada', box: 'Sales' }], templates: [] })
     })
 
     it('answers the same workspace again for the same external id, without inviting or setting up twice', async () => {
@@ -79,6 +79,12 @@ describe('createWorkspace', () => {
     it('starts nothing in the background for a workspace without Boxes nor coworkers', async () => {
         await run('createWorkspace', { body: { name: 'Globex' } })
         expect(mocks.startSetup).not.toHaveBeenCalled()
+    })
+
+    // A refusal after the creation would leave a workspace made, and its retry `replayed` without them.
+    it('refuses models outside the catalogue before making anything', async () => {
+        await expect(run('createWorkspace', { body: { name: 'Globex', models: { allowed: ['gone'], defaultModel: null, monthlyCapUsd: null } } })).rejects.toMatchObject({ code: 'workspaceModelsNoneAllowed' })
+        expect(world.rows('workspaces').filter(row => row.name === 'Globex')).toHaveLength(0)
     })
 
     it('says when the starting credit could not move', async () => {
@@ -118,7 +124,7 @@ describe('updateOrganizationBrand', () => {
     it('changes only the fields sent, clears the ones sent as null, and answers the organization as it is now', async () => {
         world.rows('organizations')[0].docs_url = 'https://docs.nordlys.test'
         const view = await run('updateOrganizationBrand', { body: { color: '#112233', supportEmail: null } })
-        expect(view.brand).toEqual({ name: 'Nordlys', color: '#112233', iconUrl: 'https://cdn.test/nordlys.webp', supportEmail: null, docsUrl: 'https://docs.nordlys.test', termsUrl: null, privacyUrl: null, billingUrl: null })
+        expect(view.brand).toEqual({ name: 'Nordlys', color: '#112233', iconUrl: 'https://cdn.test/nordlys.webp', supportEmail: null, docsUrl: 'https://docs.nordlys.test', termsUrl: null, privacyUrl: null, billingUrl: null, theme: null })
         expect(world.rows('organizations').find(row => row.id === NORDLYS)).toMatchObject({ color: '#112233', support_email: null, docs_url: 'https://docs.nordlys.test', name: 'Nordlys' })
     })
 })

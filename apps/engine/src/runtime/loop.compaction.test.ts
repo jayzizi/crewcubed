@@ -7,14 +7,18 @@ process.env.RERUN_DATA_DIR = mkdtempSync(resolve(tmpdir(), 'rerun-loop-compactio
 process.env.RERUN_API_KEY = ''
 process.env.RERUN_LOG_LEVEL = 'fatal'
 
-// Each `dump` result is ~25k estimated tokens against a 60k threshold: the run crosses it on its
+// Each `dump` result is ~22k estimated tokens against a 60k threshold: the run crosses it on its
 // third result, while the tail of 20k can only hold the latest step.
-const DUMP_CHARS = 100_000
+const DUMP_CHARS = 90_000
 
 const { stream, summaries } = vi.hoisted(() => ({
     stream: { turns: [] as unknown[][], calls: [] as Array<Record<string, unknown>> },
     summaries: [] as string[],
 }))
+
+// These tests size their histories at four characters to the token; what each model really counts
+// is checked against real requests in estimate.calibration.test.ts.
+vi.mock('./compaction/estimate.js', async importOriginal => ({ ...(await importOriginal<typeof import('./compaction/estimate.js')>()), modelCharsPerToken: () => 4 }))
 
 vi.mock('./notify.js', async importOriginal => ({
     ...(await importOriginal<typeof import('./notify.js')>()),
@@ -90,6 +94,8 @@ const { listRunSteps } = await import('../db/repos/telemetry.js')
 const { getRun } = await import('../db/repos/runs.js')
 const { runAgent } = await import('./loop.js')
 const { IN_RUN_SUMMARY_PREAMBLE } = await import('./compaction/in-run.js')
+const { SUMMARY_PREAMBLE } = await import('./compaction/compact.js')
+const { getLatestCheckpoint } = await import('../db/repos/checkpoints.js')
 
 const id = 'compactagent'
 const usage = { inputTokens: { total: 3, noCache: 3, cacheRead: 0, cacheWrite: 0 }, outputTokens: { total: 2, text: 2, reasoning: 0 } }
@@ -166,6 +172,33 @@ describe('compaction in the middle of a run', () => {
         const run = await getRun(id, started.runId)
         expect(run?.costMicros).toBe(2000)
         expect(run?.inputTokens).toBe(12)
+    })
+
+    // The summary taken in the middle of a run used to die with it: the next turn reloaded the
+    // whole run, crossed the threshold again and paid for another summary of the same history.
+    it('starts the next turn from the summary of the run, without reloading what it covered', async () => {
+        stream.turns = [dumpTurn('call-1'), dumpTurn('call-2'), dumpTurn('call-3'), textTurn('All dumped.')]
+        stream.calls = []
+        summaries.length = 0
+        const session = await createSession(id, 'dump everything')
+        const first = await runAgent(await getAgent(id), session.id, 'dump everything')
+        expect(await first.settled).toEqual({ kind: 'done' })
+
+        const checkpoint = await getLatestCheckpoint(id, session.id)
+        expect(checkpoint?.summaryJson).toContain(SUMMARY_PREAMBLE)
+        expect(checkpoint?.summaryJson).toContain('RUN SUMMARY')
+        expect(checkpoint?.summaryJson).not.toContain(IN_RUN_SUMMARY_PREAMBLE)
+
+        stream.turns = [textTurn('Done.')]
+        const second = await runAgent(await getAgent(id), session.id, 'and now?')
+        expect(await second.settled).toEqual({ kind: 'done' })
+        const prompt = JSON.stringify(stream.calls.at(-1)?.prompt)
+        expect(prompt).toContain('RUN SUMMARY')
+        expect(prompt).toContain('"toolCallId":"call-3"')
+        expect(prompt).toContain('All dumped.')
+        expect(prompt).not.toContain('"toolCallId":"call-1"')
+        expect(prompt).not.toContain('"toolCallId":"call-2"')
+        expect(summaries).toHaveLength(1)
     })
 
     // RER-278: the Anthropic API refuses a thought whose start of conversation the summary replaced.

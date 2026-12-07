@@ -1,6 +1,6 @@
 'use server'
 
-import { ORGANIZATION_API_ACCESS, ORGANIZATION_CREDIT_MAX_USD, ORGANIZATION_CREDIT_MIN_USD, updateOrganizationModelsSchema, workspaceSettingsSchema, type OrganizationModels, type UpdateOrganizationModels, type WorkspaceSettings } from '@rerun/contracts'
+import { ORGANIZATION_API_ACCESS, ORGANIZATION_CREDIT_MAX_USD, ORGANIZATION_CREDIT_MIN_USD, THEME_FONT_ROLES, updateOrganizationModelsSchema, updateWorkspaceModelsSchema, type OrganizationTheme, workspaceSettingsSchema, type OrganizationModels, type RerunTier, type UpdateOrganizationModels, type UpdateWorkspaceModels, type WorkspaceSettings } from '@rerun/contracts'
 import { z } from 'zod'
 
 import { AuthorizationError } from '@/app/api/_auth/errors'
@@ -16,8 +16,12 @@ import { inviteOrganizationWorkspaceMember, listOrganizationWorkspaceMembers, re
 import { loadOrganizationOverview, type OrganizationOverview } from '@/ee/services/organization-overview.service'
 import { loadOrganizationModels, saveOrganizationModels } from '@/ee/services/organization-models.service'
 import { loadOrganizationDefaults, loadWorkspaceAccess, saveOrganizationDefaults, saveWorkspaceAccess, type WorkspaceAccess } from '@/ee/services/organization-workspace-access.service'
+import { loadWorkspaceModels, saveWorkspaceModels, type WorkspaceModelsView } from '@/ee/services/organization-workspace-models.service'
+import { RERUN_UPSTREAM_MODELS } from '@/lib/engine/constants'
 import { loadOrganizationBrandSettings, updateOrganizationBrand, type OrganizationBrandSettings } from '@/ee/services/organization-settings.service'
+import { hostCoworkerImage, imageFileOf, ORGANIZATION_IMAGE_FOLDERS } from '@/ee/services/organization-coworker-images.service'
 import { brandReachedBy } from '@/ee/services/organization-reach.service'
+import { saveOrganizationTheme, type ThemeFontFiles } from '@/ee/services/organization-theme.service'
 import { openOrganizationWorkspace } from '@/ee/services/organization-staff.service'
 import { acceptTeamInvitation, inviteTeamMember, listOrganizationTeam, removeTeamMember, revokeTeamInvitation, setTeamMemberRole, viewTeamInvitation, type OrganizationTeam, type TeamInvitationView } from '@/ee/services/organization-team.service'
 import {
@@ -30,6 +34,7 @@ import {
     type CreatedWorkspace,
     type OrganizationWorkspaceDetail,
 } from '@/ee/services/organization-workspaces.service'
+import { startWorkspaceSetup } from '@/ee/lib/organization-api/setup'
 import { hostOrganizationId } from '@/lib/brand/request-site'
 import { AppError, failure, type ActionFailure, type ErrorCode } from '@/lib/i18n/action-error'
 import { WORKSPACE_PARAM } from '@/lib/workspace/workspace-header'
@@ -84,11 +89,15 @@ export async function loadOrganizationWorkspaceAction(workspaceId: number): Prom
     }
 }
 
-// name, adminEmail, locale and the logo of a workspace form (iconFile, logoFile or logoLink).
-export async function createOrganizationWorkspaceAction(formData: FormData, starting?: { credits: number; requestId: string }): Promise<Result<CreatedWorkspace>> {
+// name, adminEmail, locale and the logo of a workspace form (iconFile, logoFile or logoLink). The
+// templates are installed by the setup, in the background, once the workspace exists.
+export async function createOrganizationWorkspaceAction(formData: FormData, starting?: { credits: number; requestId: string }, templateIds: string[] = []): Promise<Result<CreatedWorkspace>> {
     try {
         const ctx = await requireActiveOrganization()
-        return { ok: true, ...(await createOrganizationWorkspace(ctx, z.instanceof(FormData).parse(formData), startingCreditSchema.parse(starting) ?? null)) }
+        const templates = z.array(uuidSchema).max(20).parse(templateIds)
+        const created = await createOrganizationWorkspace(ctx, z.instanceof(FormData).parse(formData), startingCreditSchema.parse(starting) ?? null)
+        if (templates.length > 0) await startWorkspaceSetup(ctx, created.workspaceId, { boxes: [], coworkers: [], templates: templates.map(id => ({ id })) })
+        return { ok: true, ...created }
     } catch (err) {
         return refused(err, 'createWorkspaceFailed')
     }
@@ -343,6 +352,37 @@ export async function updateOrganizationBrandAction(formData: FormData): Promise
     }
 }
 
+// One picture of the Brand page at a time, before the save that names it: every picture of a save in
+// a single body would pass the 10 MB the proxy lets through. `image` is the file, `folder` where it goes.
+export async function uploadOrganizationCoworkerImageAction(formData: FormData): Promise<Result<{ url: string }>> {
+    try {
+        const ctx = await requireActiveOrganization('owner')
+        const form = z.instanceof(FormData).parse(formData)
+        const folder = z.enum(ORGANIZATION_IMAGE_FOLDERS).parse(form.get('folder'))
+        const file = form.get('image')
+        if (!(file instanceof File)) throw new AppError('chooseImage')
+        return { ok: true, url: await hostCoworkerImage(ctx.supabase, ctx.organization.id, folder, await imageFileOf(file)) }
+    } catch (err) {
+        return refused(err)
+    }
+}
+
+// `theme`: the theme as JSON; `font-text`, `font-heading`, `font-code`: the font files picked for it.
+export async function saveOrganizationThemeAction(formData: FormData): Promise<Result<{ theme: OrganizationTheme }>> {
+    try {
+        const ctx = await requireActiveOrganization('owner')
+        const form = z.instanceof(FormData).parse(formData)
+        const files: ThemeFontFiles = {}
+        for (const role of THEME_FONT_ROLES) {
+            const file = form.get(`font-${role}`)
+            if (file instanceof File) files[role] = file
+        }
+        return { ok: true, theme: await saveOrganizationTheme(ctx, JSON.parse(String(form.get('theme') ?? '{}')), files) }
+    } catch (err) {
+        return refused(err)
+    }
+}
+
 export async function listOrganizationDomainsAction(): Promise<Result<OrganizationDomains>> {
     try {
         return { ok: true, ...(await listOrganizationDomains(await requireOrganizationContext())) }
@@ -485,6 +525,25 @@ export async function saveOrganizationModelsAction(change: UpdateOrganizationMod
     try {
         const ctx = await requireActiveOrganization('owner')
         return { ok: true, models: await saveOrganizationModels(ctx, updateOrganizationModelsSchema.parse(change)) }
+    } catch (err) {
+        return refused(err)
+    }
+}
+
+// What the models of one workspace look like in the console, with the model each tier runs on Rerun's own.
+export async function loadWorkspaceModelsAction(workspaceId: number): Promise<Result<{ models: WorkspaceModelsView; rerunModels: Record<RerunTier, string> }>> {
+    try {
+        return { ok: true, models: await loadWorkspaceModels(await requireOrganizationContext(), workspaceIdSchema.parse(workspaceId)), rerunModels: RERUN_UPSTREAM_MODELS }
+    } catch (err) {
+        return refused(err)
+    }
+}
+
+// Its settings (`null` puts it back on the organization's), its own key, or both: owners only.
+export async function saveWorkspaceModelsAction(workspaceId: number, change: UpdateWorkspaceModels): Promise<Result<{ models: WorkspaceModelsView }>> {
+    try {
+        const ctx = await requireActiveOrganization('owner')
+        return { ok: true, models: await saveWorkspaceModels(ctx, workspaceIdSchema.parse(workspaceId), updateWorkspaceModelsSchema.parse(change)) }
     } catch (err) {
         return refused(err)
     }
