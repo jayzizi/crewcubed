@@ -199,6 +199,17 @@ jobs:
 
           The app loads https://app.crewcubed.com and updates from this release.
           AGPL-3.0. Based on Rerun."
+          # Stable names for the installers (crew-cubed-mac-arm64.dmg, …), so crewcubed.com/download/* can
+          # point at releases/latest/download/<name> and never needs a change. The updater keeps using the
+          # versioned files named in latest*.yml.
+          for f in "${files[@]}"; do
+            base="$(basename "$f")"
+            case "$base" in
+              *.dmg|*.exe|*.AppImage|*.deb)
+                stable="dist-stable/${base/-${VERSION}-/-}"
+                mkdir -p dist-stable && cp "$f" "$stable" && files+=("$stable") ;;
+            esac
+          done
           if [ "$DRAFT" = "true" ]; then
             gh release create "$TAG" "${files[@]}" --repo "$GITHUB_REPOSITORY" --draft --title "Crew Cubed ${VERSION} (test build)" --notes "$notes"
           elif gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
