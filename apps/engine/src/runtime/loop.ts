@@ -1,10 +1,11 @@
 import { streamText, wrapLanguageModel, type LanguageModelUsage, type ModelMessage, type StreamTextResult, type ToolSet, type UIMessageStreamWriter } from 'ai'
-import { RERUN_CONNECTION_ID, contextTextPart, pendingComputerAccess, screenAppName, providerSwitchEntry, type ContextOccupancy, type MessageAuthor, type ProviderSwitch } from '@rerun/contracts'
+import { RERUN_CONNECTION_ID, contextTextPart, pendingComputerAccess, visibleText, screenAppName, providerSwitchEntry, type ContextOccupancy, type MessageAuthor, type ProviderSwitch } from '@rerun/contracts'
 import { applyCaching, withTailBreakpoint } from '../agents/caching.js'
 import { effortProviderOptions, mergeProviderOptions, reasoningProviderOptions, runEffort } from '../agents/reasoning.js'
-import { compactionThreshold, prepareRunHistory, runContextWindow } from './compaction/compact.js'
-import { estimateTokens } from './compaction/estimate.js'
-import { createInRunCompactor } from './compaction/in-run.js'
+import { billedModel, compactionThreshold, prepareRunHistory, runContextWindow } from './compaction/compact.js'
+import { estimateTokens, modelCharsPerToken } from './compaction/estimate.js'
+import { createInRunCompactor, keepInRunSummary, type InRunSummary } from './compaction/in-run.js'
+import { wholeWorkspaceState, workspaceStateUpdate } from '../agents/workspace-state.js'
 import { pruneToolOutputs } from './compaction/prune.js'
 import { repairToolPairs, withToolResultsInToolMessages } from './compaction/repair.js'
 import { approvalSummary, canonicalHitlName, findPendingHitl, hitlStepLacksMessage, hitlTurnIsOver, isHitlToolName, secretSummary, takeoverSummary, type PendingHitl } from '../tools/builtin/hitl.js'
@@ -57,7 +58,7 @@ import { MCP_TOOL_CALL_OPTIONS } from '../tools/mcp-pool.js'
 import { HostBreaker } from '../tools/host-breaker.js'
 import { refreshBrand } from '../brand/brand.js'
 import { starterOf } from './run-starter.js'
-import { offersTeamRequests, runsReadOnly, runsUnattended, type PartialResult, type RunContext, type RunTrigger, type SkillProposalNotice } from './context.js'
+import { cachesBriefly, offersTeamRequests, runsReadOnly, runsUnattended, type PartialResult, type RunContext, type RunTrigger, type SkillProposalNotice } from './context.js'
 import { partialResultsNote } from './partial-results.js'
 import { diskIsShortNow, MACHINE_BUSY_MESSAGE, machineIsBusy, memoryNoteForTurn, workOomKills } from './resources/monitor.js'
 import { DISK_FULL_MESSAGE, isDiskFullError } from './resources/disk.js'
@@ -116,9 +117,8 @@ function continuationTurn(history: ModelMessage[]): ModelMessage[] {
     return [...history, { role: 'user', content: [contextTextPart(CONTINUE_AFTER_STOP)] }]
 }
 
-function storedTurnText(row: MessageRow): string | undefined {
-    const [first] = JSON.parse(row.contentJson) as Array<{ type?: string; text?: string }>
-    return first?.type === 'text' ? first.text : undefined
+function storedTurnText(row: MessageRow): string {
+    return visibleText(JSON.parse(row.contentJson), '')
 }
 
 // The user's turn is stored before the model is called and stays there when the call fails with
@@ -339,7 +339,8 @@ async function runTurn(baseAgent: LoadedAgent, sessionId: string, userText: stri
     let closeTools = async (): Promise<void> => {}
     let closeModel = async (): Promise<void> => {}
     let closeRelays = async (): Promise<void> => {}
-    let appendP: Promise<unknown> = Promise.resolve()
+    let appendP: Promise<MessageRow | void> = Promise.resolve()
+    let inRunSummary: InRunSummary | undefined
     let contextUsage: (() => ContextOccupancy | undefined) | undefined
     let quickReplies: (() => QuickRepliesCapture | undefined) | undefined
     let cliAuthP: Promise<() => void> | undefined
@@ -446,6 +447,12 @@ async function runTurn(baseAgent: LoadedAgent, sessionId: string, userText: stri
             const rows = await storeMessages(messages)
             const answerRow = rows.findLast(row => row.role === 'assistant')
             pending = findPendingHitl(messages)
+            // A turn that ends on a card still waits on its request: a summary saved as answered would
+            // tell the model, once the card is answered, that the work is already done.
+            if (inRunSummary && !pending) {
+                const requestRow = (await appendP.catch(() => undefined)) ?? undefined
+                await keepInRunSummary(agent.id, sessionId, inRunSummary, requestRow).catch(err => logger.warn({ err: String(err), agent: agent.id, session: sessionId }, 'keeping the summary of the run failed'))
+            }
             const sidecar = await storeSwitches(rows)
             // A turn that ends on a card ignores the replies: the card already says how to answer.
             const replies = quickReplies?.()
@@ -618,7 +625,7 @@ async function runTurn(baseAgent: LoadedAgent, sessionId: string, userText: stri
         // off a view of the agent bound to the connection it will actually bill. The connection object
         // itself stays the shared instance, so a token refreshed here is refreshed for everyone.
         const resolved = handover ? handover.to : await servedOpening()
-        agent = { ...baseAgent, resolved, runClass: runsUnattended(trigger) ? 'background' : 'interactive' }
+        agent = { ...baseAgent, resolved, runClass: runsUnattended(trigger) ? 'background' : 'interactive', runSessionId: sessionId, ...(cachesBriefly(trigger) ? { promptCacheTtl: '5m' as const } : {}) }
         ;({ connection, provider, model } = resolved)
         if (connection) tried.add(connection.id)
         const t0 = Date.now()
@@ -665,7 +672,13 @@ async function runTurn(baseAgent: LoadedAgent, sessionId: string, userText: stri
             order,
             toolsP.then(built => ({ mcp: built.heldBackMcp, tools: built.heldBackTools })),
         )
-        const systemText = systemPromptText(system)
+        // In a conversation the state of the workspace rides in the turn, so a change to it never moves
+        // the start of the requests. A run nobody waits on opens a session of its own and is its only
+        // run: its state stays in the system prompt, where the next run of the coworker reads it back
+        // from the cache (a routine run cost 9 % more with it in the turn, 06/12/2026).
+        const stateInSystem = cachesBriefly(trigger)
+        const sentSystem = stateInSystem ? system : { stable: system.stable, volatile: '' }
+        const systemText = systemPromptText(sentSystem)
 
         const pastAuthorIds = await listSessionAuthorIds(agent.id, sessionId).catch(() => [])
         const shared = isSharedConversation(author ? [...pastAuthorIds, author.id] : pastAuthorIds)
@@ -687,7 +700,7 @@ async function runTurn(baseAgent: LoadedAgent, sessionId: string, userText: stri
                       return undefined
                   })
                 : undefined
-        const stored = await prepareRunHistory(ctx, systemText, runOverride, shared, toolChars, repeatId)
+        const stored = await prepareRunHistory(ctx, systemPromptText(system), runOverride, shared, toolChars, repeatId, continuing)
         const history = repairToolPairs(CLI_PROVIDERS.has(provider) ? stored : withToolResultsInToolMessages(stored))
 
         const [memories, mcpServers] = await Promise.all([memoriesP, mcpServersP, cliAuthP])
@@ -702,21 +715,25 @@ async function runTurn(baseAgent: LoadedAgent, sessionId: string, userText: stri
         // of the row and are put back on replay: the signature of a shared conversation
         // (`signHistoryMessage`) and the voice marker turned into prose (`voiceMessageForModel`).
         // A shared conversation already signs each turn with its sender.
+        const stateUpdate = stateInSystem ? '' : workspaceStateUpdate(system.volatile, history)
         const suffix = [recall, shared ? '' : userBlock(author?.name), shared ? '' : await memberInstructionsP, relayedBlock(author), calledByBlock(trigger), userLanguageBlock(trigger.source === 'chat' ? trigger.userLanguage : undefined), privateSetupBlock(trigger.source === 'chat' ? trigger.privateSetup : undefined), nowBlock(undefined, agent.config.timezone)].filter(Boolean).join('\n\n')
-        const context = suffix ? [contextTextPart(suffix)] : []
+        // The state goes before the user's words and the rest after them: what the model reads last
+        // before it answers is what the person wrote, or it takes the state's language for theirs.
+        const before = stateUpdate ? [contextTextPart(stateUpdate)] : []
+        const after = suffix ? [contextTextPart(suffix)] : []
         if (!continuing) {
             const replaced = repeatId ? deleteMessage(agent.id, repeatId).catch(err => logger.warn({ err: String(err), agent: agent.id, session: sessionId }, 'dropping the unanswered repeat failed')) : Promise.resolve()
-            appendP = replaced.then(() => appendMessage(agent.id, sessionId, { role: 'user', content: [{ type: 'text', text: userText }, ...context] }, author))
+            appendP = replaced.then(() => appendMessage(agent.id, sessionId, { role: 'user', content: [...before, { type: 'text', text: userText }, ...after] }, author))
             appendP.catch(err => logger.error({ err: String(err), agent: agent.id }, 'append user message failed'))
         }
         ctx.userTurnStored = appendP.catch(() => {})
 
         const spoken = voiceTextForModel(userText)
         const turnText = shared ? signText(spoken, author) : spoken
-        const turnMessages: ModelMessage[] = continuing ? continuationTurn(history) : [...history, { role: 'user', content: [{ type: 'text', text: turnText }, ...context] }]
+        const turnMessages: ModelMessage[] = continuing ? continuationTurn(history) : [...history, { role: 'user', content: [...before, { type: 'text', text: turnText }, ...after] }]
 
-        const cached = applyCaching(provider, { system, messages: turnMessages, sessionId, model })
-        const compactStep = createInRunCompactor(ctx, { system: systemText, toolChars, override: runOverride, initialMessages: cached.messages })
+        const cached = applyCaching(provider, { system: sentSystem, messages: turnMessages, sessionId, model, ttl: agent.promptCacheTtl })
+        const compactStep = createInRunCompactor(ctx, { system: systemText, toolChars, override: runOverride, initialMessages: cached.messages, workspaceState: stateInSystem ? undefined : wholeWorkspaceState(system.volatile), onSummary: summary => (inRunSummary = summary) })
         logger.debug({ agent: agent.id, provider, prepMs: Date.now() - t0 }, 'run prep done')
 
         spawnToken = claudeTokenOf(connection)
@@ -753,7 +770,7 @@ async function runTurn(baseAgent: LoadedAgent, sessionId: string, userText: stri
                       fit: work => {
                           const contextWindow = runContextWindow(model, provider, connection)
                           const whole = [...cached.messages, ...work]
-                          if (!contextWindow || estimateTokens(whole, systemText, toolChars) < compactionThreshold(contextWindow, provider)) return work
+                          if (!contextWindow || estimateTokens(whole, systemText, toolChars, modelCharsPerToken(billedModel(provider, model))) < compactionThreshold(contextWindow, provider, model)) return work
                           return pruneToolOutputs(work, work.length).messages
                       },
                   })
@@ -784,7 +801,7 @@ async function runTurn(baseAgent: LoadedAgent, sessionId: string, userText: stri
                 const base = (await compactStep?.({ messages, steps, stepNumber })) ?? messages
                 const step = stepWithScreenshots(base, ctx.screenshots, provider, model, connection)
                 const shown = step.messages ?? base
-                const sent = behaviourOf(provider, model) === 'anthropic' ? withTailBreakpoint(shown) : shown
+                const sent = behaviourOf(provider, model) === 'anthropic' ? withTailBreakpoint(shown, agent.promptCacheTtl) : shown
                 return {
                     ...(sent !== messages ? { messages: sent } : {}),
                     ...(!CLI_PROVIDERS.has(provider) && hitlStepLacksMessage(steps) ? { toolChoice: 'none' as const } : {}),

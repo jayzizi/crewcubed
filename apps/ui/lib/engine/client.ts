@@ -51,6 +51,11 @@ import {
     ENGINE_CAPABILITY_SERVICE_TARGET,
     engineDbGroupsSchema,
     engineRowUpdateResultSchema,
+    engineRowFileSchema,
+    engineRowFilesSchema,
+    type RowFile,
+    type RowFileCreate,
+    type RowFileUpdate,
     engineTableViewSchema,
     engineTableViewsSchema,
     tableSourcesResultSchema,
@@ -501,6 +506,26 @@ export async function insertDbTableRow(conn: EngineConnection, base: string, tab
     return request(conn, `${base}/tables/${encodeURIComponent(table)}/rows`, { method: 'POST', body: JSON.stringify({ values }) }, d => engineRowUpdateResultSchema.parse(d).row)
 }
 
+// The files members attach to a row: pieces asked for by name, filled with a file of the folder next
+// to the database, then verified. Removing one deletes its file on the machine.
+const rowFilesPath = (base: string, table: string) => `${base}/tables/${encodeURIComponent(table)}`
+
+export async function listRowFiles(conn: EngineConnection, base: string, table: string, rowid: number | string): Promise<RowFile[]> {
+    return request(conn, `${rowFilesPath(base, table)}/rows/${encodeURIComponent(String(rowid))}/files`, { method: 'GET' }, d => engineRowFilesSchema.parse(d).files)
+}
+
+export async function createRowFile(conn: EngineConnection, base: string, table: string, rowid: number | string, input: RowFileCreate): Promise<RowFile> {
+    return request(conn, `${rowFilesPath(base, table)}/rows/${encodeURIComponent(String(rowid))}/files`, { method: 'POST', body: JSON.stringify(input) }, d => engineRowFileSchema.parse(d).file)
+}
+
+export async function updateRowFile(conn: EngineConnection, base: string, table: string, id: string, input: RowFileUpdate): Promise<RowFile> {
+    return request(conn, `${rowFilesPath(base, table)}/files/${encodeURIComponent(id)}`, { method: 'PATCH', body: JSON.stringify(input) }, d => engineRowFileSchema.parse(d).file)
+}
+
+export async function deleteRowFile(conn: EngineConnection, base: string, table: string, id: string): Promise<void> {
+    await request(conn, `${rowFilesPath(base, table)}/files/${encodeURIComponent(id)}`, { method: 'DELETE' }, () => undefined)
+}
+
 // Where each row's paid data came from. The engine matches the values themselves, so the table the
 // rows were read from does not travel.
 export async function readTableSources(conn: EngineConnection, base: string, rows: TableSourcesRequest['rows']): Promise<TableSourcesResult> {
@@ -617,8 +642,12 @@ export async function getSession(conn: EngineConnection, agentId: string, sessio
     return engineSessionSchema.parse(await res.json())
 }
 
+// A long conversation read whole from a busy machine takes a while; a machine that stopped answering
+// must not hold the request for the minutes the network stack waits on its own.
+const TRANSCRIPT_TIMEOUT_MS = 60_000
+
 export async function getSessionMessages(conn: EngineConnection, agentId: string, sessionId: string): Promise<EngineMessage[]> {
-    const res = await fetchEngine(`${conn.baseUrl}/agents/${encodeURIComponent(agentId)}/sessions/${encodeURIComponent(sessionId)}/messages`, { headers: buildHeaders(conn) })
+    const res = await fetchEngine(`${conn.baseUrl}/agents/${encodeURIComponent(agentId)}/sessions/${encodeURIComponent(sessionId)}/messages`, { headers: buildHeaders(conn), signal: AbortSignal.timeout(TRANSCRIPT_TIMEOUT_MS) })
     if (!res.ok) return []
     return engineMessagesListSchema.parse(await res.json()).messages
 }
@@ -630,7 +659,7 @@ export async function getSessionMessagePage(conn: EngineConnection, agentId: str
     if (!(await supportsMessagePaging(conn))) return pageOfMessages(await getSessionMessages(conn, agentId, sessionId), query)
     const params = new URLSearchParams('from' in query ? { from: query.from } : { turns: String(query.turns), ...(query.before && { before: query.before }) })
     const path = `/agents/${encodeURIComponent(agentId)}/sessions/${encodeURIComponent(sessionId)}/messages?${params}`
-    const res = await fetchEngine(`${conn.baseUrl}${path}`, { headers: buildHeaders(conn) })
+    const res = await fetchEngine(`${conn.baseUrl}${path}`, { headers: buildHeaders(conn), signal: AbortSignal.timeout(TRANSCRIPT_TIMEOUT_MS) })
     if (!res.ok) {
         const body = await res.text().catch(() => '')
         if (res.status === 404 && body.includes(`"${MESSAGE_NOT_FOUND}"`)) return null

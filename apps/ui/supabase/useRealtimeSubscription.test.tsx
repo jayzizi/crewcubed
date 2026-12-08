@@ -8,9 +8,14 @@ import type { DesktopWindowState } from '@rerun/contracts'
 import { useRealtimeSubscription } from './useRealtimeSubscription'
 
 let joined: ((status: string) => void) | null = null
+type Binding = { event: string; filter?: string }
+const bindings: Binding[] = []
 const channel = {
     state: 'joining',
-    on: () => channel,
+    on: (_kind: string, binding: Binding) => {
+        bindings.push(binding)
+        return channel
+    },
     subscribe: (callback: (status: string) => void) => {
         joined = callback
         return channel
@@ -60,6 +65,7 @@ function showPage(state: DocumentVisibilityState) {
 beforeEach(() => {
     vi.useFakeTimers()
     joined = null
+    bindings.length = 0
     opened.count = 0
     channel.state = 'joining'
     visibility = 'visible'
@@ -102,6 +108,49 @@ describe('useRealtimeSubscription resync', () => {
         expect(onResync).toHaveBeenCalledTimes(1)
     })
 
+    // Realtime restarting rejoins every tab at the same moment (the outage of 25/11).
+    it('spreads the read of a channel that joins again while its tab stayed where it was', async () => {
+        vi.spyOn(Math, 'random').mockReturnValue(1)
+        const onResync = vi.fn()
+        await subscribe(onResync)
+        joined?.('SUBSCRIBED')
+        vi.advanceTimersByTime(500)
+        expect(onResync).toHaveBeenCalledTimes(1)
+        vi.advanceTimersByTime(60_000)
+        joined?.('SUBSCRIBED')
+        vi.advanceTimersByTime(5000)
+        expect(onResync).toHaveBeenCalledTimes(1)
+        vi.advanceTimersByTime(500)
+        expect(onResync).toHaveBeenCalledTimes(2)
+    })
+
+    it('reads at once when the channel joins again because the network of this computer came back', async () => {
+        vi.spyOn(Math, 'random').mockReturnValue(1)
+        const onResync = vi.fn()
+        await subscribe(onResync)
+        joined?.('SUBSCRIBED')
+        vi.advanceTimersByTime(60_000)
+        onResync.mockClear()
+        window.dispatchEvent(new Event('online'))
+        joined?.('SUBSCRIBED')
+        vi.advanceTimersByTime(500)
+        expect(onResync).toHaveBeenCalledTimes(1)
+    })
+
+    it('reads at once when the channel joins again because the person came back to the tab', async () => {
+        vi.spyOn(Math, 'random').mockReturnValue(1)
+        const onResync = vi.fn()
+        await subscribe(onResync)
+        joined?.('SUBSCRIBED')
+        vi.advanceTimersByTime(60_000)
+        onResync.mockClear()
+        showPage('hidden')
+        showPage('visible')
+        joined?.('SUBSCRIBED')
+        vi.advanceTimersByTime(500)
+        expect(onResync).toHaveBeenCalledTimes(1)
+    })
+
     it('stops asking once unmounted', async () => {
         const onResync = vi.fn()
         await subscribe(onResync)
@@ -111,6 +160,42 @@ describe('useRealtimeSubscription resync', () => {
         window.dispatchEvent(new Event('online'))
         vi.advanceTimersByTime(500)
         expect(onResync).not.toHaveBeenCalled()
+    })
+})
+
+describe('useRealtimeSubscription with a list of values', () => {
+    const ids = (count: number) => Array.from({ length: count }, (_, index) => `agent-${String(index).padStart(3, '0')}`)
+
+    function Listed({ agentIds }: { agentIds: string[] }) {
+        useRealtimeSubscription('sessions', { channelId: 'sessions-status', filter: { column: 'agent_id', in: agentIds }, onInsert: () => {}, onUpdate: () => {}, onDelete: () => {} })
+        return null
+    }
+
+    async function list(agentIds: string[]) {
+        root ??= createRoot(document.createElement('div'))
+        await act(async () => root!.render(createElement(Listed, { agentIds })))
+    }
+
+    it('names the values to Realtime, a hundred at most per binding, and leaves the delete unfiltered', async () => {
+        await list(ids(150))
+        const filtersOf = (event: string) => bindings.filter(binding => binding.event === event).map(binding => binding.filter)
+        expect(filtersOf('INSERT')).toEqual([`agent_id=in.(${ids(150).slice(0, 100).join(',')})`, `agent_id=in.(${ids(150).slice(100).join(',')})`])
+        expect(filtersOf('UPDATE')).toEqual(filtersOf('INSERT'))
+        expect(filtersOf('DELETE')).toEqual([undefined])
+    })
+
+    it('keeps its channel when the same values come in another order', async () => {
+        await list(['b', 'a', 'c'])
+        await list(['c', 'b', 'a'])
+        expect(opened.count).toBe(1)
+    })
+
+    it('opens a channel that names a value added to the list', async () => {
+        await list(['a', 'b'])
+        await list(['a', 'b', 'c'])
+        expect(opened.count).toBe(2)
+        expect(bindings.at(-1)?.event).toBe('DELETE')
+        expect(bindings.filter(binding => binding.event === 'INSERT').at(-1)?.filter).toBe('agent_id=in.(a,b,c)')
     })
 })
 

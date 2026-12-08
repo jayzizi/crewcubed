@@ -1,14 +1,17 @@
 import type { ModelMessage } from 'ai'
-import { isContextPart } from '@rerun/contracts'
+import { contextTextPart, isContextPart } from '@rerun/contracts'
 import { behaviourOf, CHAT_FORMAT_PROVIDERS, sendsReasoningBack } from '../../agents/opencode.js'
 import { CLI_PROVIDERS } from '../../agents/types.js'
 import type { ModelOverride } from '../../agents/providers.js'
+import { listMessagesAfter } from '../../db/repos/messages.js'
+import { getLatestCheckpoint, saveCheckpoint } from '../../db/repos/checkpoints.js'
+import type { MessageRow } from '../../db/schema.js'
 import { newId } from '../../lib/ids.js'
 import type { RunContext } from '../context.js'
 import { withoutReasoning } from '../replayed-reasoning.js'
-import { compactionThreshold, recordCompactionUsage, runContextWindow, summarizeMiddle, summaryMessageOf } from './compact.js'
+import { billedModel, compactionThreshold, recordCompactionUsage, runContextWindow, summarizeMiddle, summaryMessageOf, SUMMARY_PREAMBLE } from './compact.js'
 import { COMPACTION_TAIL_TOKEN_BUDGET } from './config.js'
-import { estimateTokens } from './estimate.js'
+import { estimateTokens, modelCharsPerToken } from './estimate.js'
 import { repairToolPairs } from './repair.js'
 import { tailStartIndex } from './split.js'
 
@@ -26,7 +29,18 @@ export type InRunCompactor = (input: InRunCompactionInput) => Promise<ModelMessa
 
 type Compacted = { summary: ModelMessage; coveredCount: number; keptUntil: number }
 
-export type InRunCompactorOptions = { system: string; toolChars: number; override?: ModelOverride; initialMessages: ModelMessage[] }
+// The latest summary of a run, and the last message it covers: the run's own request, or a tool
+// result whose call ids lead to its stored row.
+export type InRunSummary = { text: string; lastCovered: ModelMessage; coversRequest: boolean; workspaceState?: string }
+
+// `workspaceState` is the whole state of the workspace as the run started (`wholeWorkspaceState`): the
+// turns that carried it may be among those the summary replaces, so it rides with the summary.
+export type InRunCompactorOptions = { system: string; toolChars: number; override?: ModelOverride; initialMessages: ModelMessage[]; workspaceState?: string; onSummary?: (summary: InRunSummary) => void }
+
+function withWorkspaceState(summary: ModelMessage, workspaceState: string | undefined): ModelMessage {
+    if (!workspaceState) return summary
+    return { role: 'user', content: [{ type: 'text', text: String(summary.content) }, contextTextPart(workspaceState)] }
+}
 
 function hasOwnText(message: ModelMessage): boolean {
     if (typeof message.content === 'string') return message.content.trim().length > 0
@@ -50,8 +64,8 @@ function lastAssistantIndex(messages: ModelMessage[]): number {
 
 // The cut never leaves the latest step out of the tail, so the model always reads its own last call
 // and what it returned, and never opens the tail on a tool result whose call went to the summary.
-function cutIndex(view: ModelMessage[]): number {
-    let cut = Math.min(tailStartIndex(view, COMPACTION_TAIL_TOKEN_BUDGET), lastAssistantIndex(view))
+function cutIndex(view: ModelMessage[], charsPerToken: number): number {
+    let cut = Math.min(tailStartIndex(view, COMPACTION_TAIL_TOKEN_BUDGET, charsPerToken), lastAssistantIndex(view))
     while (cut < view.length && view[cut].role === 'tool') cut++
     return cut
 }
@@ -60,11 +74,13 @@ function cutIndex(view: ModelMessage[]): number {
  * The CLI providers run a whole turn as one step, out of reach of the loop: only the providers whose
  * steps the loop drives (the APIs, OpenCode) can be compacted between two of them.
  */
-export function createInRunCompactor(ctx: RunContext, { system, toolChars, override, initialMessages }: InRunCompactorOptions): InRunCompactor | undefined {
+export function createInRunCompactor(ctx: RunContext, { system, toolChars, override, initialMessages, workspaceState, onSummary }: InRunCompactorOptions): InRunCompactor | undefined {
     if (CLI_PROVIDERS.has(ctx.provider)) return undefined
     const contextWindow = runContextWindow(ctx.model, ctx.provider, ctx.agent.resolved.connection)
     if (!contextWindow) return undefined
-    const threshold = compactionThreshold(contextWindow, ctx.provider)
+    const threshold = compactionThreshold(contextWindow, ctx.provider, ctx.model)
+    const charsPerToken = modelCharsPerToken(billedModel(ctx.provider, ctx.model))
+    const estimate = (messages: ModelMessage[], withPrompt = false) => estimateTokens(messages, withPrompt ? system : undefined, withPrompt ? toolChars : 0, charsPerToken)
     const turnIndex = turnIndexOf(initialMessages)
     const behaviour = behaviourOf(ctx.provider, ctx.model)
     const bindsThinking = behaviour === 'anthropic'
@@ -102,10 +118,10 @@ export function createInRunCompactor(ctx: RunContext, { system, toolChars, overr
         const kept = compacted ? repairToolPairs(view) : undefined
         const last = steps.at(-1)?.usage
         const measured = (last?.inputTokens ?? 0) + (last?.outputTokens ?? 0)
-        const tokens = Math.max(measured, estimateTokens(asSent(view), system, toolChars))
+        const tokens = Math.max(measured, estimate(asSent(view), true))
         if (tokens < threshold || tokens < nextCompactionAt) return kept
 
-        const cut = cutIndex(asSent(view))
+        const cut = cutIndex(asSent(view), charsPerToken)
         const coveredBefore = compacted?.coveredCount ?? 0
         const coveredCount = coveredBefore + cut - synthetic
         const pinned = pinnedOf(messages, coveredCount)
@@ -119,12 +135,13 @@ export function createInRunCompactor(ctx: RunContext, { system, toolChars, overr
         try {
             const summary = await summarizeMiddle(ctx, override, view.slice(0, cut), threshold)
             await recordCompactionUsage(ctx, stepNumber, summary)
-            compacted = { summary: summaryMessageOf(IN_RUN_SUMMARY_PREAMBLE, summary.text), coveredCount, keptUntil: messages.length }
-            const tokensRecovered = Math.max(0, estimateTokens(asSent(view.slice(0, cut))) - estimateTokens([compacted.summary, ...pinned]))
+            compacted = { summary: withWorkspaceState(summaryMessageOf(IN_RUN_SUMMARY_PREAMBLE, summary.text), workspaceState), coveredCount, keptUntil: messages.length }
+            onSummary?.({ text: summary.text, lastCovered: messages[coveredCount - 1], coversRequest: coveredCount - 1 === turnIndex, workspaceState })
+            const tokensRecovered = Math.max(0, estimate(asSent(view.slice(0, cut))) - estimate([compacted.summary, ...pinned]))
             ctx.writer?.write({ type: 'data-compaction', id: checkpointId, data: { status: 'done', messagesCompacted, tokensRecovered } })
             ctx.logger.info({ agent: ctx.agent.id, session: ctx.sessionId, run: ctx.runId, stepNumber, tokens, messagesCompacted, tokensRecovered, usage: summary.usage }, 'context compacted mid-run')
             const sent = repairToolPairs(viewOf(messages).view)
-            nextCompactionAt = estimateTokens(asSent(sent), system, toolChars) + COMPACTION_TAIL_TOKEN_BUDGET
+            nextCompactionAt = estimate(asSent(sent), true) + COMPACTION_TAIL_TOKEN_BUDGET
             return sent
         } catch (error) {
             nextCompactionAt = tokens + COMPACTION_TAIL_TOKEN_BUDGET
@@ -133,4 +150,32 @@ export function createInRunCompactor(ctx: RunContext, { system, toolChars, overr
             return kept
         }
     }
+}
+
+function toolResultIds(message: ModelMessage): string[] {
+    if (!Array.isArray(message.content)) return []
+    return (message.content as Array<{ type: string; toolCallId?: string }>).flatMap(part => (part.type === 'tool-result' && part.toolCallId ? [part.toolCallId] : []))
+}
+
+// The stored row a summary covers up to. Rows store the run's results under the ids its calls got,
+// whatever shape the messages took on the way to the model.
+async function throughRowOf(agentId: string, sessionId: string, summary: InRunSummary, requestRow: MessageRow | undefined): Promise<MessageRow | undefined> {
+    if (summary.coversRequest) return requestRow
+    const ids = new Set(toolResultIds(summary.lastCovered))
+    if (ids.size === 0) return undefined
+    const checkpoint = await getLatestCheckpoint(agentId, sessionId)
+    const rows = await listMessagesAfter(agentId, sessionId, checkpoint ? { id: checkpoint.throughMessageId, createdAt: checkpoint.throughCreatedAt } : undefined)
+    return rows.findLast(row => toolResultIds({ role: 'tool', content: JSON.parse(row.contentJson) } as ModelMessage).some(id => ids.has(id)))
+}
+
+/**
+ * A run that finished keeps its latest summary as the session's checkpoint: without it the next turn
+ * reloads everything the summary covered, past the threshold again, and pays for another one. Its
+ * request was answered after it, so it is saved with the preamble of a summary taken before a turn.
+ */
+export async function keepInRunSummary(agentId: string, sessionId: string, summary: InRunSummary, requestRow: MessageRow | undefined): Promise<boolean> {
+    const through = await throughRowOf(agentId, sessionId, summary, requestRow)
+    if (!through) return false
+    await saveCheckpoint(agentId, sessionId, { summaryMessage: withWorkspaceState(summaryMessageOf(SUMMARY_PREAMBLE, summary.text), summary.workspaceState), throughMessageId: through.id, throughCreatedAt: through.createdAt })
+    return true
 }

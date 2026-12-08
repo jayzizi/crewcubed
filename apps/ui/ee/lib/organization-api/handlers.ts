@@ -1,9 +1,10 @@
 import 'server-only'
-import { workspaceSetupSchema, type OrganizationApi, type OrganizationOperationName, type OrganizationView, type OrganizationWorkspace, type WorkspaceSetup } from '@rerun/contracts'
+import { COWORKER_IMAGE_LIMIT, EMPTY_THEME, parseCoworkerImageLibrary, workspaceSetupSchema, type OrganizationApi, type OrganizationCoworkerImage, type OrganizationOperationName, type OrganizationView, type OrganizationWorkspace, type WorkspaceSetup } from '@rerun/contracts'
 import type { z } from 'zod'
 
 import { workspaceActor } from '@/app/api/_auth/access'
 import { AuthorizationError } from '@/app/api/_auth/errors'
+import type { Database } from '@/app/api/database.types'
 import { changeMemberBoxScope } from '@/app/api/_services/members.service'
 import { grantSpaceAccess, listSpaceGrants, revokeSpaceAccess } from '@/app/api/_services/space-access.service'
 import { getCreditUsage } from '@/ee/services/credit-usage.service'
@@ -11,9 +12,13 @@ import type { OrganizationApiKey } from '@/ee/services/organization-api-keys.ser
 import { readOrganization, readOrganizationWorkspaces, requireOrganizationWorkspace, type OrganizationContext, type OrganizationWorkspaceRow } from '@/ee/services/organization-context.service'
 import { allocateOrganizationCredit, loadOrganizationCredit, reserveBalanceMicros, takeBackOrganizationCredit } from '@/ee/services/organization-credit.service'
 import { inviteOrganizationWorkspaceMember, listOrganizationWorkspaceMembers, pendingInvitationUrl, removeOrganizationWorkspaceMember, resendOrganizationWorkspaceInvitation, revokeOrganizationWorkspaceInvitation, setOrganizationWorkspaceMemberRole } from '@/ee/services/organization-members.service'
+import { hostCoworkerImage, readCoworkerImageLibrary, writeCoworkerImageLibrary } from '@/ee/services/organization-coworker-images.service'
 import { brandSettingsOf, saveOrganizationBrand } from '@/ee/services/organization-settings.service'
+import { saveOrganizationTheme } from '@/ee/services/organization-theme.service'
+import { forgetOrganizationBrands, storedTheme } from '@/ee/services/organization-brand.service'
 import { loadOrganizationModels, saveOrganizationModels } from '@/ee/services/organization-models.service'
 import { loadOrganizationDefaults, loadWorkspaceAccess, saveOrganizationDefaults, saveWorkspaceAccess } from '@/ee/services/organization-workspace-access.service'
+import { checkWorkspaceModelSettings, loadWorkspaceModels, saveWorkspaceModels, type WorkspaceModelsView } from '@/ee/services/organization-workspace-models.service'
 import { createOrganizationWebhook, deleteOrganizationWebhook, listOrganizationWebhooks } from '@/ee/services/organization-webhooks.service'
 import { inviteTeamMember, listOrganizationTeam, removeTeamMember, revokeTeamInvitation } from '@/ee/services/organization-team.service'
 import {
@@ -33,6 +38,7 @@ import { randomUuid } from '@/lib/random-uuid'
 import { selectAll } from '@/supabase/supabase-helpers'
 import { OrganizationApiFailure } from './errors'
 import { SETUP_STALE_AFTER_MS, startWorkspaceSetup, stoppedSetup } from './setup'
+import { createOrganizationTemplate, deleteOrganizationTemplate, installOrganizationTemplates, listOrganizationTemplates, loadOrganizationTemplate, recaptureOrganizationTemplate, toApiTemplate, updateOrganizationTemplate } from '@/ee/services/organization-templates.service'
 import { keyReachOf, ORGANIZATION_AUDIT_CALL, runAccountTool, WORKSPACE_TOOL_DEFS, workspaceToolAccess } from './workspace-tools'
 
 const BY_ORGANIZATION = ORGANIZATION_AUDIT_CALL.by
@@ -73,6 +79,7 @@ async function organizationView(ctx: OrganizationContext): Promise<OrganizationV
             termsUrl: organization.terms_url,
             privacyUrl: organization.privacy_url,
             billingUrl: organization.billing_url,
+            theme: storedTheme(organization.theme),
         },
         workspaces: { used, max: organization.max_workspaces },
         credit: { balanceMicros },
@@ -116,18 +123,71 @@ async function invitationUrl(ctx: OrganizationContext, workspaceId: number, emai
     return pendingInvitationUrl(ctx, workspaceId, email).catch(() => null)
 }
 
+// Read again right before each write: the library in `ctx` is as old as the request, and an upload
+// takes long enough for another call to change it meanwhile.
+const freshLibrary = (ctx: OrganizationContext) => readCoworkerImageLibrary(ctx.supabase, ctx.organization.id)
+const imageFile = ({ data, contentType }: { data: string; contentType: string }) => ({ bytes: new Uint8Array(Buffer.from(data, 'base64')), type: contentType })
+
+function libraryImage(library: OrganizationCoworkerImage[], imageId: string) {
+    const image = library.find(candidate => candidate.id === imageId)
+    if (!image) throw new AppError('coworkerImageNotFound')
+    return image
+}
+
 const coworkerTool = (call: OrganizationApiCall, workspaceId: number, name: string, args: Record<string, unknown>) => runAccountTool(call.ctx, call.key.access, workspaceId, name, args) as Promise<Record<string, unknown>>
+
+// The API answers what its schema says, without the catalogue the console draws the section with.
+function workspaceModelsView({ settings, keyHint, keyError, spentThisMonthUsd }: WorkspaceModelsView) {
+    return { settings, keyHint, keyError, spentThisMonthUsd }
+}
 
 export const ORGANIZATION_HANDLERS: { [N in OrganizationOperationName]: Handler<N> } = {
     getOrganization: async ({ ctx }) => organizationView(ctx),
 
     updateOrganizationBrand: async ({ ctx }, { body }) => {
-        const fields = brandSettingsOf(ctx.organization).fields
-        const changed = { ...fields, ...Object.fromEntries(Object.entries(body).map(([field, value]) => [field, value ?? ''])) }
-        await saveOrganizationBrand(ctx, changed)
+        const { theme, ...sent } = body
+        if (Object.keys(sent).length > 0) {
+            const fields = brandSettingsOf(ctx.organization).fields
+            await saveOrganizationBrand(ctx, { ...fields, ...Object.fromEntries(Object.entries(sent).map(([field, value]) => [field, value ?? ''])) })
+        }
+        if (theme !== undefined) await saveOrganizationTheme(ctx, theme ?? EMPTY_THEME)
         const { data: organization, error } = await readOrganization(ctx.supabase, ctx.organization.id)
         if (error || !organization) throw new Error(error?.message ?? 'The organization could not be read')
         return organizationView({ ...ctx, organization })
+    },
+
+    listCoworkerImages: async ({ ctx }) => ({ images: parseCoworkerImageLibrary(ctx.organization.coworker_images), chiefOfStaffImageUrl: ctx.organization.chief_of_staff_image_url }),
+    addCoworkerImage: async ({ ctx }, { body }) => {
+        if ((await freshLibrary(ctx)).length >= COWORKER_IMAGE_LIMIT) throw new AppError('coworkerImageLimit', { max: COWORKER_IMAGE_LIMIT })
+        const image = { id: randomUuid(), name: body.name, url: await hostCoworkerImage(ctx.supabase, ctx.organization.id, 'library', imageFile(body)) }
+        await writeCoworkerImageLibrary(ctx.supabase, ctx.organization.id, [...(await freshLibrary(ctx)), image])
+        return image
+    },
+    renameCoworkerImage: async ({ ctx }, { params, body }) => {
+        const library = await freshLibrary(ctx)
+        const renamed = { ...libraryImage(library, params.imageId), name: body.name }
+        await writeCoworkerImageLibrary(
+            ctx.supabase,
+            ctx.organization.id,
+            library.map(image => (image.id === renamed.id ? renamed : image)),
+        )
+        return renamed
+    },
+    removeCoworkerImage: async ({ ctx }, { params }) => {
+        const library = await freshLibrary(ctx)
+        libraryImage(library, params.imageId)
+        await writeCoworkerImageLibrary(
+            ctx.supabase,
+            ctx.organization.id,
+            library.filter(image => image.id !== params.imageId),
+        )
+    },
+    setChiefOfStaffImage: async ({ ctx }, { body }) => {
+        const url = body.image ? await hostCoworkerImage(ctx.supabase, ctx.organization.id, 'chief-of-staff', imageFile(body.image)) : null
+        const { error } = await ctx.supabase.from('organizations').update<Database['public']['Tables']['organizations']['Update']>({ chief_of_staff_image_url: url }).eq('id', ctx.organization.id)
+        if (error) throw new Error(error.message)
+        forgetOrganizationBrands()
+        return { images: await freshLibrary(ctx), chiefOfStaffImageUrl: url }
     },
 
     listWorkspaces: async ({ ctx }, { query }) => {
@@ -145,8 +205,12 @@ export const ORGANIZATION_HANDLERS: { [N in OrganizationOperationName]: Handler<
     },
 
     createWorkspace: async ({ ctx }, { body }) => {
+        // Models of its own spend the organization's money, as on the Models page: an owner's key, and
+        // checked against the catalogue before anything is made.
+        const models = body.models ? await checkWorkspaceModelSettings(ctx, body.models) : null
         const created = await createOrganizationWorkspaceFor(ctx, { name: body.name, locale: body.locale, externalId: body.externalId ?? null, members: body.members }, body.credits ? { credits: body.credits, requestId: randomUuid() } : null)
-        if (!created.replayed && (body.boxes.length > 0 || body.coworkers.length > 0)) await startWorkspaceSetup(ctx, created.workspaceId, { boxes: body.boxes, coworkers: body.coworkers })
+        if (!created.replayed && models) await saveWorkspaceModels(ctx, created.workspaceId, { settings: models })
+        if (!created.replayed && (body.boxes.length > 0 || body.coworkers.length > 0 || body.templates.length > 0)) await startWorkspaceSetup(ctx, created.workspaceId, { boxes: body.boxes, coworkers: body.coworkers, templates: body.templates })
         const members = await Promise.all(created.invited.map(async email => ({ email, inviteUrl: await invitationUrl(ctx, created.workspaceId, email) })))
         return { workspace: await readWorkspace(ctx, created.workspaceId), members, replayed: created.replayed, creditMoved: !created.creditFailed }
     },
@@ -243,6 +307,25 @@ export const ORGANIZATION_HANDLERS: { [N in OrganizationOperationName]: Handler<
     updateCoworker: async (call, { params, body }) => coworkerTool(call, params.workspaceId, 'update_agent', { ...body, agentId: params.coworkerId }),
     deleteCoworker: async (call, { params }) => coworkerTool(call, params.workspaceId, 'delete_agent', { agentId: params.coworkerId, confirm: true }),
 
+    listTemplates: async ({ ctx }) => ({ data: (await listOrganizationTemplates(ctx)).map(toApiTemplate) }),
+
+    getTemplate: async ({ ctx }, { params }) => toApiTemplate(await loadOrganizationTemplate(ctx, params.templateId)),
+
+    createTemplate: async ({ ctx }, { body }) => {
+        const { coworkerIds, workspaceId, ...template } = body
+        return toApiTemplate(await createOrganizationTemplate(ctx, { ...template, capture: { workspaceId, coworkerIds } }))
+    },
+
+    captureTemplate: async ({ ctx }, { params, body }) => toApiTemplate(await recaptureOrganizationTemplate(ctx, params.templateId, body)),
+
+    updateTemplate: async ({ ctx }, { params, body }) => toApiTemplate(await updateOrganizationTemplate(ctx, params.templateId, body)),
+
+    deleteTemplate: async ({ ctx }, { params }) => {
+        await deleteOrganizationTemplate(ctx, params.templateId)
+    },
+
+    installTemplates: async ({ ctx }, { params, body }) => ({ installed: await installOrganizationTemplates(ctx, params.workspaceId, body.templates) }),
+
     listWorkspaceTools: async ({ ctx, key }, { params }) => {
         await requireOrganizationWorkspace(ctx, params.workspaceId)
         const reach = keyReachOf(key.access)
@@ -299,6 +382,8 @@ export const ORGANIZATION_HANDLERS: { [N in OrganizationOperationName]: Handler<
 
     getModels: async ({ ctx }) => loadOrganizationModels(ctx),
     updateModels: async ({ ctx }, { body }) => saveOrganizationModels(ctx, body),
+    getWorkspaceModels: async ({ ctx }, { params }) => workspaceModelsView(await loadWorkspaceModels(ctx, params.workspaceId)),
+    updateWorkspaceModels: async ({ ctx }, { params, body }) => workspaceModelsView(await saveWorkspaceModels(ctx, params.workspaceId, body)),
 
     listWebhooks: async ({ ctx }) => ({ webhooks: await listOrganizationWebhooks(ctx) }),
     createWebhook: async ({ ctx }, { body }) => createOrganizationWebhook(ctx, body),

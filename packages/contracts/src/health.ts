@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { engineSecretsHealthSchema } from './engine-data-key.js'
+import { MACHINE_SIZES } from './machine.js'
 
 // `capabilities` stays optional with an empty default: Boxes self-update on their own schedule, so
 // the UI keeps talking to engines that predate any given feature and has to detect them, not assume.
@@ -166,7 +167,7 @@ export const ENGINE_CAPABILITY_AUTOMATION_EFFORT = 'automations.effort'
 export const ENGINE_CAPABILITY_BRAIN_SKILL_AUDIENCE = 'brain.skills.audience'
 
 // The Chief of Staff's suggest_service keeps an `agentId`, the coworker its card connects the apps to,
-// and refuses one that names no coworker the member reaches. An older box drops the field, and the card
+// and refuses one that is not the hub's id of a coworker. An older box drops the field, and the card
 // connects the apps to the Chief of Staff itself.
 export const ENGINE_CAPABILITY_SERVICE_TARGET = 'hitl.service.target'
 
@@ -202,3 +203,17 @@ export const machineHealthViewSchema = z.object({
         .nullable(),
 })
 export type MachineHealthView = z.infer<typeof machineHealthViewSchema>
+
+// What the machine went through over the last 24 hours, shown once it was saturated long enough to
+// matter, even to someone who was not looking: the saturated minutes of each hour (the oldest first),
+// the runs that failed meanwhile, and the last saturated minute (what a dismissal remembers).
+export const machineSaturationRecapSchema = z.object({
+    hours: z.array(z.number()),
+    failedTasks: z.number(),
+    size: z.enum(MACHINE_SIZES),
+    lastSaturatedAt: z.string(),
+})
+export type MachineSaturationRecap = z.infer<typeof machineSaturationRecapSchema>
+
+export const machineSaturationViewSchema = z.object({ recap: machineSaturationRecapSchema.nullable() })
+export type MachineSaturationView = z.infer<typeof machineSaturationViewSchema>

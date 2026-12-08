@@ -1,10 +1,7 @@
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import type { z } from 'zod'
 import type { ModelMessage } from 'ai'
 import { HITL_ACK, HITL_ACK_CALL_FIRST, approvalSummary, askUserTool, findPendingHitl, hitlAck, hitlStepLacksMessage, hitlTurnIsOver, isHitlToolName, lastStepHasHitlCall, mcpSignInTool, requestApprovalTool, requestComputerLinkTool, requestFeatureTool, requestSecretTool, requestTakeoverTool, secretSummary, suggestServiceTool, takeoverSummary } from './hitl.js'
-
-const knownAgents = vi.hoisted(() => new Set(['agent-1', 'agent-2']))
-vi.mock('../../agents/loader.js', () => ({ agentExists: (id: string) => knownAgents.has(id) }))
 
 function askUserCall(toolCallId: string, toolName = 'ask_user'): ModelMessage {
     return { role: 'assistant', content: [{ type: 'tool-call', toolCallId, toolName, input: { questions: [{ question: 'Which domain?' }] } }] } as unknown as ModelMessage
@@ -206,23 +203,24 @@ describe('suggest_service input schema', () => {
         expect(suggestServiceSchema().parse(input)).toEqual({ services: [{ slug: 'whatsapp-pro' }] })
     })
 
-    it('refuses a coworker the member in front of the Chief of Staff cannot reach, before any card shows', async () => {
-        const suggest = (callableAgentIds?: string[]) => suggestServiceTool({ turnOrder: 'message-first', callableAgentIds, agent: { config: { kind: 'foreman' } } } as any).suggest_service as any
-        const call = (agentId: string, callableAgentIds?: string[]) => suggest(callableAgentIds).execute({ services: [{ slug: 'whatsapp-pro' }], agentId }, {})
+    // The card is read by the hub, which knows a coworker by the id get_team_status, list_agents and
+    // list_vault give: an engine id passed here would only load a card the hub cannot find.
+    it('takes the hub id of a coworker, the one get_team_status gives, and refuses its engine id', async () => {
+        const suggest = suggestServiceTool({ turnOrder: 'message-first', agent: { config: { kind: 'foreman' } } } as any).suggest_service as any
+        const call = (agentId: string) => suggest.execute({ services: [{ slug: 'google-search-console' }], agentId }, {})
 
-        await expect(call('nova')).rejects.toThrow('No coworker this member can reach has the id "nova"')
-        await expect(call('agent-2', ['agent-1'])).rejects.toThrow('get_team_status')
+        await expect(call('8afe9c32-cad1-46bd-b850-fbfbcbe947bf')).resolves.toEqual(hitlAck('message-first'))
+        await expect(call('agent-1')).rejects.toThrow('get_team_status')
+        await expect(call('x1frgp59b4516kn1s2xjx')).rejects.toThrow('not its engine id')
         await expect(call('foreman')).rejects.toThrow('leave agentId out')
-        await expect(call('agent-1', ['agent-1'])).resolves.toEqual(hitlAck('message-first'))
-        await expect(call('agent-2')).resolves.toEqual(hitlAck('message-first'))
-        await expect(suggest().execute({ services: [{ slug: 'whatsapp-pro' }] }, {})).resolves.toEqual(hitlAck('message-first'))
+        await expect(suggest.execute({ services: [{ slug: 'google-search-console' }] }, {})).resolves.toEqual(hitlAck('message-first'))
     })
 
     it('refuses the computer on a card the Chief of Staff sends for a coworker', async () => {
         const suggest = suggestServiceTool({ turnOrder: 'message-first', agent: { config: { kind: 'foreman' } } } as any, true).suggest_service as any
         const services = [{ slug: 'whatsapp-pro', computer: { site: 'WhatsApp Web' } }]
 
-        await expect(suggest.execute({ services, agentId: 'agent-1' }, {})).rejects.toThrow('without the computer field')
+        await expect(suggest.execute({ services, agentId: '8afe9c32-cad1-46bd-b850-fbfbcbe947bf' }, {})).rejects.toThrow('without the computer field')
         await expect(suggest.execute({ services }, {})).resolves.toEqual(hitlAck('message-first'))
     })
 })
@@ -381,6 +379,32 @@ describe('findPendingHitl', () => {
     it('returns null when the run ended on a regular tool call', () => {
         const messages = [{ role: 'assistant', content: [{ type: 'tool-call', toolCallId: 'c2', toolName: 'fs_read', input: {} }] }] as unknown as ModelMessage[]
         expect(findPendingHitl(messages)).toBeNull()
+    })
+
+    // A CLI runs its whole turn as one step: called by the Chief of Staff, the coworker sent its card,
+    // then reported it to the Chief of Staff before writing its message (RER-772).
+    it('looks past the tools a CLI model called after its card', () => {
+        const computerCall = { role: 'assistant', content: [{ type: 'tool-call', toolCallId: 'c1', toolName: 'request_computer_access', input: { computer: '#studio-pc', commands: ['git status'] } }] } as unknown as ModelMessage
+        const report = { role: 'assistant', content: [{ type: 'tool-call', toolCallId: 'c2', toolName: 'mcp__rerun__call_agent', input: { agent: 'foreman', message: 'The card is open.' } }] } as unknown as ModelMessage
+        const message = { role: 'assistant', content: [{ type: 'text', text: 'The card below waits for you.' }] } as unknown as ModelMessage
+        const messages = [computerCall, toolResult('c1', { type: 'json', value: 'delivered' }, 'request_computer_access'), report, toolResult('c2', { type: 'text', value: 'Message dispatched.' }, 'mcp__rerun__call_agent'), message]
+        expect(findPendingHitl(messages)).toMatchObject({ toolCallId: 'c1', toolName: 'request_computer_access' })
+    })
+
+    it('keeps a card the same step also called another tool after', () => {
+        const step = { role: 'assistant', content: [{ type: 'tool-call', toolCallId: 'c1', toolName: 'ask_user', input: {} }, { type: 'tool-call', toolCallId: 'c2', toolName: 'shell_exec', input: {} }] } as unknown as ModelMessage
+        expect(findPendingHitl([step])).toMatchObject({ toolCallId: 'c1', toolName: 'ask_user' })
+    })
+
+    it('stops at a card the tool rejected, even after one that went through', () => {
+        const messages = [askUserCall('c1'), toolResult('c1', { type: 'text', value: 'delivered' }), askUserCall('c2'), toolResult('c2', { type: 'error-text', value: 'Invalid input for tool ask_user' })]
+        expect(findPendingHitl(messages)).toBeNull()
+    })
+
+    it('ignores a card of a turn the user already answered', () => {
+        const answer = { role: 'user', content: [{ type: 'text', text: 'example.com' }] } as unknown as ModelMessage
+        const next = { role: 'assistant', content: [{ type: 'tool-call', toolCallId: 'c2', toolName: 'fs_read', input: {} }, { type: 'text', text: 'Done.' }] } as unknown as ModelMessage
+        expect(findPendingHitl([askUserCall('c1'), toolResult('c1', { type: 'text', value: 'delivered' }), answer, next])).toBeNull()
     })
 })
 

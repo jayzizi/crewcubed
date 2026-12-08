@@ -13,7 +13,8 @@
         "switch": "{name}, workspace wisselen",
         "alerts": "{count, plural, one {# heeft je nodig} other {# hebben je nodig}}",
         "billing": "Facturatie",
-        "offer": "White label"
+        "offer": "White label",
+        "templates": "Templates"
     },
     "suspended": {
         "title": "Deze organisatie is opgeschort",
@@ -81,7 +82,9 @@
             "description": "Voeg er nu een toe: die wordt vandaag naar rato in rekening gebracht, en elke workspace krijgt de prijs van het nieuwe totaal.",
             "add": "Een workspace toevoegen voor {amount} extra per maand"
         },
-        "noCreditHint": "Geen: hun coworkers draaien op hun eigen Claude of ChatGPT."
+        "noCreditHint": "Geen: hun coworkers draaien op hun eigen Claude of ChatGPT.",
+        "templates": "Templates",
+        "templatesHint": "Geïnstalleerd zodra de workspace klaarstaat. Elke template is een kopie."
     },
     "detail": {
         "open": "Openen",
@@ -98,7 +101,8 @@
         "noCredit": "Nog geen tegoed",
         "unspent": "Nog niets uitgegeven",
         "daysLeft": "{days, plural, =0 {Minder dan een dag over} one {Nog ongeveer # dag} other {Nog ongeveer # dagen}}",
-        "ownAi": "Geen tegoed gegeven: hun coworkers draaien op hun eigen AI."
+        "ownAi": "Geen tegoed gegeven: hun coworkers draaien op hun eigen AI.",
+        "installTemplate": "Template installeren"
     },
     "people": {
         "you": "Jij",
@@ -320,6 +324,33 @@
             "dark": "Donker",
             "handle": "Verschuif de scheiding tussen het lichte en het donkere thema",
             "handleValue": "{light}% licht, {dark}% donker"
+        },
+        "images": {
+            "title": "Coworker-afbeeldingen",
+            "hint": "Je klanten kiezen er een voor elke coworker. Vierkante afbeeldingen werken het best: we snijden ze bij en passen het formaat aan.",
+            "add": "Afbeeldingen toevoegen",
+            "drop": "Sleep afbeeldingen hierheen om ze toe te voegen",
+            "emptyTitle": "Nog geen afbeeldingen",
+            "emptyHint": "Sleep PNG-, JPEG- of WebP-bestanden hierheen of klik om ze te kiezen.",
+            "name": "Naam van afbeelding",
+            "namePlaceholder": "Naam",
+            "remove": "{name} verwijderen",
+            "chiefOfStaff": "Chief of Staff",
+            "chiefOfStaffName": "Chief of Staff",
+            "chiefOfStaffHint": "Te zien in elke workspace die je beheert.",
+            "chiefOfStaffInitials": "Zonder afbeelding toont hij zijn initialen.",
+            "upload": "Uploaden",
+            "replace": "Vervangen",
+            "useInitials": "Initialen gebruiken",
+            "problems": {
+                "type": "{name} is geen PNG-, JPEG- of WebP-afbeelding.",
+                "tooLarge": "{name} is groter dan {max} MB."
+            }
+        },
+        "themeLink": {
+            "title": "Thema",
+            "description": "Elke kleur, lettertype en hoek van de app, in licht en donker.",
+            "open": "Thema bewerken"
         }
     },
     "domains": {
@@ -529,7 +560,9 @@
     "preview": {
         "titles": {
             "app": "Voorbeeld van de app",
-            "auth": "Voorbeeld van de inlogpagina"
+            "auth": "Voorbeeld van de inlogpagina",
+            "components": "Voorbeeld van de componenten van de app",
+            "dialog": "Voorbeeld van een dialoogvenster"
         },
         "admin": "Admin",
         "search": "Zoeken",
@@ -555,7 +588,60 @@
             "echo": "CRM synchroniseren",
             "vega": "Vier nieuwe leads deze week."
         },
-        "signIn": "Inloggen bij {name}"
+        "signIn": "Inloggen bij {name}",
+        "components": {
+            "title": "Weekrapport",
+            "subtitle": "Elk onderdeel van de app, in jouw thema.",
+            "buttons": "Knoppen",
+            "primary": "Nieuwe coworker",
+            "secondary": "Secundair",
+            "outline": "Omlijnd",
+            "ghost": "Ghost",
+            "destructive": "Verwijderen",
+            "disabled": "Uitgeschakeld",
+            "fields": "Velden",
+            "fieldLabel": "Bedrijfsnaam",
+            "fieldHint": "Zoals je klanten het zien.",
+            "fieldValue": "Northwind",
+            "fieldError": "E-mail",
+            "fieldErrorText": "Vul een geldig e-mailadres in",
+            "choices": "Keuzes",
+            "day": "Dag",
+            "week": "Week",
+            "month": "Maand",
+            "toggle": "Dagelijkse samenvatting",
+            "checkbox": "Stuur me een kopie",
+            "tabAll": "Alles",
+            "tabMine": "Van mij",
+            "cards": "Kaarten",
+            "cardTitle": "Maandafsluiting",
+            "cardBody": "Ledger heeft 214 transacties afgestemd.",
+            "credit": "Gebruikt tegoed",
+            "statuses": "Statussen",
+            "done": "Klaar",
+            "working": "Aan het werk",
+            "needsYou": "Heeft jou nodig",
+            "failed": "Mislukt",
+            "badge": "Nieuw",
+            "brandText": "Merktekst",
+            "text": "Tekst",
+            "body": "Nova heeft het antwoord opgesteld en wacht op jouw akkoord.",
+            "muted": "3 minuten geleden bijgewerkt",
+            "code": "npm run report",
+            "alertInfo": "Wachten op de engine",
+            "alertWarning": "Nu traag",
+            "alertError": "Gmail is losgekoppeld",
+            "alerts": "Meldingen"
+        },
+        "dialog": {
+            "title": "Teamgenoot uitnodigen",
+            "description": "Diegene krijgt een e-mail om lid te worden van de workspace.",
+            "email": "E-mail",
+            "role": "Rol",
+            "member": "Lid",
+            "admin": "Admin",
+            "send": "Uitnodiging versturen"
+        }
     },
     "start": {
         "title": "White label",
@@ -790,6 +876,10 @@
             "webhooks": {
                 "label": "Webhooks",
                 "description": "Gebeurtenissen naar andere tools sturen"
+            },
+            "rerunTemplates": {
+                "label": "Rerun-templates",
+                "description": "Gratis templates van Rerun in de bibliotheek"
             }
         },
         "lockedByConfig": "Uit zolang de coworker-instellingen verborgen zijn",
@@ -823,31 +913,279 @@
             "label": "Sleutel",
             "replace": "Nieuwe sleutel",
             "current": "Sleutel eindigend op {hint}",
-            "helper": "Gecontroleerd bij OpenRouter en daarna versleuteld bewaard. Hij komt nooit bij je klanten.",
             "save": "Sleutel opslaan",
             "remove": "Sleutel verwijderen",
-            "removeConfirm": {
-                "title": "Je OpenRouter-sleutel verwijderen?",
-                "description": "Elke workspace gebruikt weer je tegoed. Een workspace zonder tegoed stopt."
+            "organization": {
+                "helper": "Gecontroleerd bij OpenRouter en daarna versleuteld bewaard. Hij komt nooit bij je klanten.",
+                "refused": "OpenRouter heeft je sleutel geweigerd: de coworkers van je klanten zijn gestopt. Plak een nieuwe.",
+                "outOfFunds": "Je OpenRouter-sleutel heeft geen tegoed meer: de coworkers van je klanten staan stil tot je het aanvult.",
+                "removeConfirm": {
+                    "title": "Je OpenRouter-sleutel verwijderen?",
+                    "description": "Elke workspace zonder eigen sleutel gebruikt weer je tegoed. Een workspace zonder tegoed stopt."
+                }
+            },
+            "workspace": {
+                "helper": "De kosten van deze workspace gaan naar deze sleutel in plaats van de jouwe. Versleuteld bewaard, nooit zichtbaar voor de klant.",
+                "refused": "OpenRouter heeft de sleutel van deze workspace geweigerd: de coworkers ervan zijn gestopt. Plak een nieuwe.",
+                "outOfFunds": "De sleutel van deze workspace heeft geen tegoed meer: de coworkers ervan staan stil tot je het aanvult.",
+                "removeConfirm": {
+                    "title": "Sleutel van deze workspace verwijderen?",
+                    "description": "Hij gebruikt weer je sleutel, of zonder sleutel je tegoed."
+                }
             }
         },
-        "keyError": {
-            "refused": "OpenRouter heeft je sleutel geweigerd: de coworkers van je klanten zijn gestopt. Plak een nieuwe.",
-            "outOfFunds": "Je OpenRouter-sleutel heeft geen tegoed meer: de coworkers van je klanten staan stil tot je het aanvult."
-        },
         "tiers": {
-            "title": "Modellen",
-            "hint": "Het OpenRouter-model achter elk niveau dat je klanten kiezen. Leeg gelaten blijft het standaardmodel.",
             "fast": "Snel",
             "balanced": "Gebalanceerd",
-            "smart": "Slim"
+            "smart": "Slim",
+            "descriptions": {
+                "fast": "Snelle antwoorden en eenvoudige taken",
+                "balanced": "Het meeste werk, voor een eerlijke prijs",
+                "smart": "Lange, moeilijke taken"
+            }
         },
         "cap": {
             "title": "Maandlimiet",
-            "label": "Per workspace, in dollars",
-            "helper": "Een workspace die in een kalendermaand zoveel van je sleutel uitgeeft, stopt tot de volgende.",
             "none": "Geen limiet",
-            "invalid": "Vul een bedrag boven 0 in"
+            "invalid": "Vul een bedrag boven 0 in",
+            "defaultLabel": "Standaard per workspace, in dollars",
+            "defaultHelper": "Een workspace die in een kalendermaand zoveel uitgeeft, stopt tot de volgende. Elke workspace kan een eigen limiet hebben."
+        },
+        "catalog": {
+            "title": "Catalogus",
+            "hint": "De modellen waaruit je klanten kiezen. De eerste drie zijn de ingebouwde niveaus: ze houden hun alias, zodat coworkers die erop staan blijven werken.",
+            "lockedHint": "Op je tegoed kiezen je klanten uit de drie ingebouwde niveaus.",
+            "needsKey": "Je eigen catalogus draait op je OpenRouter-sleutel",
+            "add": "Model toevoegen",
+            "search": "Zoek in {count, number} OpenRouter-modellen",
+            "searchEmpty": "Geen OpenRouter-model gevonden",
+            "facts": "{context} · {input} in · {output} uit per 1 mln",
+            "context": "{context} context",
+            "level": "Ingebouwd",
+            "noDescription": "Geen beschrijving",
+            "edit": "{name} bewerken",
+            "remove": "{name} verwijderen",
+            "removeShort": "Verwijderen",
+            "done": "Klaar",
+            "alias": "Alias {id}",
+            "changeModel": "Model wijzigen",
+            "useBuiltInModel": "Ingebouwd model gebruiken",
+            "name": "Naam",
+            "description": "Korte beschrijving",
+            "descriptionPlaceholder": "Waar het goed in is"
+        },
+        "workspace": {
+            "title": "Modellen",
+            "useDefaults": "Je standaarden gebruiken",
+            "useDefaultsHint": "Ingesteld op de pagina <link>Modellen</link>",
+            "discard": "Verwerpen",
+            "allowedCount": "{count, number} van {total, number} toegestaan",
+            "allow": "{name} toestaan",
+            "default": "Standaard",
+            "makeDefault": "Als standaard instellen",
+            "cap": "Maandlimiet, in dollars",
+            "capHelper": "De coworkers stoppen zodra die bereikt is, tot volgende maand.",
+            "capFollows": "Je standaardlimiet.",
+            "capInvalid": "Vul een bedrag boven 0 in",
+            "noCap": "Geen limiet",
+            "spentLabel": "Deze maand",
+            "spentOf": "{spent} van {cap}",
+            "key": {
+                "title": "Eigen OpenRouter-sleutel",
+                "onOwn": "Deze workspace draait op een eigen sleutel.",
+                "onOrganization": "Zonder eigen sleutel draait hij op je sleutel, of op je tegoed."
+            }
+        }
+    },
+    "theme": {
+        "title": "Thema",
+        "back": "Merk",
+        "light": "Licht",
+        "dark": "Donker",
+        "changed": "Gewijzigd",
+        "reset": "Standaard herstellen",
+        "resetAll": "Heel thema herstellen",
+        "resetAllConfirm": {
+            "title": "Heel thema herstellen?",
+            "description": "Alle kleuren, lettertypen en de geavanceerde CSS gaan terug naar de standaard. Voor je klanten verandert niets tot je opslaat.",
+            "confirm": "Herstellen"
+        },
+        "edit": "{name} bewerken",
+        "value": "Waarde",
+        "valueHint": "Een hexkleur of een andere CSS-kleur, zoals oklch(0.6 0.2 260).",
+        "valueInvalid": "Geen waarde die dit veld accepteert",
+        "tabs": {
+            "colors": "Kleuren",
+            "fonts": "Lettertypen",
+            "shape": "Vorm",
+            "css": "Geavanceerde CSS"
+        },
+        "groups": {
+            "backgrounds": "Achtergronden",
+            "text": "Tekst",
+            "borders": "Randen",
+            "brand": "Merk",
+            "status": "Status",
+            "chat": "Chat",
+            "sidebar": "Zijbalk",
+            "radius": "Hoeken",
+            "shadows": "Schaduwen"
+        },
+        "variables": {
+            "background": "Pagina",
+            "card": "Kaarten",
+            "popover": "Menu's",
+            "primary": "Hoofdknop",
+            "secondary": "Secundaire knop",
+            "muted": "Rustige vlakken",
+            "accent": "Hover",
+            "frame": "Vensterrand",
+            "foreground": "Tekst",
+            "card-foreground": "Tekst op kaarten",
+            "popover-foreground": "Tekst in menu's",
+            "primary-foreground": "Tekst op de hoofdknop",
+            "secondary-foreground": "Tekst op secundaire knoppen",
+            "muted-foreground": "Secundaire tekst",
+            "accent-foreground": "Tekst bij hover",
+            "border": "Randen",
+            "input": "Velden",
+            "ring": "Focusring",
+            "brand": "Merk",
+            "brand-text": "Merktekst",
+            "brand-tint": "Merk licht",
+            "brand-ink": "Tekst op het merk",
+            "brand-chart": "Grafieken",
+            "success": "Klaar",
+            "warning": "Waarschuwing",
+            "info": "Wachten",
+            "attention": "Heeft een mens nodig",
+            "destructive": "Fout",
+            "destructive-foreground": "Tekst op een fout",
+            "bubble": "Jouw bericht",
+            "bubble-ink": "Tekst in jouw bericht",
+            "sidebar": "Zijbalk",
+            "sidebar-foreground": "Tekst van de zijbalk",
+            "sidebar-primary": "Selectie in de zijbalk",
+            "sidebar-primary-foreground": "Tekst op de selectie",
+            "sidebar-accent": "Hover van de zijbalk",
+            "sidebar-accent-foreground": "Tekst bij hover van de zijbalk",
+            "sidebar-border": "Rand van de zijbalk",
+            "radius": "Hoekradius",
+            "relief-solid": "Reliëf van knoppen",
+            "relief-subtle": "Reliëf van velden"
+        },
+        "warnings": {
+            "title": "{count, plural, one {# ding om te controleren} other {# dingen om te controleren}}",
+            "contrast": "{name} leest slecht op {on} ({ratio}:1, {least}:1 aanbevolen)",
+            "status": "{name} lijkt op de statuskleur {status}",
+            "hint": "Opslaan lukt nog steeds: dit is advies."
+        },
+        "fonts": {
+            "text": "Tekst",
+            "heading": "Koppen",
+            "code": "Code",
+            "googleHint": "Google-lettertypen worden bij het opslaan naar onze servers gekopieerd: de browsers van je klanten roepen Google nooit aan.",
+            "googlePlaceholder": "Lettertypen zoeken",
+            "file": "Lettertype uploaden",
+            "fileHint": "WOFF2, maximaal 2 MB.",
+            "fallback": "Arabisch en Hebreeuws houden hun eigen lettertypen.",
+            "noResults": "Geen lettertype gevonden"
+        },
+        "css": {
+            "title": "Geavanceerde CSS",
+            "hint": "Wordt ongewijzigd na het thema toegevoegd. @import en links naar andere sites worden verwijderd. Maximaal {max, number} tekens.",
+            "risk": "Regels hier kunnen de app voor je klanten breken. De console blijft altijd leesbaar, dus je kunt terugkomen en het herstellen."
+        },
+        "transfer": {
+            "menu": "Importeren of exporteren",
+            "importJson": "Een JSON-thema importeren",
+            "pasteShadcn": "Een shadcn-thema plakken",
+            "export": "Exporteren als JSON",
+            "pasteTitle": "Een shadcn-thema plakken",
+            "pasteDescription": "De blokken :root en .dark van ui.shadcn.com/themes of tweakcn, ongewijzigd.",
+            "pasteApply": "Toepassen",
+            "pasteInvalid": "Geen :root- of .dark-blok gevonden",
+            "importInvalid": "Dit bestand is geen geëxporteerd thema."
+        },
+        "surfaces": {
+            "app": "App",
+            "auth": "Inloggen",
+            "components": "Componenten",
+            "dialog": "Dialoogvenster"
+        },
+        "split": "Gesplitst",
+        "groupHints": {
+            "backgrounds": "Pagina, kaarten, menu's en knoppen",
+            "text": "Elke tekst, op elke achtergrond",
+            "borders": "Lijnen, velden en de focusring",
+            "brand": "Jouw kleur: signalen, badges, links",
+            "status": "Klaar, waarschuwing, wachten, fout",
+            "chat": "De bubbel van de berichten van je klanten",
+            "sidebar": "De kolom links in de app",
+            "radius": "Hoe rond elke hoek is",
+            "shadows": "Het reliëf van knoppen en velden"
+        },
+        "previewTitle": "Voorbeeld",
+        "previewMode": "Licht of donker"
+    },
+    "templates": {
+        "title": "Templates",
+        "new": "Nieuwe template",
+        "empty": {
+            "title": "Nog geen template",
+            "description": "Leg coworkers vast die je één keer hebt ingesteld en installeer ze daarna in elke klantworkspace."
+        },
+        "board": "{name}, {count, plural, one {# coworker} other {# coworkers}}",
+        "noDescription": "Geen beschrijving",
+        "coworkers": "{count, plural, one {# coworker} other {# coworkers}}",
+        "installs": "{count, plural, =0 {Nooit geïnstalleerd} one {Eén keer geïnstalleerd} other {# keer geïnstalleerd}}",
+        "menu": "Acties voor {name}",
+        "recapture": "Opnieuw vastleggen",
+        "saved": "{name} opgeslagen. Bied hem je klanten aan vanuit de console.",
+        "recaptureGone": "De workspace waar hij vandaan kwam is verwijderd",
+        "delete": "Verwijderen",
+        "deleteConfirm": {
+            "title": "{name} verwijderen?",
+            "description": "Klanten kunnen hem niet meer installeren. Coworkers die al geïnstalleerd zijn, blijven zoals ze zijn.",
+            "confirm": "Template verwijderen"
+        },
+        "reach": {
+            "label": "Wie hem kan installeren",
+            "internal": {
+                "label": "Intern",
+                "summary": "Alleen je team installeert hem"
+            },
+            "all": {
+                "label": "Alle workspaces",
+                "summary": "In de bibliotheek van elke klant"
+            },
+            "chosen": {
+                "label": "Gekozen workspaces",
+                "summary": "Alleen de workspaces die je kiest"
+            },
+            "chosenCount": "{count, plural, =0 {Geen workspace} one {# workspace} other {# workspaces}}",
+            "search": "Workspaces zoeken",
+            "noMatch": "Geen workspace gevonden",
+            "dialogTitle": "Wie {name} kan installeren",
+            "dialogDescription": "Installeren maakt een kopie: een wijziging hier raakt nooit coworkers die al geïnstalleerd zijn."
+        },
+        "create": {
+            "title": "Nieuwe template",
+            "description": "Kies de workspace waarvan hij de coworkers kopieert.",
+            "name": "Naam",
+            "namePlaceholder": "Receptie tandartspraktijk",
+            "summary": "Beschrijving",
+            "summaryPlaceholder": "Wat deze coworkers voor een klant doen",
+            "source": "Vastgelegd uit",
+            "coworkers": "{count, plural, one {# coworker} other {# coworkers}}",
+            "continue": "Coworkers kiezen"
+        },
+        "install": {
+            "title": "Installeren in {name}",
+            "description": "Elke template voegt een kopie van zijn coworkers toe.",
+            "submit": "{count, plural, =0 {Installeren} one {# template installeren} other {# templates installeren}}",
+            "started": "Installeren in {name}…",
+            "done": "{count, plural, one {# coworker geïnstalleerd} other {# coworkers geïnstalleerd}} in {name}"
         }
     }
 }

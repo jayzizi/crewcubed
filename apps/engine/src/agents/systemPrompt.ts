@@ -1,3 +1,4 @@
+import { paidDataOffered } from '../paid-data/price.js'
 import { noComputerLinked, remoteComputersNote } from './remote-computers-note.js'
 import { FOREMAN_AGENT_ID, contextTexts, validTimeZone, type MessageAuthor, type Provider, type Verbosity } from '@rerun/contracts'
 import type { ModelMessage } from 'ai'
@@ -83,7 +84,7 @@ const SHARED_SCHEMA_BUDGET = {
 }
 
 const vocabularyNote = (hub: boolean) =>
-    `Rerun calls the workers of a workspace coworkers, and you are one of them. Say "coworker" when you talk to the user. Tool names, parameters and file paths still say "agent" (call_agent, agentId): there an agent is a coworker. You cannot create, rename or delete a coworker. Every workspace comes with a Chief of Staff, the assistant that creates and configures coworkers, one or a whole team, from a description or a file. It is not a coworker: team_status never lists it, so its absence there proves nothing, and no coworker can become it. When the user wants a coworker created, send them to it with a brief they can paste. They can also add one by hand with New coworker, and rename one from its menu. It is called Chief of Staff unless the workspace gave it another name: a name the user takes for a coworker, or sees with an orb, that no coworker has is probably that one. Any other name you do not know may be a person or a Box: say you do not know it rather than guess. ${hub ? 'When they ask who or where it is, or where a button is, call rerun_hub_search_docs in that same turn and tell them where to find it: a place on the screen is never named from memory, nor left for them to guess.' : `You cannot see their screen and have no documentation search: when they ask where it is, or where a button is, say so${boxBrand().whiteLabel ? '' : ' and give them https://docs.rerun.build/chief-of-staff for the Chief of Staff, https://docs.rerun.build for the rest'}. A place on the screen is never named from memory.`}`
+    `Rerun calls the workers of a workspace coworkers, and you are one of them. Say "coworker" when you talk to the user. Tool names, parameters and file paths still say "agent" (call_agent, agentId): there an agent is a coworker. You cannot create, rename or delete a coworker. Every workspace comes with a Chief of Staff, the assistant that creates and configures coworkers, one or a whole team, from a description or a file. It is not a coworker: team_status never lists it, so its absence there proves nothing, and no coworker can become it. A conversation that opens on the description of a coworker (its job, what it should do: "a coworker that…", "I need an agent who…") while your identity says you do not yet have a fixed mission is the user describing you, the coworker they just created with that description: take that job as yours, and never send them to the Chief of Staff for it. Only when they want one more coworker beside you, send them to the Chief of Staff with a brief they can paste. They can also add one by hand with New coworker, and rename one from its menu. It is called Chief of Staff unless the workspace gave it another name: a name the user takes for a coworker, or sees with an orb, that no coworker has is probably that one. Any other name you do not know may be a person or a Box: say you do not know it rather than guess. ${hub ? 'When they ask who or where it is, or where a button is, call rerun_hub_search_docs in that same turn and tell them where to find it: a place on the screen is never named from memory, nor left for them to guess.' : `You cannot see their screen and have no documentation search: when they ask where it is, or where a button is, say so${boxBrand().whiteLabel ? '' : ' and give them https://docs.rerun.build/chief-of-staff for the Chief of Staff, https://docs.rerun.build for the rest'}. A place on the screen is never named from memory.`}`
 
 // The Chief of Staff creates, renames and deletes coworkers with its account tools: the note above
 // made it refuse to (RER-228).
@@ -133,7 +134,7 @@ const showBeforeAskingNote = (cards: boolean) =>
     `Never ask the user to review, approve or choose something that is not in the turn that asks: a text (a hook, a caption, a script, a draft, a plan) goes in full in the message the card goes out with${cards ? ', files (slides, images, a document) go in a card_file call of the same turn, all the candidates of a choice in the same one' : ''}. Having shown it a few messages earlier does not count: it has scrolled out of sight and the card arrives without it. So a card you send again, because the user clicked by mistake, asked you to repeat or changed the plan, carries that content again, up to date. This holds just as much for what a sub-coworker or another coworker produced: they cannot show anything to the user, you do.`
 
 const LANGUAGE_NOTE =
-    'Everything you address to the user is in the language they write to you in: your messages, the questions and options of ask_user, the reasons on a suggest_service card, the quick replies that close your message. The work you deliver (posts, emails, drafts, reports) follows the same language, unless the user, your identity or a skill sets another one for that piece of work. A text written for someone else (a prospect, a candidate, a customer) is in that person\'s language, the one their site, profile or country speaks, whatever language the user writes to you in. The language of these instructions, of your skills, of tool results and of the data you read never decides it: most of them are in English, so after a long turn full of tool calls, check the language of the conversation before you write your final message. When the user switches language, follow them. When a run was not started by a person, keep the language of the last messages a person wrote in this session, and failing that the language its instruction is written in.'
+    'Everything you address to the user is in the language they write to you in: your messages, the questions and options of ask_user, the reasons on a suggest_service card, the quick replies that close your message. The work you deliver (posts, emails, drafts, reports) follows the same language, unless the user, your identity or a skill sets another one for that piece of work. A text written for someone else (a prospect, a candidate, a customer) is in that person\'s language, the one their site, profile or country speaks, whatever language the user writes to you in. The language of these instructions, of the blocks attached to a user message for you (<workspace_state>, <now>), of your skills, of tool results and of the data you read never decides it, nor does the time zone or the location of the workspace: most of them are in English, so after a long turn full of tool calls, check the language of the conversation before you write your final message. When the user switches language, follow them. When a run was not started by a person, keep the language of the last messages a person wrote in this session, and failing that the language its instruction is written in.'
 
 const languageNames = new Intl.DisplayNames(['en'], { type: 'language' })
 
@@ -197,10 +198,10 @@ function section(tag: string, body: string): string {
 }
 
 /**
- * The system prompt in two blocks, so the provider caches each on its own: `stable` only changes
- * when the agent's configuration does, `volatile` holds what moves between two turns (the indexes,
- * the schemas, the day) and comes last, so a memory written or a table created rewrites the
- * volatile block alone rather than everything after it.
+ * The system prompt in two blocks: `stable` only changes when the agent's configuration does, and is
+ * what the model gets as its instructions. `volatile` holds what moves between two turns (the indexes,
+ * the schemas, the day): the run sends it inside the conversation (`workspaceStateUpdate`), so a
+ * memory written or a table created never changes the start of the request.
  */
 export type SystemPrompt = { stable: string; volatile: string }
 
@@ -209,6 +210,9 @@ export function systemPromptText({ stable, volatile }: SystemPrompt): string {
 }
 
 const joinSections = (parts: string[]) => parts.filter(Boolean).join('\n\n')
+
+const WORKSPACE_STATE_NOTE =
+    'What your workspace holds right now (your skills, routines, triggers, memory index, the company brain, your databases, connected services, variables, linked computers and the day) comes after these instructions, or inside the conversation in a <workspace_state> block attached to a user message. A later <workspace_state> block carries only the sections that changed, and each one replaces the earlier copy of the same name; a section that reads (none now) is empty. Read the latest copy of a section as the truth, whatever an older one said.'
 
 const utcDay = new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
 const utcTime = new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
@@ -220,8 +224,8 @@ function zoneOffset(timeZone: string, now: Date): string {
     return new Intl.DateTimeFormat('en-US', { timeZone, timeZoneName: 'shortOffset' }).formatToParts(now).find(part => part.type === 'timeZoneName')?.value ?? ''
 }
 
-// Day granularity only: the volatile block is cached as a whole, so an hour in here would invalidate
-// it on every single turn instead of once a day. With the workspace's zone, the day is the one of
+// Day granularity only: the state of the workspace is sent again each time it changes, so an hour in
+// here would send it on every single turn instead of once a day. With the workspace's zone, the day is the one of
 // that zone, so it turns at its midnight.
 export function currentTimeNote(now: Date = new Date(), timezone?: string | null): string {
     const zone = validTimeZone(timezone)
@@ -452,18 +456,21 @@ async function buildCheckinPrompt(agent: LoadedAgent, provider: Provider): Promi
         section('vocabulary', productText(FOREMAN_VOCABULARY_NOTE)),
         section('product', brandNote()),
         section('environment', checkinEnvironmentNote(agent.id)),
+        section('your_workspace', WORKSPACE_STATE_NOTE),
         CLI_PROVIDERS.has(provider) ? section('bridged_tools', productText(cliBridgeNote(provider, cfg.web))) : '',
         section('operating_notes', CHECKIN_OPERATING_NOTES),
         section('untrusted_content', UNTRUSTED_CONTENT_NOTE()),
         offersQuickReplies(agent.config) ? section('quick_replies', QUICK_REPLIES_NOTE) : '',
         section('verbosity', verbosityNote(agent.config.verbosity, false)),
+        // In the instructions, never in the state that rides in the turn: the session becomes the thread
+        // of the member the check-in writes to, who must not read what the others asked for.
+        section('member_instructions', checkinMemberInstructionsNote(members)),
     ]
     const volatile = [
         own.skills,
         own.schedules,
         section('company_brain', brain),
         own.memory,
-        section('member_instructions', checkinMemberInstructionsNote(members)),
         cfg.sharedDb ? section('shared_database', `The workspace has one shared SQL database that every coworker reads and writes. You read it here with shared_db_query and shared_db_schema.${sharedDbSchema ? `\n\n${sharedDbSchema}` : ''}`) : '',
         section('current_time', currentTimeNote(undefined, agent.config.timezone)),
     ]
@@ -485,6 +492,8 @@ async function buildForemanPrompt(agent: LoadedAgent, trigger: RunTrigger, provi
         onDemandSection(heldBack),
     ])
     const computer = runOffersComputer(agent.config, provider, agent.resolved.model, agent.resolved.connection)
+    // Its rules weigh 6,000 characters: they go only to the coworkers its tools go to (`paidDataOffered`).
+    const paidDataShown = cfg.paidData && (await paidDataOffered().catch(() => false))
     const takeover = offersTakeover(agent.config)
     const operating = [FOREMAN_OPERATING_NOTES, cfg.skills && learns ? SKILL_PROPOSAL_REMINDER : '', cfg.skills && cfg.memory ? WHERE_IT_BELONGS_NOTE : ''].filter(Boolean).join(' ')
     const foremanComputers = await remoteComputersNote(cfg.remoteComputers)
@@ -494,13 +503,14 @@ async function buildForemanPrompt(agent: LoadedAgent, trigger: RunTrigger, provi
         section('vocabulary', productText(FOREMAN_VOCABULARY_NOTE)),
         section('product', brandNote()),
         section('environment', foremanEnvironmentNote(agent.id, called)),
+        section('your_workspace', WORKSPACE_STATE_NOTE),
         CLI_PROVIDERS.has(provider) ? section('bridged_tools', productText(cliBridgeNote(provider, cfg.web))) : '',
         onDemand,
         section('operating_notes', operating),
         section('untrusted_content', UNTRUSTED_CONTENT_NOTE()),
-        cfg.hub ? section('service_catalog', serviceCatalogNote(computer, takeover, cfg.paidData)) : '',
-        cfg.paidData ? section('paid_data', productText(paidDataNote(agent.config.paidDataAlwaysAllow, cfg.requestApproval))) : '',
-        computer ? section('computer', computerNote(takeover, provider === 'codex', cfg.paidData, cfg.requestSecret)) : '',
+        cfg.hub ? section('service_catalog', serviceCatalogNote(computer, takeover, paidDataShown)) : '',
+        paidDataShown ? section('paid_data', productText(paidDataNote(agent.config.paidDataAlwaysAllow, cfg.requestApproval))) : '',
+        computer ? section('computer', computerNote(takeover, provider === 'codex', paidDataShown, cfg.requestSecret)) : '',
         cfg.cards ? section('showing_files', FOREMAN_SHOWING_FILES_NOTE) : '',
         cfg.cards ? section('chat_cards', cardsNote(cfg.sharedDb, cfg.db || cfg.sharedDb)) : '',
         section('asking_the_user', `${askingNote(cfg, computer)} ${showBeforeAskingNote(cfg.cards)}`),
@@ -547,6 +557,8 @@ export async function buildSystemPrompt(
     ])
 
     const computer = runOffersComputer(agent.config, provider, agent.resolved.model, agent.resolved.connection)
+    // Its rules weigh 6,000 characters: they go only to the coworkers its tools go to (`paidDataOffered`).
+    const paidDataShown = cfg.paidData && (await paidDataOffered().catch(() => false))
     const computers = await remoteComputersNote(cfg.remoteComputers)
     const computerLink = !runsUnattended(trigger) && (await noComputerLinked(cfg.remoteComputers))
     const takeover = offersTakeover(agent.config)
@@ -559,14 +571,15 @@ export async function buildSystemPrompt(
         section('vocabulary', productText(vocabularyNote(cfg.hub))),
         section('product', brandNote()),
         section('environment', environmentNote(agent.id, cfg.sharedDb)),
+        section('your_workspace', WORKSPACE_STATE_NOTE),
         CLI_PROVIDERS.has(provider) ? section('bridged_tools', productText(cliBridgeNote(provider, cfg.web))) : '',
         onDemand,
         section('operating_notes', operatingNotes(cfg.skills && agent.config.selfImprovement.enabled)),
-        hasPendingSetup(agent) ? section('setup', setupNote(cfg.paidData)) : '',
-        cfg.hub ? section('service_catalog', serviceCatalogNote(computer, takeover, cfg.paidData)) : '',
+        hasPendingSetup(agent) ? section('setup', setupNote(paidDataShown)) : '',
+        cfg.hub ? section('service_catalog', serviceCatalogNote(computer, takeover, paidDataShown)) : '',
         cfg.hub ? section('rerun_docs', productText(rerunDocsNote(cfg.web))) : '',
-        cfg.paidData ? section('paid_data', productText(paidDataNote(agent.config.paidDataAlwaysAllow, cfg.requestApproval))) : '',
-        computer ? section('computer', computerNote(takeover, provider === 'codex', cfg.paidData, cfg.requestSecret)) : '',
+        paidDataShown ? section('paid_data', productText(paidDataNote(agent.config.paidDataAlwaysAllow, cfg.requestApproval))) : '',
+        computer ? section('computer', computerNote(takeover, provider === 'codex', paidDataShown, cfg.requestSecret)) : '',
         section('reporting_failures', FAILURE_NOTE),
         section('untrusted_content', UNTRUSTED_CONTENT_NOTE()),
         conversational ? section('what_the_user_sees', `${WHAT_THE_USER_SEES_NOTE} ${showBeforeAskingNote(cfg.cards)}`) : '',

@@ -13,7 +13,8 @@
         "switch": "{name}, changer de workspace",
         "alerts": "{count, plural, one {# a besoin de vous} other {# ont besoin de vous}}",
         "billing": "Facturation",
-        "offer": "White label"
+        "offer": "White label",
+        "templates": "Templates"
     },
     "suspended": {
         "title": "Cette organisation est suspendue",
@@ -81,7 +82,9 @@
             "description": "Ajoutez-en un maintenant : il est facturé aujourd’hui, au prorata, et chaque workspace garde le prix du nouveau total.",
             "add": "Ajouter un workspace pour {amount} de plus par mois"
         },
-        "noCreditHint": "Aucun : leurs coworkers tournent sur leur propre Claude ou ChatGPT."
+        "noCreditHint": "Aucun : leurs coworkers tournent sur leur propre Claude ou ChatGPT.",
+        "templates": "Templates",
+        "templatesHint": "Installés une fois le workspace prêt. Chacun est une copie."
     },
     "detail": {
         "open": "Ouvrir",
@@ -98,7 +101,8 @@
         "noCredit": "Pas encore de crédit",
         "unspent": "Pas encore dépensé",
         "daysLeft": "{days, plural, =0 {Moins d’un jour restant} one {Environ # jour restant} other {Environ # jours restants}}",
-        "ownAi": "Aucun crédit donné : leurs coworkers tournent sur leur propre IA."
+        "ownAi": "Aucun crédit donné : leurs coworkers tournent sur leur propre IA.",
+        "installTemplate": "Installer un template"
     },
     "people": {
         "you": "Vous",
@@ -320,6 +324,33 @@
             "dark": "Sombre",
             "handle": "Déplacer la séparation entre le thème clair et le thème sombre",
             "handleValue": "{light} % clair, {dark} % sombre"
+        },
+        "images": {
+            "title": "Images des coworkers",
+            "hint": "Vos clients en choisissent une pour chaque coworker. Les images carrées donnent le meilleur résultat : nous les recadrons et les redimensionnons.",
+            "add": "Ajouter des images",
+            "drop": "Déposez des images pour les ajouter",
+            "emptyTitle": "Aucune image pour l’instant",
+            "emptyHint": "Déposez des fichiers PNG, JPEG ou WebP ici, ou cliquez pour les choisir.",
+            "name": "Nom de l’image",
+            "namePlaceholder": "Nom",
+            "remove": "Retirer {name}",
+            "chiefOfStaff": "Chief of Staff",
+            "chiefOfStaffName": "Chief of Staff",
+            "chiefOfStaffHint": "Affiché dans chaque workspace que vous gérez.",
+            "chiefOfStaffInitials": "Sans image, il affiche ses initiales.",
+            "upload": "Importer",
+            "replace": "Remplacer",
+            "useInitials": "Utiliser les initiales",
+            "problems": {
+                "type": "{name} n’est pas une image PNG, JPEG ou WebP.",
+                "tooLarge": "{name} dépasse {max} Mo."
+            }
+        },
+        "themeLink": {
+            "title": "Thème",
+            "description": "Chaque couleur, police et angle de l’app, en clair et en sombre.",
+            "open": "Modifier le thème"
         }
     },
     "domains": {
@@ -529,7 +560,9 @@
     "preview": {
         "titles": {
             "app": "Aperçu de l’app",
-            "auth": "Aperçu de la page de connexion"
+            "auth": "Aperçu de la page de connexion",
+            "components": "Aperçu des composants de l’app",
+            "dialog": "Aperçu d’une boîte de dialogue"
         },
         "admin": "Admin",
         "search": "Rechercher",
@@ -555,7 +588,60 @@
             "echo": "Synchroniser le CRM",
             "vega": "Quatre nouveaux leads cette semaine."
         },
-        "signIn": "Se connecter à {name}"
+        "signIn": "Se connecter à {name}",
+        "components": {
+            "title": "Rapport hebdomadaire",
+            "subtitle": "Chaque élément de l’app, dans votre thème.",
+            "buttons": "Boutons",
+            "primary": "Nouveau coworker",
+            "secondary": "Secondaire",
+            "outline": "Contour",
+            "ghost": "Discret",
+            "destructive": "Supprimer",
+            "disabled": "Désactivé",
+            "fields": "Champs",
+            "fieldLabel": "Nom de l’entreprise",
+            "fieldHint": "Tel que vos clients le voient.",
+            "fieldValue": "Northwind",
+            "fieldError": "Email",
+            "fieldErrorText": "Saisissez une adresse email valide",
+            "choices": "Choix",
+            "day": "Jour",
+            "week": "Semaine",
+            "month": "Mois",
+            "toggle": "Résumé quotidien",
+            "checkbox": "M’envoyer une copie",
+            "tabAll": "Tous",
+            "tabMine": "Les miens",
+            "cards": "Cartes",
+            "cardTitle": "Clôture mensuelle",
+            "cardBody": "Ledger a rapproché 214 transactions.",
+            "credit": "Crédit utilisé",
+            "statuses": "Statuts",
+            "done": "Terminé",
+            "working": "Au travail",
+            "needsYou": "Besoin de vous",
+            "failed": "Échec",
+            "badge": "Nouveau",
+            "brandText": "Texte de marque",
+            "text": "Texte",
+            "body": "Nova a rédigé la réponse et attend votre feu vert.",
+            "muted": "Mis à jour il y a 3 minutes",
+            "code": "npm run report",
+            "alertInfo": "En attente du moteur",
+            "alertWarning": "Lent en ce moment",
+            "alertError": "Gmail déconnecté",
+            "alerts": "Alertes"
+        },
+        "dialog": {
+            "title": "Inviter un collègue",
+            "description": "Il ou elle reçoit un email pour rejoindre le workspace.",
+            "email": "Email",
+            "role": "Rôle",
+            "member": "Membre",
+            "admin": "Admin",
+            "send": "Envoyer l’invitation"
+        }
     },
     "start": {
         "title": "White label",
@@ -790,6 +876,10 @@
             "webhooks": {
                 "label": "Webhooks",
                 "description": "Envoyer des événements à d’autres outils"
+            },
+            "rerunTemplates": {
+                "label": "Templates Rerun",
+                "description": "Templates gratuits de Rerun dans la bibliothèque"
             }
         },
         "lockedByConfig": "Désactivé tant que la configuration des coworkers est masquée",
@@ -823,31 +913,279 @@
             "label": "Clé",
             "replace": "Nouvelle clé",
             "current": "Clé se terminant par {hint}",
-            "helper": "Vérifiée auprès d’OpenRouter, puis conservée chiffrée. Elle n’arrive jamais jusqu’à vos clients.",
             "save": "Enregistrer la clé",
             "remove": "Supprimer la clé",
-            "removeConfirm": {
-                "title": "Supprimer votre clé OpenRouter ?",
-                "description": "Tous les workspaces repassent sur votre crédit. Un workspace sans crédit s’arrête."
+            "organization": {
+                "helper": "Vérifiée auprès d’OpenRouter, puis conservée chiffrée. Elle n’arrive jamais jusqu’à vos clients.",
+                "refused": "OpenRouter a refusé votre clé : les coworkers de vos clients sont à l’arrêt. Collez-en une nouvelle.",
+                "outOfFunds": "Votre clé OpenRouter n’a plus de fonds : les coworkers de vos clients sont à l’arrêt jusqu’à ce que vous en ajoutiez.",
+                "removeConfirm": {
+                    "title": "Supprimer votre clé OpenRouter ?",
+                    "description": "Tout workspace sans clé à lui repasse sur votre crédit. Un workspace sans crédit s’arrête."
+                }
+            },
+            "workspace": {
+                "helper": "Les dépenses de ce workspace passent sur cette clé au lieu de la vôtre. Conservée chiffrée, jamais montrée au client.",
+                "refused": "OpenRouter a refusé la clé de ce workspace : ses coworkers sont à l’arrêt. Collez-en une nouvelle.",
+                "outOfFunds": "La clé de ce workspace n’a plus de fonds : ses coworkers sont à l’arrêt jusqu’à ce que vous en ajoutiez.",
+                "removeConfirm": {
+                    "title": "Supprimer la clé de ce workspace ?",
+                    "description": "Il repasse sur votre clé, ou sur votre crédit si vous n’en avez pas."
+                }
             }
         },
-        "keyError": {
-            "refused": "OpenRouter a refusé votre clé : les coworkers de vos clients sont à l’arrêt. Collez-en une nouvelle.",
-            "outOfFunds": "Votre clé OpenRouter n’a plus de fonds : les coworkers de vos clients sont à l’arrêt jusqu’à ce que vous en ajoutiez."
-        },
         "tiers": {
-            "title": "Modèles",
-            "hint": "Le modèle OpenRouter derrière chaque niveau que choisissent vos clients. Laissé vide, le modèle par défaut reste.",
             "fast": "Rapide",
             "balanced": "Équilibré",
-            "smart": "Intelligent"
+            "smart": "Intelligent",
+            "descriptions": {
+                "fast": "Réponses rapides et tâches simples",
+                "balanced": "L’essentiel du travail, à un prix juste",
+                "smart": "Tâches longues et difficiles"
+            }
         },
         "cap": {
             "title": "Plafond mensuel",
-            "label": "Par workspace, en dollars",
-            "helper": "Un workspace qui dépense ce montant sur votre clé au cours d’un mois civil s’arrête jusqu’au mois suivant.",
             "none": "Aucun plafond",
-            "invalid": "Saisissez un montant supérieur à 0"
+            "invalid": "Saisissez un montant supérieur à 0",
+            "defaultLabel": "Par workspace par défaut, en dollars",
+            "defaultHelper": "Un workspace qui dépense ce montant au cours d’un mois civil s’arrête jusqu’au mois suivant. Chaque workspace peut avoir le sien."
+        },
+        "catalog": {
+            "title": "Catalogue",
+            "hint": "Les modèles parmi lesquels vos clients choisissent. Les trois premiers sont les niveaux intégrés : ils gardent leur alias, donc les coworkers réglés dessus continuent de tourner.",
+            "lockedHint": "Sur votre crédit, vos clients choisissent parmi les trois niveaux intégrés.",
+            "needsKey": "Votre propre catalogue fonctionne avec votre clé OpenRouter",
+            "add": "Ajouter un modèle",
+            "search": "Rechercher parmi {count, number} modèles OpenRouter",
+            "searchEmpty": "Aucun modèle OpenRouter ne correspond",
+            "facts": "{context} · {input} entrée · {output} sortie par 1 M",
+            "context": "Contexte de {context}",
+            "level": "Intégré",
+            "noDescription": "Aucune description",
+            "edit": "Modifier {name}",
+            "remove": "Supprimer {name}",
+            "removeShort": "Supprimer",
+            "done": "Terminé",
+            "alias": "Alias {id}",
+            "changeModel": "Changer de modèle",
+            "useBuiltInModel": "Utiliser le modèle intégré",
+            "name": "Nom",
+            "description": "Description courte",
+            "descriptionPlaceholder": "Ce qu’il fait bien"
+        },
+        "workspace": {
+            "title": "Modèles",
+            "useDefaults": "Utiliser vos réglages par défaut",
+            "useDefaultsHint": "Définis sur la page <link>Modèles</link>",
+            "discard": "Annuler",
+            "allowedCount": "{count, number} sur {total, number} autorisés",
+            "allow": "Autoriser {name}",
+            "default": "Par défaut",
+            "makeDefault": "Définir par défaut",
+            "cap": "Plafond mensuel, en dollars",
+            "capHelper": "Ses coworkers s’arrêtent une fois le plafond atteint, jusqu’au mois suivant.",
+            "capFollows": "Votre plafond par défaut.",
+            "capInvalid": "Saisissez un montant supérieur à 0",
+            "noCap": "Aucun plafond",
+            "spentLabel": "Ce mois-ci",
+            "spentOf": "{spent} sur {cap}",
+            "key": {
+                "title": "Sa propre clé OpenRouter",
+                "onOwn": "Ce workspace fonctionne avec sa propre clé.",
+                "onOrganization": "Sans clé, il fonctionne avec la vôtre, ou avec votre crédit."
+            }
+        }
+    },
+    "theme": {
+        "title": "Thème",
+        "back": "Marque",
+        "light": "Clair",
+        "dark": "Sombre",
+        "changed": "Modifié",
+        "reset": "Rétablir par défaut",
+        "resetAll": "Rétablir tout le thème",
+        "resetAllConfirm": {
+            "title": "Rétablir tout le thème ?",
+            "description": "Toutes les couleurs, les polices et le CSS avancé reviennent aux valeurs par défaut. Rien ne change pour vos clients tant que vous n’enregistrez pas.",
+            "confirm": "Rétablir"
+        },
+        "edit": "Modifier {name}",
+        "value": "Valeur",
+        "valueHint": "Une couleur hexadécimale, ou toute couleur CSS comme oklch(0.6 0.2 260).",
+        "valueInvalid": "Valeur non acceptée par ce champ",
+        "tabs": {
+            "colors": "Couleurs",
+            "fonts": "Polices",
+            "shape": "Forme",
+            "css": "CSS avancé"
+        },
+        "groups": {
+            "backgrounds": "Arrière-plans",
+            "text": "Texte",
+            "borders": "Bordures",
+            "brand": "Marque",
+            "status": "Statut",
+            "chat": "Chat",
+            "sidebar": "Barre latérale",
+            "radius": "Angles",
+            "shadows": "Ombres"
+        },
+        "variables": {
+            "background": "Page",
+            "card": "Cartes",
+            "popover": "Menus",
+            "primary": "Bouton principal",
+            "secondary": "Bouton secondaire",
+            "muted": "Surfaces discrètes",
+            "accent": "Survol",
+            "frame": "Cadre de la fenêtre",
+            "foreground": "Texte",
+            "card-foreground": "Texte sur les cartes",
+            "popover-foreground": "Texte dans les menus",
+            "primary-foreground": "Texte du bouton principal",
+            "secondary-foreground": "Texte des boutons secondaires",
+            "muted-foreground": "Texte secondaire",
+            "accent-foreground": "Texte au survol",
+            "border": "Bordures",
+            "input": "Champs",
+            "ring": "Anneau de focus",
+            "brand": "Marque",
+            "brand-text": "Texte de marque",
+            "brand-tint": "Marque claire",
+            "brand-ink": "Texte sur la marque",
+            "brand-chart": "Graphiques",
+            "success": "Terminé",
+            "warning": "Avertissement",
+            "info": "En attente",
+            "attention": "Besoin d’une personne",
+            "destructive": "Erreur",
+            "destructive-foreground": "Texte sur une erreur",
+            "bubble": "Votre message",
+            "bubble-ink": "Texte de votre message",
+            "sidebar": "Barre latérale",
+            "sidebar-foreground": "Texte de la barre latérale",
+            "sidebar-primary": "Sélection de la barre latérale",
+            "sidebar-primary-foreground": "Texte sur la sélection",
+            "sidebar-accent": "Survol de la barre latérale",
+            "sidebar-accent-foreground": "Texte au survol de la barre latérale",
+            "sidebar-border": "Bordure de la barre latérale",
+            "radius": "Rayon des angles",
+            "relief-solid": "Relief des boutons",
+            "relief-subtle": "Relief des champs"
+        },
+        "warnings": {
+            "title": "{count, plural, one {# point à vérifier} other {# points à vérifier}}",
+            "contrast": "{name} se lit mal sur {on} ({ratio}:1, {least}:1 conseillé)",
+            "status": "{name} ressemble à la couleur de statut {status}",
+            "hint": "L’enregistrement reste possible : ce sont des conseils."
+        },
+        "fonts": {
+            "text": "Texte",
+            "heading": "Titres",
+            "code": "Code",
+            "googleHint": "Les polices Google sont copiées sur nos serveurs à l’enregistrement : les navigateurs de vos clients n’appellent jamais Google.",
+            "googlePlaceholder": "Rechercher une police",
+            "file": "Importer une police",
+            "fileHint": "WOFF2, 2 Mo maximum.",
+            "fallback": "L’arabe et l’hébreu gardent leurs propres polices.",
+            "noResults": "Aucune police trouvée"
+        },
+        "css": {
+            "title": "CSS avancé",
+            "hint": "Ajouté après le thème, tel quel. Les @import et les liens vers d’autres sites sont retirés. {max, number} caractères maximum.",
+            "risk": "Les règles ajoutées ici peuvent casser l’app pour vos clients. La console reste toujours lisible, vous pourrez revenir corriger."
+        },
+        "transfer": {
+            "menu": "Importer ou exporter",
+            "importJson": "Importer un thème JSON",
+            "pasteShadcn": "Coller un thème shadcn",
+            "export": "Exporter en JSON",
+            "pasteTitle": "Coller un thème shadcn",
+            "pasteDescription": "Les blocs :root et .dark de ui.shadcn.com/themes ou de tweakcn, tels quels.",
+            "pasteApply": "Appliquer",
+            "pasteInvalid": "Aucun bloc :root ou .dark trouvé",
+            "importInvalid": "Ce fichier n'est pas un thème exporté."
+        },
+        "surfaces": {
+            "app": "App",
+            "auth": "Connexion",
+            "components": "Composants",
+            "dialog": "Dialogue"
+        },
+        "split": "Partagé",
+        "groupHints": {
+            "backgrounds": "Page, cartes, menus et boutons",
+            "text": "Chaque texte, sur chaque arrière-plan",
+            "borders": "Lignes, champs et anneau de focus",
+            "brand": "Votre couleur : signaux, badges, liens",
+            "status": "Terminé, avertissement, en attente, erreur",
+            "chat": "La bulle des messages de vos clients",
+            "sidebar": "La colonne à gauche de l’app",
+            "radius": "Le degré d’arrondi de chaque angle",
+            "shadows": "Le relief des boutons et des champs"
+        },
+        "previewTitle": "Aperçu",
+        "previewMode": "Clair ou sombre"
+    },
+    "templates": {
+        "title": "Templates",
+        "new": "Nouveau template",
+        "empty": {
+            "title": "Pas encore de template",
+            "description": "Capturez des coworkers configurés une fois, puis installez-les dans chaque workspace client."
+        },
+        "board": "{name}, {count, plural, one {# coworker} other {# coworkers}}",
+        "noDescription": "Aucune description",
+        "coworkers": "{count, plural, one {# coworker} other {# coworkers}}",
+        "installs": "{count, plural, =0 {Jamais installé} one {Installé une fois} other {Installé # fois}}",
+        "menu": "Actions pour {name}",
+        "recapture": "Capturer à nouveau",
+        "saved": "{name} enregistré. Proposez-le à vos clients depuis la console.",
+        "recaptureGone": "Le workspace d’origine a été supprimé",
+        "delete": "Supprimer",
+        "deleteConfirm": {
+            "title": "Supprimer {name} ?",
+            "description": "Les clients ne pourront plus l’installer. Les coworkers déjà installés restent tels quels.",
+            "confirm": "Supprimer le template"
+        },
+        "reach": {
+            "label": "Qui peut l’installer",
+            "internal": {
+                "label": "Interne",
+                "summary": "Seule votre équipe l’installe"
+            },
+            "all": {
+                "label": "Tous les workspaces",
+                "summary": "Dans la bibliothèque de chaque client"
+            },
+            "chosen": {
+                "label": "Workspaces choisis",
+                "summary": "Seulement ceux que vous choisissez"
+            },
+            "chosenCount": "{count, plural, =0 {Aucun workspace} one {# workspace} other {# workspaces}}",
+            "search": "Rechercher un workspace",
+            "noMatch": "Aucun workspace ne correspond",
+            "dialogTitle": "Qui peut installer {name}",
+            "dialogDescription": "Installer crée une copie : une modification ici ne touche jamais les coworkers déjà installés."
+        },
+        "create": {
+            "title": "Nouveau template",
+            "description": "Choisissez le workspace dont il copie les coworkers.",
+            "name": "Nom",
+            "namePlaceholder": "Accueil de cabinet dentaire",
+            "summary": "Description",
+            "summaryPlaceholder": "Ce que ces coworkers font pour un client",
+            "source": "Capturé depuis",
+            "coworkers": "{count, plural, one {# coworker} other {# coworkers}}",
+            "continue": "Choisir les coworkers"
+        },
+        "install": {
+            "title": "Installer dans {name}",
+            "description": "Chaque template ajoute une copie de ses coworkers.",
+            "submit": "{count, plural, =0 {Installer} one {Installer # template} other {Installer # templates}}",
+            "started": "Installation dans {name}…",
+            "done": "{count, plural, one {# coworker installé} other {# coworkers installés}} dans {name}"
         }
     }
 }

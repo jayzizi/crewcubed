@@ -13,7 +13,8 @@
         "switch": "{name}，切換工作區",
         "alerts": "{count, plural, other {# 項需要您處理}}",
         "billing": "帳單",
-        "offer": "White Label"
+        "offer": "White Label",
+        "templates": "範本"
     },
     "suspended": {
         "title": "此組織已停權",
@@ -81,7 +82,9 @@
             "description": "立即新增一個：今天依比例收費，且每個工作區都適用新總數的價格。",
             "add": "新增一個工作區，每月多 {amount}"
         },
-        "noCreditHint": "無：他們的同事使用自己的 Claude 或 ChatGPT 執行。"
+        "noCreditHint": "無：他們的同事使用自己的 Claude 或 ChatGPT 執行。",
+        "templates": "範本",
+        "templatesHint": "工作區設定完成後安裝。每個範本都是一份副本。"
     },
     "detail": {
         "open": "開啟",
@@ -98,7 +101,8 @@
         "noCredit": "尚無點數",
         "unspent": "尚未使用",
         "daysLeft": "{days, plural, =0 {剩不到一天} other {約剩 # 天}}",
-        "ownAi": "未給點數：他們的同事使用自己的 AI 執行。"
+        "ownAi": "未給點數：他們的同事使用自己的 AI 執行。",
+        "installTemplate": "安裝範本"
     },
     "people": {
         "you": "您",
@@ -320,6 +324,33 @@
             "dark": "深色",
             "handle": "移動淺色與深色主題之間的分隔線",
             "handleValue": "淺色 {light}%,深色 {dark}%"
+        },
+        "images": {
+            "title": "同事圖片",
+            "hint": "您的客戶會為每位同事從中選擇一張。方形圖片效果最佳：我們會自動裁切並調整大小。",
+            "add": "新增圖片",
+            "drop": "拖放圖片即可新增",
+            "emptyTitle": "尚無圖片",
+            "emptyHint": "將 PNG、JPEG 或 WebP 檔案拖曳到此處，或點擊選取。",
+            "name": "圖片名稱",
+            "namePlaceholder": "名稱",
+            "remove": "移除 {name}",
+            "chiefOfStaff": "Chief of Staff",
+            "chiefOfStaffName": "Chief of Staff",
+            "chiefOfStaffHint": "顯示在您營運的每個工作區中。",
+            "chiefOfStaffInitials": "沒有圖片時，會顯示其縮寫。",
+            "upload": "上傳",
+            "replace": "更換",
+            "useInitials": "使用縮寫",
+            "problems": {
+                "type": "{name} 不是 PNG、JPEG 或 WebP 圖片。",
+                "tooLarge": "{name} 超過 {max} MB。"
+            }
+        },
+        "themeLink": {
+            "title": "主題",
+            "description": "應用程式的每種顏色、字型和圓角，淺色與深色都能調整。",
+            "open": "編輯主題"
         }
     },
     "domains": {
@@ -529,7 +560,9 @@
     "preview": {
         "titles": {
             "app": "應用程式預覽",
-            "auth": "登入頁面預覽"
+            "auth": "登入頁面預覽",
+            "components": "應用程式元件預覽",
+            "dialog": "對話框預覽"
         },
         "admin": "管理員",
         "search": "搜尋",
@@ -555,7 +588,60 @@
             "echo": "同步 CRM",
             "vega": "本週有四位新的潛在客戶。"
         },
-        "signIn": "登入 {name}"
+        "signIn": "登入 {name}",
+        "components": {
+            "title": "週報",
+            "subtitle": "應用程式的每個部分，都採用您的主題。",
+            "buttons": "按鈕",
+            "primary": "新增同事",
+            "secondary": "次要",
+            "outline": "外框",
+            "ghost": "幽靈",
+            "destructive": "刪除",
+            "disabled": "已停用",
+            "fields": "欄位",
+            "fieldLabel": "公司名稱",
+            "fieldHint": "客戶看到的名稱。",
+            "fieldValue": "Northwind",
+            "fieldError": "電子郵件",
+            "fieldErrorText": "請輸入有效的電子郵件地址",
+            "choices": "選項",
+            "day": "日",
+            "week": "週",
+            "month": "月",
+            "toggle": "每日摘要",
+            "checkbox": "寄一份副本給我",
+            "tabAll": "全部",
+            "tabMine": "我的",
+            "cards": "卡片",
+            "cardTitle": "月結",
+            "cardBody": "Ledger 已核對 214 筆交易。",
+            "credit": "已使用點數",
+            "statuses": "狀態",
+            "done": "已完成",
+            "working": "工作中",
+            "needsYou": "需要您",
+            "failed": "失敗",
+            "badge": "新",
+            "brandText": "品牌文字",
+            "text": "文字",
+            "body": "Nova 已擬好回覆，正等您確認。",
+            "muted": "3 分鐘前更新",
+            "code": "npm run report",
+            "alertInfo": "正在等待引擎",
+            "alertWarning": "目前較慢",
+            "alertError": "Gmail 已中斷連線",
+            "alerts": "提示"
+        },
+        "dialog": {
+            "title": "邀請隊友",
+            "description": "對方會收到加入工作區的電子郵件。",
+            "email": "電子郵件",
+            "role": "角色",
+            "member": "成員",
+            "admin": "管理員",
+            "send": "傳送邀請"
+        }
     },
     "start": {
         "title": "White Label",
@@ -790,6 +876,10 @@
             "webhooks": {
                 "label": "Webhooks",
                 "description": "將事件傳送到其他工具"
+            },
+            "rerunTemplates": {
+                "label": "Rerun 範本",
+                "description": "範本庫中 Rerun 的免費範本"
             }
         },
         "lockedByConfig": "同事設定隱藏時無法使用",
@@ -823,31 +913,279 @@
             "label": "金鑰",
             "replace": "新金鑰",
             "current": "金鑰末碼 {hint}",
-            "helper": "經 OpenRouter 驗證後加密儲存，絕不會傳給您的客戶。",
             "save": "儲存金鑰",
             "remove": "移除金鑰",
-            "removeConfirm": {
-                "title": "移除您的 OpenRouter 金鑰？",
-                "description": "所有工作區將改回使用您的點數。沒有點數的工作區會停止運作。"
+            "organization": {
+                "helper": "經 OpenRouter 驗證後加密儲存，絕不會傳給您的客戶。",
+                "refused": "OpenRouter 拒絕了您的金鑰：您客戶的同事已停止運作。請貼上新的金鑰。",
+                "outOfFunds": "您的 OpenRouter 金鑰餘額已用完：在您儲值之前，您客戶的同事將停止運作。",
+                "removeConfirm": {
+                    "title": "移除您的 OpenRouter 金鑰？",
+                    "description": "沒有自有金鑰的工作區將改回使用您的點數。沒有點數的工作區會停止運作。"
+                }
+            },
+            "workspace": {
+                "helper": "此工作區的花費由這組金鑰支付，而非您的金鑰。加密儲存，絕不會向客戶顯示。",
+                "refused": "OpenRouter 拒絕了此工作區的金鑰：其同事已停止運作。請貼上新的金鑰。",
+                "outOfFunds": "此工作區的金鑰餘額已用完：在您儲值之前，其同事將停止運作。",
+                "removeConfirm": {
+                    "title": "移除此工作區的金鑰？",
+                    "description": "它將改回使用您的金鑰；若您沒有金鑰，則使用您的點數。"
+                }
             }
         },
-        "keyError": {
-            "refused": "OpenRouter 拒絕了您的金鑰：您客戶的同事已停止運作。請貼上新的金鑰。",
-            "outOfFunds": "您的 OpenRouter 金鑰餘額已用完：在您儲值之前，您客戶的同事將停止運作。"
-        },
         "tiers": {
-            "title": "模型",
-            "hint": "客戶所選各等級背後的 OpenRouter 模型。留空則沿用預設模型。",
             "fast": "快速",
             "balanced": "平衡",
-            "smart": "智慧"
+            "smart": "智慧",
+            "descriptions": {
+                "fast": "快速回答與簡單任務",
+                "balanced": "適合大部分工作，價格合理",
+                "smart": "耗時長、難度高的任務"
+            }
         },
         "cap": {
             "title": "每月上限",
-            "label": "每個工作區，以美元計",
-            "helper": "工作區在一個日曆月內用您的金鑰花費達到此金額後，將停止運作至下個月。",
             "none": "無上限",
-            "invalid": "請輸入大於 0 的金額"
+            "invalid": "請輸入大於 0 的金額",
+            "defaultLabel": "每個工作區的預設值，以美元計",
+            "defaultHelper": "工作區在一個日曆月內花費達到此金額後，將停止運作至下個月。每個工作區都可以另外設定。"
+        },
+        "catalog": {
+            "title": "模型目錄",
+            "hint": "您的客戶可從中選擇的模型。前三個是內建等級：它們會保留別名，因此設定使用這些等級的同事會繼續運作。",
+            "lockedHint": "使用您的點數時，客戶可從三個內建等級中選擇。",
+            "needsKey": "自訂目錄需要使用您的 OpenRouter 金鑰",
+            "add": "新增模型",
+            "search": "搜尋 {count, number} 個 OpenRouter 模型",
+            "searchEmpty": "沒有符合的 OpenRouter 模型",
+            "facts": "{context} · 每百萬 token 輸入 {input} · 輸出 {output}",
+            "context": "{context} 上下文",
+            "level": "內建",
+            "noDescription": "沒有說明",
+            "edit": "編輯 {name}",
+            "remove": "移除 {name}",
+            "removeShort": "移除",
+            "done": "完成",
+            "alias": "別名 {id}",
+            "changeModel": "更換模型",
+            "useBuiltInModel": "使用內建模型",
+            "name": "名稱",
+            "description": "簡短說明",
+            "descriptionPlaceholder": "它擅長什麼"
+        },
+        "workspace": {
+            "title": "模型",
+            "useDefaults": "使用您的預設設定",
+            "useDefaultsHint": "在<link>模型</link>頁面設定",
+            "discard": "捨棄變更",
+            "allowedCount": "已允許 {count, number} / {total, number} 個",
+            "allow": "允許 {name}",
+            "default": "預設",
+            "makeDefault": "設為預設",
+            "cap": "每月上限，以美元計",
+            "capHelper": "達到上限後，其同事將停止運作至下個月。",
+            "capFollows": "您的預設上限。",
+            "capInvalid": "請輸入大於 0 的金額",
+            "noCap": "無上限",
+            "spentLabel": "本月",
+            "spentOf": "{spent} / {cap}",
+            "key": {
+                "title": "自有 OpenRouter 金鑰",
+                "onOwn": "此工作區使用自有金鑰運作。",
+                "onOrganization": "若沒有自有金鑰，則使用您的金鑰或您的點數運作。"
+            }
+        }
+    },
+    "theme": {
+        "title": "主題",
+        "back": "品牌",
+        "light": "淺色",
+        "dark": "深色",
+        "changed": "已變更",
+        "reset": "還原預設",
+        "resetAll": "重設整個主題",
+        "resetAllConfirm": {
+            "title": "要重設整個主題嗎？",
+            "description": "所有顏色、字型和進階 CSS 都會還原為預設值。儲存之前，客戶端不會有任何變化。",
+            "confirm": "重設"
+        },
+        "edit": "編輯 {name}",
+        "value": "值",
+        "valueHint": "十六進位色碼，或任何 CSS 顏色，例如 oklch(0.6 0.2 260)。",
+        "valueInvalid": "此欄位不接受這個值",
+        "tabs": {
+            "colors": "顏色",
+            "fonts": "字型",
+            "shape": "形狀",
+            "css": "進階 CSS"
+        },
+        "groups": {
+            "backgrounds": "背景",
+            "text": "文字",
+            "borders": "邊框",
+            "brand": "品牌",
+            "status": "狀態",
+            "chat": "聊天",
+            "sidebar": "側邊欄",
+            "radius": "圓角",
+            "shadows": "陰影"
+        },
+        "variables": {
+            "background": "頁面",
+            "card": "卡片",
+            "popover": "選單",
+            "primary": "主按鈕",
+            "secondary": "次要按鈕",
+            "muted": "柔和表面",
+            "accent": "滑過",
+            "frame": "視窗邊框",
+            "foreground": "文字",
+            "card-foreground": "卡片上的文字",
+            "popover-foreground": "選單中的文字",
+            "primary-foreground": "主按鈕上的文字",
+            "secondary-foreground": "次要按鈕上的文字",
+            "muted-foreground": "次要文字",
+            "accent-foreground": "滑過時的文字",
+            "border": "邊框",
+            "input": "欄位",
+            "ring": "焦點框",
+            "brand": "品牌",
+            "brand-text": "品牌文字",
+            "brand-tint": "品牌淺色",
+            "brand-ink": "品牌色上的文字",
+            "brand-chart": "圖表",
+            "success": "已完成",
+            "warning": "警告",
+            "info": "等待中",
+            "attention": "需要真人處理",
+            "destructive": "錯誤",
+            "destructive-foreground": "錯誤色上的文字",
+            "bubble": "您的訊息",
+            "bubble-ink": "您的訊息中的文字",
+            "sidebar": "側邊欄",
+            "sidebar-foreground": "側邊欄文字",
+            "sidebar-primary": "側邊欄選取項目",
+            "sidebar-primary-foreground": "選取項目上的文字",
+            "sidebar-accent": "側邊欄滑過",
+            "sidebar-accent-foreground": "側邊欄滑過時的文字",
+            "sidebar-border": "側邊欄邊框",
+            "radius": "圓角半徑",
+            "relief-solid": "按鈕立體感",
+            "relief-subtle": "欄位立體感"
+        },
+        "warnings": {
+            "title": "{count, plural, other {# 項需要檢查}}",
+            "contrast": "{name} 在 {on} 上不易閱讀（{ratio}:1，建議 {least}:1）",
+            "status": "{name} 與狀態色 {status} 相近",
+            "hint": "仍可儲存，這些只是建議。"
+        },
+        "fonts": {
+            "text": "文字",
+            "heading": "標題",
+            "code": "程式碼",
+            "googleHint": "儲存時，Google 字型會複製到我們的伺服器，您客戶的瀏覽器不會連到 Google。",
+            "googlePlaceholder": "搜尋字型",
+            "file": "上傳字型",
+            "fileHint": "WOFF2，最大 2 MB。",
+            "fallback": "阿拉伯文和希伯來文會保留各自的字型。",
+            "noResults": "沒有符合的字型"
+        },
+        "css": {
+            "title": "進階 CSS",
+            "hint": "原樣加在主題之後。@import 和指向其他網站的連結會被移除。最多 {max, number} 個字元。",
+            "risk": "這裡的規則可能會讓客戶的應用程式出錯。主控台始終保持可讀，您可以回來修正。"
+        },
+        "transfer": {
+            "menu": "匯入或匯出",
+            "importJson": "匯入 JSON 主題",
+            "pasteShadcn": "貼上 shadcn 主題",
+            "export": "匯出為 JSON",
+            "pasteTitle": "貼上 shadcn 主題",
+            "pasteDescription": "來自 ui.shadcn.com/themes 或 tweakcn 的 :root 和 .dark 區塊，原樣貼上即可。",
+            "pasteApply": "套用",
+            "pasteInvalid": "找不到 :root 或 .dark 區塊",
+            "importInvalid": "此檔案不是匯出的主題。"
+        },
+        "surfaces": {
+            "app": "應用程式",
+            "auth": "登入",
+            "components": "元件",
+            "dialog": "對話框"
+        },
+        "split": "分割",
+        "groupHints": {
+            "backgrounds": "頁面、卡片、選單和按鈕",
+            "text": "每種背景上的所有文字",
+            "borders": "線條、欄位和焦點框",
+            "brand": "您的顏色：提示、徽章、連結",
+            "status": "已完成、警告、等待、錯誤",
+            "chat": "客戶訊息的泡泡",
+            "sidebar": "應用程式左側的欄",
+            "radius": "每個圓角的弧度",
+            "shadows": "按鈕和欄位的立體感"
+        },
+        "previewTitle": "預覽",
+        "previewMode": "淺色或深色"
+    },
+    "templates": {
+        "title": "範本",
+        "new": "新增範本",
+        "empty": {
+            "title": "還沒有範本",
+            "description": "將設定好的同事儲存一次，再安裝到每個客戶工作區。"
+        },
+        "board": "{name}，{count, plural, other {# 位同事}}",
+        "noDescription": "沒有說明",
+        "coworkers": "{count, plural, other {# 位同事}}",
+        "installs": "{count, plural, =0 {從未安裝} other {已安裝 # 次}}",
+        "menu": "{name} 的動作",
+        "recapture": "重新儲存",
+        "saved": "已儲存 {name}。從主控台提供給您的客戶。",
+        "recaptureGone": "來源工作區已被刪除",
+        "delete": "刪除",
+        "deleteConfirm": {
+            "title": "要刪除 {name} 嗎？",
+            "description": "客戶將無法再安裝。已安裝的同事維持不變。",
+            "confirm": "刪除範本"
+        },
+        "reach": {
+            "label": "誰可以安裝",
+            "internal": {
+                "label": "內部",
+                "summary": "僅限您的團隊安裝"
+            },
+            "all": {
+                "label": "所有工作區",
+                "summary": "出現在每位客戶的範本庫中"
+            },
+            "chosen": {
+                "label": "指定工作區",
+                "summary": "僅限您挑選的工作區"
+            },
+            "chosenCount": "{count, plural, =0 {沒有工作區} other {# 個工作區}}",
+            "search": "尋找工作區",
+            "noMatch": "沒有符合的工作區",
+            "dialogTitle": "誰可以安裝 {name}",
+            "dialogDescription": "安裝會建立副本：在這裡所做的變更不會影響已安裝的同事。"
+        },
+        "create": {
+            "title": "新增範本",
+            "description": "選擇要複製其同事的工作區。",
+            "name": "名稱",
+            "namePlaceholder": "牙科櫃檯",
+            "summary": "說明",
+            "summaryPlaceholder": "這些同事為客戶做什麼",
+            "source": "來源",
+            "coworkers": "{count, plural, other {# 位同事}}",
+            "continue": "選擇同事"
+        },
+        "install": {
+            "title": "安裝到 {name}",
+            "description": "每個範本都會新增其同事的副本。",
+            "submit": "{count, plural, =0 {安裝} other {安裝 # 個範本}}",
+            "started": "正在安裝到 {name}…",
+            "done": "已在 {name} 安裝 {count, plural, other {# 位同事}}"
         }
     }
 }

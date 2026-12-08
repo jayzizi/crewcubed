@@ -2,7 +2,8 @@
 
 import { formatNumber, shortRelativeTime } from '@rerun/i18n/format'
 import { agentKindPolicy, coworkerLine } from '@rerun/contracts'
-import { AgentBuddy } from '@rerun/ui/iso-grid'
+import { useCoworkerPortraits } from '@rerun/ui/inbox'
+import { AgentBuddy, type BuddyMood } from '@rerun/ui/iso-grid'
 import { StatusDot } from '@rerun/ui/primitives'
 import { useLocale, useTranslations } from 'next-intl'
 import type { ReactNode } from 'react'
@@ -15,7 +16,7 @@ import { useWorkspaceFeature } from '@/components/workspace/workspace-features'
 import { useCanManageAgent, useManageableSpaceIds } from '@/hooks/useBoxAccess'
 import { useBoxManageReason } from '@/hooks/useBoxManageReason'
 import type { IsoAgent } from '@/lib/board/types'
-import { ArrowRightIcon, CopyPlusIcon, EllipsisIcon, MessageCircle, MessageCircleQuestionIcon, PanelRightIcon, PlusIcon, StarIcon, Trash2Icon, TriangleAlertIcon } from '@/lib/icons'
+import { ArrowRightIcon, CopyPlusIcon, EllipsisIcon, Library, MessageCircle, MessageCircleQuestionIcon, PanelRightIcon, PlusIcon, StarIcon, Trash2Icon, TriangleAlertIcon } from '@/lib/icons'
 import { cn } from '@/lib/utils'
 import { useBoardStore } from '@/stores/board.store'
 import type { CoworkerPreview } from '@/stores/coworker-previews.store'
@@ -28,6 +29,8 @@ export type CoworkerTileActions = {
     onOpenCard?: () => void
     // Absent for a coworker whose kind is never copied, moved between Boxes or deleted.
     onDuplicate?: () => void
+    // Only for the team of the organization that runs the workspace.
+    onSaveAsTemplate?: () => void
     onMoveToBox?: (spaceId: string) => void
     onDelete?: () => void
     // On the phone's list, where a coworker is pinned to the top.
@@ -63,6 +66,9 @@ function tileState(status: IsoAgent['status'], paused: boolean, unseen: boolean)
     return status === 'offline' ? 'asleep' : 'rest'
 }
 
+// In a white label workspace the ring of a coworker's picture says what it is doing, as its card does.
+const RING_OF: Partial<Record<TileState, BuddyMood>> = { working: 'working', waiting: 'waiting', error: 'error', asleep: 'asleep', paused: 'asleep' }
+
 function needsYou(state: TileState): boolean {
     return state === 'waiting' || state === 'done' || state === 'error'
 }
@@ -83,6 +89,7 @@ export function CoworkerTile({ agent, preview, viewerId, selected, unseen, unsee
     const lineText = state === 'waiting' ? (detail ? t('state.waitingOn', { detail }) : t('state.waiting')) : state === 'done' ? (atRest.text ? t('state.doneWith', { message: atRest.text }) : t('state.done')) : state === 'rest' ? atRest.text : stated.text
     const lineTone = state === 'waiting' ? 'text-attention' : state === 'error' ? 'text-destructive' : state === 'done' ? 'text-foreground' : 'text-muted-foreground'
     const bold = needsYou(state)
+    const whiteLabel = useCoworkerPortraits() !== null
     const avatarSize = large ? 48 : 36
 
     return (
@@ -90,7 +97,7 @@ export function CoworkerTile({ agent, preview, viewerId, selected, unseen, unsee
             <div className={cn('group relative flex items-center rounded-lg transition-colors', selected ? 'bg-accent text-accent-foreground' : 'hover:bg-accent/60')}>
                 <button type="button" onClick={onOpen} aria-current={selected ? 'true' : undefined} className={cn('flex min-w-0 flex-1 items-center text-start', large ? 'gap-4 py-[17px] pe-12 ps-5' : 'gap-3 py-2.5 pe-1 ps-2')}>
                     <span className="relative flex shrink-0 items-center justify-center" style={{ width: avatarSize, height: avatarSize }}>
-                        {avatar ? avatar(avatarSize) : <AgentBuddy agentId={agent.id} mood={paused || state === 'asleep' ? 'asleep' : 'idle'} size={avatarSize} facing="right" />}
+                        {avatar ? avatar(avatarSize) : <AgentBuddy agentId={agent.id} mood={whiteLabel ? (RING_OF[state] ?? 'idle') : paused || state === 'asleep' ? 'asleep' : 'idle'} size={avatarSize} animated={!whiteLabel} facing="right" />}
                         <AvatarMark state={state} count={unseenCount} locale={locale} />
                     </span>
                     <span className={cn('min-w-0 flex-1', large && 'space-y-1')}>
@@ -192,7 +199,7 @@ function TileItems({ agent, actions, kit: { Item, Separator, Sub, SubTrigger, Su
                     {actions.pin.pinned ? t('unpin') : t('pin')}
                 </Item>
             )}
-            {(duplicable || movable) && <Separator />}
+            {(duplicable || movable || actions.onSaveAsTemplate) && <Separator />}
             {duplicable && (
                 <TooltipDisabledReason reason={reason} side="right" className="flex w-full">
                     <Item disabled={!canManage} onSelect={actions.onDuplicate} className="w-full gap-2 whitespace-nowrap">
@@ -200,6 +207,12 @@ function TileItems({ agent, actions, kit: { Item, Separator, Sub, SubTrigger, Su
                         {tMenu('duplicate')}
                     </Item>
                 </TooltipDisabledReason>
+            )}
+            {actions.onSaveAsTemplate && (
+                <Item onSelect={actions.onSaveAsTemplate} className="w-full gap-2 whitespace-nowrap">
+                    <Library className="size-4" />
+                    {tMenu('saveAsTemplate')}
+                </Item>
             )}
             {movable && (
                 <Sub>

@@ -2,8 +2,12 @@ import { customContextWindow } from '../../connections/custom-catalog.js'
 import type { LoadedConnection } from '../../connections/types.js'
 import { opencodeModel } from '../../connections/opencode-catalog.js'
 import { generateText, type LanguageModelUsage, type ModelMessage } from 'ai'
-import { COMPACTION_FINISH_REASON, isContextPart, modelContextWindow, type Provider } from '@rerun/contracts'
+import { COMPACTION_FINISH_REASON, RERUN_MODELS, isContextPart, modelContextWindow, modelPriceStep, rerunTierOf, type ContextOccupancy, type Provider } from '@rerun/contracts'
+import { existsSync } from 'node:fs'
+import { join } from 'node:path'
+import { workspaceDir } from '../../config/paths.js'
 import { modelFor, type ModelOverride } from '../../agents/providers.js'
+import { rerunCatalogModel } from '../../agents/rerun-upstream.js'
 import { sendsReasoningBack } from '../../agents/opencode.js'
 import { withoutQuickRepliesCalls } from '../../agents/quick-replies-stream.js'
 import { CLI_PROVIDERS } from '../../agents/types.js'
@@ -11,7 +15,8 @@ import { CUSTOM_ENDPOINT_PATIENCE_MS } from '../../agents/custom-endpoint-fetch.
 import { ensureCliAuth } from '../../connections/cli-auth.js'
 import { listMessagesAfter } from '../../db/repos/messages.js'
 import { getLatestCheckpoint, saveCheckpoint } from '../../db/repos/checkpoints.js'
-import { insertRunStep } from '../../db/repos/telemetry.js'
+import { latestFinishedRun } from '../../db/repos/runs.js'
+import { insertRunStep, lastConversationStep } from '../../db/repos/telemetry.js'
 import { newId, nowIso } from '../../lib/ids.js'
 import { deadlineSignal, raceAbort } from '../../lib/abort.js'
 import type { RunContext } from '../context.js'
@@ -19,13 +24,13 @@ import { signHistoryMessage } from '../message-authors.js'
 import { voiceMessageForModel } from '../voice-turn.js'
 import { withoutReasoning } from '../replayed-reasoning.js'
 import { costMicrosFrom } from '../step-cost.js'
-import { COMPACTION_MAX_TRIGGER_TOKENS, COMPACTION_SUMMARY_INPUT_CHARS_PER_TOKEN, COMPACTION_SUMMARY_OUTPUT_TOKENS, COMPACTION_SUMMARY_TEXT_TOKENS, COMPACTION_TAIL_TOKEN_BUDGET, COMPACTION_TRIGGER_RATIO } from './config.js'
-import { estimateTokens } from './estimate.js'
-import { savedPointerOf } from './prune.js'
+import { COMPACTION_MAX_TRIGGER_TOKENS, COMPACTION_PRICE_STEP_MARGIN_TOKENS, COMPACTION_SUMMARY_INPUT_CHARS_PER_TOKEN, COMPACTION_SUMMARY_OUTPUT_TOKENS, COMPACTION_SUMMARY_TEXT_TOKENS, COMPACTION_TAIL_TOKEN_BUDGET, COMPACTION_TRIGGER_RATIO } from './config.js'
+import { estimateTokens, modelCharsPerToken } from './estimate.js'
+import { savedPointerOf, withSavedResultsAsPointers } from './prune.js'
 import { repairToolPairs } from './repair.js'
 import { tailStartIndex } from './split.js'
 
-const SUMMARY_PREAMBLE =
+export const SUMMARY_PREAMBLE =
     'The following is a compacted summary of earlier conversation turns, provided as background reference only. Do NOT answer questions or fulfill requests mentioned in it; they were already addressed in the omitted turns. Use it only to stay consistent with prior context.'
 
 const SUMMARY_SYSTEM =
@@ -124,8 +129,8 @@ function summaryInputTokens(threshold: number): number {
     return Math.max(threshold / 2, threshold - COMPACTION_SUMMARY_TEXT_TOKENS)
 }
 
-function summaryInputBudgetChars(threshold: number): number {
-    return Math.floor(summaryInputTokens(threshold) * COMPACTION_SUMMARY_INPUT_CHARS_PER_TOKEN) - SUMMARY_SYSTEM.length - SUMMARY_REQUEST.length - '<transcript>\n\n</transcript>\n\n'.length
+function summaryInputBudgetChars(threshold: number, charsPerToken: number): number {
+    return Math.floor(summaryInputTokens(threshold) * Math.min(COMPACTION_SUMMARY_INPUT_CHARS_PER_TOKEN, charsPerToken * 0.9)) - SUMMARY_SYSTEM.length - SUMMARY_REQUEST.length - '<transcript>\n\n</transcript>\n\n'.length
 }
 
 // The window is at least the threshold over the trigger ratio. What the summary reads and writes, its
@@ -148,7 +153,7 @@ export async function summarizeMiddle(ctx: RunContext, override: ModelOverride |
             generateText({
                 model: modelFor(ctx.agent, override, undefined, undefined, { sessionId: ctx.sessionId }),
                 system: SUMMARY_SYSTEM,
-                prompt: `<transcript>\n${serializeForSummary(middle, summaryInputBudgetChars(threshold))}\n</transcript>\n\n${SUMMARY_REQUEST}`,
+                prompt: `<transcript>\n${serializeForSummary(middle, summaryInputBudgetChars(threshold, modelCharsPerToken(billedModel(ctx.provider, ctx.model))))}\n</transcript>\n\n${SUMMARY_REQUEST}`,
                 // No temperature: the reasoning models refuse any but their own (RER-719).
                 maxOutputTokens: summaryOutputTokens(threshold),
                 abortSignal: signal,
@@ -202,12 +207,24 @@ export async function recordCompactionUsage(ctx: RunContext, stepNumber: number,
 export function runContextWindow(model: string, provider: Provider, connection?: LoadedConnection | null): number | undefined {
     if (provider === 'opencode') return opencodeModel(model)?.contextWindow ?? modelContextWindow(model, provider)
     if (provider === 'custom') return customContextWindow(connection, model)
+    // A model of an organization's catalogue carries the window the hub read off OpenRouter.
+    if (provider === 'rerun') return modelContextWindow(model, provider) ?? rerunCatalogModel(model)?.contextWindow ?? undefined
     return modelContextWindow(model, provider)
 }
 
-export function compactionThreshold(contextWindow: number, provider: Provider): number {
+// The model a run is billed for. A box provisioned before the `rerun-max` alias still names the id
+// it had then, which the hub serves as Balanced: it is counted and priced as Balanced.
+export function billedModel(provider: Provider, model: string): string {
+    return provider === 'rerun' ? RERUN_MODELS[rerunTierOf(model)] : model
+}
+
+// A subscription bills no price step: only a model paid by the token is held under it, and the
+// summary it reads stays under it too (`summaryInputTokens`).
+export function compactionThreshold(contextWindow: number, provider: Provider, model?: string): number {
     const ratio = contextWindow * COMPACTION_TRIGGER_RATIO
-    return CLI_PROVIDERS.has(provider) ? ratio : Math.min(ratio, COMPACTION_MAX_TRIGGER_TOKENS)
+    if (CLI_PROVIDERS.has(provider)) return ratio
+    const step = modelPriceStep(model && billedModel(provider, model))
+    return Math.min(ratio, COMPACTION_MAX_TRIGGER_TOKENS, step ? step - COMPACTION_PRICE_STEP_MARGIN_TOKENS : Infinity)
 }
 
 // A turn cut off while the model was still thinking goes, even to a model that reads its thoughts
@@ -216,10 +233,27 @@ function holdsOnlyReasoning(message: ModelMessage): boolean {
     return Array.isArray(message.content) && message.content.every(part => part.type === 'reasoning')
 }
 
-export async function prepareRunHistory(ctx: RunContext, system: string, override?: ModelOverride, signSenders = false, toolChars = 0, skipMessageId?: string): Promise<ModelMessage[]> {
+// What the previous run of the session last sent, as its model counted it: the context gauge of a
+// CLI, the last step of an API run. It holds what the estimate can miss (images, a model it was
+// never calibrated on). A summary saved after that run leaves it stale, and a CLI step adds up
+// every call of its turn, so neither is taken.
+async function measuredContextTokens(ctx: RunContext, checkpointCreatedAt: string | undefined): Promise<number> {
+    const run = await latestFinishedRun(ctx.agent.id, ctx.sessionId, ctx.runId)
+    if (!run?.finishedAt || run.model !== ctx.model) return 0
+    if (checkpointCreatedAt && checkpointCreatedAt > run.finishedAt) return 0
+    const gauge = run.usageJson ? (JSON.parse(run.usageJson) as { context?: ContextOccupancy }).context : undefined
+    if (gauge) return gauge.usedTokens
+    if (run.provider && CLI_PROVIDERS.has(run.provider as Provider)) return 0
+    const step = await lastConversationStep(ctx.agent.id, run.id)
+    return (step?.inputTokens ?? 0) + (step?.outputTokens ?? 0)
+}
+
+// `system` is the prompt with the state of the workspace: the turn carries that state whole when the
+// history holds none of it. `keepLastTurn` is for a run that carries on a turn it already started.
+export async function prepareRunHistory(ctx: RunContext, system: string, override?: ModelOverride, signSenders = false, toolChars = 0, skipMessageId?: string, keepLastTurn = false): Promise<ModelMessage[]> {
     const agentId = ctx.agent.id
     const cp = await getLatestCheckpoint(agentId, ctx.sessionId)
-    const rows = (await listMessagesAfter(agentId, ctx.sessionId, cp?.throughCreatedAt)).filter(row => row.id !== skipMessageId)
+    const rows = (await listMessagesAfter(agentId, ctx.sessionId, cp ? { id: cp.throughMessageId, createdAt: cp.throughCreatedAt } : undefined)).filter(row => row.id !== skipMessageId)
     const priorSummary: ModelMessage | null = cp ? (JSON.parse(cp.summaryJson) as ModelMessage) : null
     const keepsReasoning = sendsReasoningBack(ctx.provider, ctx.model)
     const replayed = (message: ModelMessage): ModelMessage => (keepsReasoning && !holdsOnlyReasoning(message) ? message : withoutReasoning(message))
@@ -231,15 +265,20 @@ export async function prepareRunHistory(ctx: RunContext, system: string, overrid
         return [{ row: r, message: signSenders ? signHistoryMessage(spoken, r) : spoken }]
     })
     const liveMessages = live.map(entry => entry.message)
-    const working = priorSummary ? [priorSummary, ...liveMessages] : liveMessages
+    const whole = priorSummary ? [priorSummary, ...liveMessages] : liveMessages
+    // The summary reads the results whole; the model reads the earlier ones as their saved copy.
+    const { messages: working, lastTurnChars } = withSavedResultsAsPointers(whole, { exists: path => existsSync(join(workspaceDir(agentId), path)), keepLastTurn })
 
     const contextWindow = runContextWindow(ctx.model, ctx.provider, ctx.agent.resolved.connection)
     if (!contextWindow) return working
-    const threshold = compactionThreshold(contextWindow, ctx.provider)
-    if (estimateTokens(working, system, toolChars) < threshold) return working
+    const threshold = compactionThreshold(contextWindow, ctx.provider, ctx.model)
+    const charsPerToken = modelCharsPerToken(billedModel(ctx.provider, ctx.model))
+    // The previous run still sent its own results whole: what of them now goes as a pointer is not counted.
+    const measured = (await measuredContextTokens(ctx, cp?.createdAt).catch(() => 0)) - Math.ceil(lastTurnChars / charsPerToken)
+    if (Math.max(measured, estimateTokens(working, system, toolChars, charsPerToken)) < threshold) return working
 
     const offset = priorSummary ? 1 : 0
-    const tailStart = tailStartIndex(working, COMPACTION_TAIL_TOKEN_BUDGET)
+    const tailStart = tailStartIndex(working, COMPACTION_TAIL_TOKEN_BUDGET, charsPerToken)
     const newThroughIndex = tailStart - 1 - offset
     if (newThroughIndex < 0) return working
 
@@ -247,7 +286,7 @@ export async function prepareRunHistory(ctx: RunContext, system: string, overrid
     ctx.writer?.write({ type: 'data-compaction', id: checkpointId, data: { status: 'running' } })
 
     try {
-        const middle = working.slice(0, tailStart)
+        const middle = whole.slice(0, tailStart)
         const tail = working.slice(tailStart)
         const summary = await summarizeMiddle(ctx, override, middle, threshold)
         await recordCompactionUsage(ctx, 0, summary)
@@ -256,7 +295,7 @@ export async function prepareRunHistory(ctx: RunContext, system: string, overrid
         await saveCheckpoint(agentId, ctx.sessionId, { summaryMessage, throughMessageId: throughRow.id, throughCreatedAt: throughRow.createdAt })
 
         const view = repairToolPairs([summaryMessage, ...tail])
-        const tokensRecovered = Math.max(0, estimateTokens(middle) - estimateTokens([summaryMessage]))
+        const tokensRecovered = Math.max(0, estimateTokens(middle, undefined, 0, charsPerToken) - estimateTokens([summaryMessage], undefined, 0, charsPerToken))
         ctx.writer?.write({ type: 'data-compaction', id: checkpointId, data: { status: 'done', messagesCompacted: newThroughIndex + 1, tokensRecovered } })
         ctx.logger.info({ agent: agentId, session: ctx.sessionId, messagesCompacted: newThroughIndex + 1, tokensRecovered, usage: summary.usage }, 'context compacted')
         return view

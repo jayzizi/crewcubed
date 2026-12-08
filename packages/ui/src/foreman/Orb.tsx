@@ -4,6 +4,8 @@ import { usePrefersReducedMotion } from '../motion'
 import { type RefObject, useEffect, useMemo, useRef, useState } from 'react'
 
 import { cn } from '../cn'
+import { CoworkerPortrait } from '../inbox/CoworkerPortrait'
+import { orbMood, useCoworkerPortraits, type PortraitIdentity } from '../inbox/coworker-portraits'
 import { useOnScreen } from '../iso-grid/hooks/useOnScreen'
 
 import { FOREMAN_BALL_FRAME, ForemanBall, foremanFacePose, foremanFaceRest } from './ForemanBall'
@@ -35,6 +37,10 @@ const FRAME_MS: Partial<Record<OrbActivity, number>> = { idle: 1000 / 15, listen
 // qu'il donne à chaque image : sans cette marge, il manquait souvent un rien et la boule attendait
 // une image de plus (20 et 13 images par seconde au lieu de 30 et 15).
 const FRAME_SLACK_MS = 4
+// Le plus long écart compté entre deux images quand la boule suit chaque image : au-delà, l'onglet a
+// dormi, et la boule reprendrait d'un bond.
+const MAX_GAP_MS = 40
+const HALF_FRAME_MS = 1000 / 120
 // En deçà, les yeux et la tête sont revenus à leur place : un pas de plus ne se verrait pas.
 const SETTLED_LOOK = 0.05
 const SETTLED_ANGLE = 1 * DEGREES
@@ -68,7 +74,24 @@ export type OrbProps = {
  * Le Foreman : une boule de verre indigo, deux yeux ronds sur une plaque sombre. Les quatre états ne
  * changent jamais la forme ni la matière, seulement le rythme du rebond, du reflet et du regard.
  */
-export function Orb({ state = 'idle', size, onClick, label, paused = false, gaze, facing = 'left', className }: OrbProps) {
+export function Orb(props: OrbProps) {
+    const portraits = useCoworkerPortraits()
+    return portraits ? <ChiefOfStaffPortrait {...props} identity={portraits.chiefOfStaff} /> : <GlassOrb {...props} />
+}
+
+// A white label workspace's Chief of Staff: its agency's picture, or its initials.
+function ChiefOfStaffPortrait({ state = 'idle', size, onClick, label, paused = false, className, identity }: OrbProps & { identity: PortraitIdentity }) {
+    const t = useKitTranslations()
+    const portrait = <CoworkerPortrait name={identity.name} imageUrl={identity.imageUrl} mood={orbMood(state)} size={size} animated={!paused} />
+    if (!onClick) return <span className={cn('relative block rounded-full', className)} style={{ width: size, height: size }}>{portrait}</span>
+    return (
+        <button type="button" aria-label={label ?? t('foreman.orbLabel')} onClick={onClick} className={cn('relative block cursor-pointer rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background', className)} style={{ width: size, height: size }}>
+            {portrait}
+        </button>
+    )
+}
+
+function GlassOrb({ state = 'idle', size, onClick, label, paused = false, gaze, facing = 'left', className }: OrbProps) {
     const t = useKitTranslations()
     const reducedMotion = usePrefersReducedMotion()
     const rest = foremanFaceRest(facing)
@@ -162,23 +185,48 @@ export function Orb({ state = 'idle', size, onClick, label, paused = false, gaze
     // boule est montée, et une boule figée, cachée ou hors écran faisait encore produire au navigateur
     // une image par rafraîchissement d'écran. Celle-ci s'arrête vraiment. Même pas de temps que motion :
     // 1/60 s à la première image, puis l'écart réel borné entre 1 et 40 ms. Au repos ou à l'écoute, posée et
-    // sans rien à suivre, elle n'avance la boule qu'à la cadence de `FRAME_MS`, du temps cumulé depuis.
+    // sans rien à suivre, elle n'avance la boule qu'à la cadence de `FRAME_MS`, du temps cumulé depuis,
+    // et dort entre deux pas : chaque `requestAnimationFrame` fait produire une image au navigateur, et
+    // en demander une à chaque rafraîchissement pour n'en dessiner qu'une sur quatre occupait le main
+    // thread du board au repos (RER-766). Le réveil tombe une demi-image avant le pas suivant, plus tôt
+    // quand le timer est parti trop tard pour l'image visée (main thread chargé, timers de Windows).
     useEffect(() => {
         if (still) return
         let frame = 0
+        let wake: ReturnType<typeof setTimeout> | undefined
         let last: number | null = null
         let waited = 0
+        let margin = HALF_FRAME_MS
+        let woke = false
         const loop = (time: number) => {
-            waited += last === null ? 1000 / 60 : Math.max(Math.min(time - last, 40), 1)
-            last = time
-            if (waited >= frameMsRef.current() - FRAME_SLACK_MS) {
-                stepRef.current(waited)
-                waited = 0
+            const pace = frameMsRef.current()
+            const gap = last === null ? 1000 / 60 : time - last
+            if (woke && pace > 0) {
+                if (gap > pace + FRAME_SLACK_MS) margin = Math.min(margin + HALF_FRAME_MS, pace / 2)
+                else if (gap < pace - FRAME_SLACK_MS) margin = Math.max(margin - 1, HALF_FRAME_MS)
             }
-            frame = requestAnimationFrame(loop)
+            woke = false
+            waited += last === null ? gap : Math.max(Math.min(gap, Math.max(MAX_GAP_MS, pace + FRAME_SLACK_MS)), 1)
+            last = time
+            if (waited < pace - FRAME_SLACK_MS) {
+                frame = requestAnimationFrame(loop)
+                return
+            }
+            stepRef.current(waited)
+            waited = 0
+            const next = frameMsRef.current()
+            if (next <= 0) {
+                frame = requestAnimationFrame(loop)
+                return
+            }
+            wake = setTimeout(() => {
+                woke = true
+                frame = requestAnimationFrame(loop)
+            }, next - margin)
         }
         frame = requestAnimationFrame(loop)
         return () => {
+            clearTimeout(wake)
             cancelAnimationFrame(frame)
             // Une boule figée en plein tour resterait sans visage.
             if (clockRef.current.atRest) return

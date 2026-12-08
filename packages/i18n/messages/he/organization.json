@@ -13,7 +13,8 @@
         "switch": "{name}, להחליף סביבת עבודה",
         "alerts": "{count, plural, one {דבר אחד מחכה לך} two {# דברים מחכים לך} other {# דברים מחכים לך}}",
         "billing": "חיובים",
-        "offer": "White label"
+        "offer": "White label",
+        "templates": "תבניות"
     },
     "suspended": {
         "title": "הארגון הזה מושעה",
@@ -81,7 +82,9 @@
             "description": "אפשר להוסיף אחת עכשיו: היא מחויבת היום באופן יחסי, וכל סביבת עבודה מקבלת את המחיר של הסכום החדש.",
             "add": "להוסיף סביבת עבודה ב-{amount} נוספים לחודש"
         },
-        "noCreditHint": "ללא: העמיתים שלהם רצים על Claude או ChatGPT משלהם."
+        "noCreditHint": "ללא: העמיתים שלהם רצים על Claude או ChatGPT משלהם.",
+        "templates": "תבניות",
+        "templatesHint": "מותקנות אחרי שסביבת העבודה מוכנה. כל אחת היא עותק."
     },
     "detail": {
         "open": "לפתוח",
@@ -98,7 +101,8 @@
         "noCredit": "עדיין אין קרדיט",
         "unspent": "עדיין לא נוצל",
         "daysLeft": "{days, plural, =0 {נשאר פחות מיום} one {נשאר בערך יום אחד} two {נשארו בערך יומיים} other {נשארו בערך # ימים}}",
-        "ownAi": "לא ניתן קרדיט: העמיתים שלהם רצים על AI משלהם."
+        "ownAi": "לא ניתן קרדיט: העמיתים שלהם רצים על AI משלהם.",
+        "installTemplate": "להתקין תבנית"
     },
     "people": {
         "you": "אתה",
@@ -320,6 +324,33 @@
             "dark": "כהה",
             "handle": "הזזת הקו בין העיצוב הבהיר לכהה",
             "handleValue": "{light}% בהיר, {dark}% כהה"
+        },
+        "images": {
+            "title": "תמונות עמיתים",
+            "hint": "הלקוחות שלך בוחרים אחת מהן לכל עמית. תמונות ריבועיות עובדות הכי טוב: אנחנו חותכים אותן ומשנים את גודלן.",
+            "add": "להוסיף תמונות",
+            "drop": "אפשר לגרור תמונות כדי להוסיף אותן",
+            "emptyTitle": "אין עדיין תמונות",
+            "emptyHint": "יש לגרור לכאן קובצי PNG, JPEG או WebP, או ללחוץ כדי לבחור אותם.",
+            "name": "שם התמונה",
+            "namePlaceholder": "שם",
+            "remove": "להסיר את {name}",
+            "chiefOfStaff": "Chief of Staff",
+            "chiefOfStaffName": "Chief of Staff",
+            "chiefOfStaffHint": "מוצג בכל סביבת עבודה שאתם מפעילים.",
+            "chiefOfStaffInitials": "בלי תמונה, יוצגו ראשי התיבות שלו.",
+            "upload": "להעלות",
+            "replace": "להחליף",
+            "useInitials": "להשתמש בראשי תיבות",
+            "problems": {
+                "type": "{name} אינו קובץ תמונה מסוג PNG, JPEG או WebP.",
+                "tooLarge": "{name} גדול מ-{max}MB."
+            }
+        },
+        "themeLink": {
+            "title": "ערכת נושא",
+            "description": "כל צבע, גופן ופינה באפליקציה, במצב בהיר וכהה.",
+            "open": "לערוך את ערכת הנושא"
         }
     },
     "domains": {
@@ -529,7 +560,9 @@
     "preview": {
         "titles": {
             "app": "תצוגה מקדימה של האפליקציה",
-            "auth": "תצוגה מקדימה של דף הכניסה"
+            "auth": "תצוגה מקדימה של דף הכניסה",
+            "components": "תצוגה מקדימה של רכיבי האפליקציה",
+            "dialog": "תצוגה מקדימה של דיאלוג"
         },
         "admin": "מנהל",
         "search": "חיפוש",
@@ -555,7 +588,60 @@
             "echo": "לסנכרן את ה-CRM",
             "vega": "ארבעה לידים חדשים השבוע."
         },
-        "signIn": "כניסה אל {name}"
+        "signIn": "כניסה אל {name}",
+        "components": {
+            "title": "דוח שבועי",
+            "subtitle": "כל חלקי האפליקציה, בערכת הנושא שלך.",
+            "buttons": "כפתורים",
+            "primary": "עמית חדש",
+            "secondary": "משני",
+            "outline": "מסגרת",
+            "ghost": "שקוף",
+            "destructive": "מחיקה",
+            "disabled": "מושבת",
+            "fields": "שדות",
+            "fieldLabel": "שם החברה",
+            "fieldHint": "כפי שהלקוחות שלך רואים אותו.",
+            "fieldValue": "Northwind",
+            "fieldError": "אימייל",
+            "fieldErrorText": "יש להזין כתובת אימייל תקינה",
+            "choices": "בחירות",
+            "day": "יום",
+            "week": "שבוע",
+            "month": "חודש",
+            "toggle": "סיכום יומי",
+            "checkbox": "לשלוח לי עותק",
+            "tabAll": "הכול",
+            "tabMine": "שלי",
+            "cards": "כרטיסים",
+            "cardTitle": "סגירה חודשית",
+            "cardBody": "Ledger התאים 214 עסקאות.",
+            "credit": "קרדיט שנוצל",
+            "statuses": "סטטוסים",
+            "done": "הושלם",
+            "working": "בעבודה",
+            "needsYou": "צריך אותך",
+            "failed": "נכשל",
+            "badge": "חדש",
+            "brandText": "טקסט המותג",
+            "text": "טקסט",
+            "body": "Nova ניסחה את התשובה וממתינה לאישור שלך.",
+            "muted": "עודכן לפני 3 דקות",
+            "code": "npm run report",
+            "alertInfo": "ממתין למנוע",
+            "alertWarning": "איטי כרגע",
+            "alertError": "Gmail מנותק",
+            "alerts": "התראות"
+        },
+        "dialog": {
+            "title": "להזמין חבר צוות",
+            "description": "הוא יקבל אימייל להצטרפות לסביבת העבודה.",
+            "email": "אימייל",
+            "role": "תפקיד",
+            "member": "חבר",
+            "admin": "מנהל",
+            "send": "לשלוח הזמנה"
+        }
     },
     "start": {
         "title": "White label",
@@ -790,6 +876,10 @@
             "webhooks": {
                 "label": "Webhooks",
                 "description": "שליחת אירועים לכלים אחרים"
+            },
+            "rerunTemplates": {
+                "label": "תבניות Rerun",
+                "description": "תבניות חינמיות של Rerun בספרייה"
             }
         },
         "lockedByConfig": "כבוי כל עוד הגדרת העמיתים מוסתרת",
@@ -823,31 +913,279 @@
             "label": "מפתח",
             "replace": "מפתח חדש",
             "current": "מפתח שמסתיים ב-{hint}",
-            "helper": "נבדק מול OpenRouter ונשמר מוצפן. הוא אף פעם לא מגיע ללקוחות שלך.",
             "save": "לשמור מפתח",
             "remove": "להסיר מפתח",
-            "removeConfirm": {
-                "title": "להסיר את מפתח ה-OpenRouter שלך?",
-                "description": "כל סביבות העבודה חוזרות לקרדיט שלך. סביבת עבודה בלי קרדיט נעצרת."
+            "organization": {
+                "helper": "נבדק מול OpenRouter ונשמר מוצפן. הוא אף פעם לא מגיע ללקוחות שלך.",
+                "refused": "OpenRouter דחה את המפתח שלך: העמיתים של הלקוחות שלך הופסקו. יש להדביק מפתח חדש.",
+                "outOfFunds": "נגמרה היתרה במפתח OpenRouter שלך: העמיתים של הלקוחות שלך מושבתים עד שתוסיף יתרה.",
+                "removeConfirm": {
+                    "title": "להסיר את מפתח ה-OpenRouter שלך?",
+                    "description": "כל סביבת עבודה בלי מפתח משלה חוזרת לקרדיט שלך. סביבת עבודה בלי קרדיט נעצרת."
+                }
+            },
+            "workspace": {
+                "helper": "ההוצאות של סביבת העבודה הזו מחויבות במפתח הזה במקום במפתח שלך. נשמר מוצפן ואף פעם לא מוצג ללקוח.",
+                "refused": "OpenRouter דחה את המפתח של סביבת העבודה הזו: העמיתים שלה הופסקו. יש להדביק מפתח חדש.",
+                "outOfFunds": "נגמרה היתרה במפתח של סביבת העבודה הזו: העמיתים שלה מושבתים עד שתוסיף יתרה.",
+                "removeConfirm": {
+                    "title": "להסיר את המפתח של סביבת העבודה הזו?",
+                    "description": "היא חוזרת למפתח שלך, או לקרדיט שלך אם אין מפתח."
+                }
             }
         },
-        "keyError": {
-            "refused": "OpenRouter דחה את המפתח שלך: העמיתים של הלקוחות שלך הופסקו. יש להדביק מפתח חדש.",
-            "outOfFunds": "נגמרה היתרה במפתח OpenRouter שלך: העמיתים של הלקוחות שלך מושבתים עד שתוסיף יתרה."
-        },
         "tiers": {
-            "title": "מודלים",
-            "hint": "מודל OpenRouter שמאחורי כל רמה שהלקוחות שלך בוחרים. אם משאירים ריק, מודל ברירת המחדל נשאר.",
             "fast": "מהיר",
             "balanced": "מאוזן",
-            "smart": "חכם"
+            "smart": "חכם",
+            "descriptions": {
+                "fast": "תשובות מהירות ומשימות פשוטות",
+                "balanced": "רוב העבודה, במחיר הוגן",
+                "smart": "משימות ארוכות וקשות"
+            }
         },
         "cap": {
             "title": "תקרה חודשית",
-            "label": "לכל סביבת עבודה, בדולרים",
-            "helper": "סביבת עבודה שמוציאה סכום כזה מהמפתח שלך בחודש קלנדרי נעצרת עד החודש הבא.",
             "none": "ללא תקרה",
-            "invalid": "יש להזין סכום גדול מ-0"
+            "invalid": "יש להזין סכום גדול מ-0",
+            "defaultLabel": "לכל סביבת עבודה כברירת מחדל, בדולרים",
+            "defaultHelper": "סביבת עבודה שמוציאה סכום כזה בחודש קלנדרי נעצרת עד החודש הבא. לכל סביבת עבודה אפשר לקבוע תקרה משלה."
+        },
+        "catalog": {
+            "title": "קטלוג",
+            "hint": "המודלים שהלקוחות שלך בוחרים מהם. שלושת הראשונים הם הרמות המובנות: הם שומרים על הכינוי שלהם, כך שעמיתים שמוגדרים עליהם ממשיכים לפעול.",
+            "lockedHint": "בתשלום מהקרדיט שלך, הלקוחות שלך בוחרים מבין שלוש הרמות המובנות.",
+            "needsKey": "קטלוג משלך פועל על מפתח OpenRouter שלך",
+            "add": "להוסיף מודל",
+            "search": "חיפוש בין {count, number} מודלים של OpenRouter",
+            "searchEmpty": "אין מודל OpenRouter תואם",
+            "facts": "{context} · קלט {input} · פלט {output} למיליון טוקנים",
+            "context": "הקשר {context}",
+            "level": "מובנית",
+            "noDescription": "אין תיאור",
+            "edit": "לערוך את {name}",
+            "remove": "להסיר את {name}",
+            "removeShort": "להסיר",
+            "done": "סיום",
+            "alias": "כינוי {id}",
+            "changeModel": "להחליף מודל",
+            "useBuiltInModel": "שימוש במודל המובנה",
+            "name": "שם",
+            "description": "תיאור קצר",
+            "descriptionPlaceholder": "במה הוא טוב"
+        },
+        "workspace": {
+            "title": "מודלים",
+            "useDefaults": "להשתמש בברירות המחדל שלך",
+            "useDefaultsHint": "נקבעות בדף <link>מודלים</link>",
+            "discard": "לבטל",
+            "allowedCount": "{count, number} מתוך {total, number} מותרים",
+            "allow": "לאפשר את {name}",
+            "default": "ברירת מחדל",
+            "makeDefault": "להגדיר כברירת מחדל",
+            "cap": "תקרה חודשית, בדולרים",
+            "capHelper": "העמיתים שלה נעצרים כשמגיעים אליה, עד החודש הבא.",
+            "capFollows": "תקרת ברירת המחדל שלך.",
+            "capInvalid": "יש להזין סכום גדול מ-0",
+            "noCap": "ללא תקרה",
+            "spentLabel": "החודש",
+            "spentOf": "{spent} מתוך {cap}",
+            "key": {
+                "title": "מפתח OpenRouter משלה",
+                "onOwn": "סביבת העבודה הזו פועלת על מפתח משלה.",
+                "onOrganization": "בלי מפתח משלה, היא פועלת על המפתח שלך או על הקרדיט שלך."
+            }
+        }
+    },
+    "theme": {
+        "title": "ערכת נושא",
+        "back": "מותג",
+        "light": "בהיר",
+        "dark": "כהה",
+        "changed": "שונה",
+        "reset": "לאפס לברירת המחדל",
+        "resetAll": "לאפס את כל ערכת הנושא",
+        "resetAllConfirm": {
+            "title": "לאפס את כל ערכת הנושא?",
+            "description": "כל הצבעים, הגופנים וה-CSS המתקדם חוזרים לברירת המחדל. אצל הלקוחות שלך שום דבר לא משתנה עד שתשמור.",
+            "confirm": "לאפס"
+        },
+        "edit": "לערוך את {name}",
+        "value": "ערך",
+        "valueHint": "צבע hex, או כל צבע CSS כמו oklch(0.6 0.2 260).",
+        "valueInvalid": "ערך שהשדה הזה לא מקבל",
+        "tabs": {
+            "colors": "צבעים",
+            "fonts": "גופנים",
+            "shape": "צורה",
+            "css": "CSS מתקדם"
+        },
+        "groups": {
+            "backgrounds": "רקעים",
+            "text": "טקסט",
+            "borders": "גבולות",
+            "brand": "מותג",
+            "status": "סטטוס",
+            "chat": "צ׳אט",
+            "sidebar": "סרגל צד",
+            "radius": "פינות",
+            "shadows": "צללים"
+        },
+        "variables": {
+            "background": "דף",
+            "card": "כרטיסים",
+            "popover": "תפריטים",
+            "primary": "כפתור ראשי",
+            "secondary": "כפתור משני",
+            "muted": "משטחים שקטים",
+            "accent": "מעבר עכבר",
+            "frame": "מסגרת החלון",
+            "foreground": "טקסט",
+            "card-foreground": "טקסט על כרטיסים",
+            "popover-foreground": "טקסט בתפריטים",
+            "primary-foreground": "טקסט על הכפתור הראשי",
+            "secondary-foreground": "טקסט על כפתורים משניים",
+            "muted-foreground": "טקסט משני",
+            "accent-foreground": "טקסט במעבר עכבר",
+            "border": "גבולות",
+            "input": "שדות",
+            "ring": "טבעת מיקוד",
+            "brand": "מותג",
+            "brand-text": "טקסט המותג",
+            "brand-tint": "גוון המותג",
+            "brand-ink": "טקסט על המותג",
+            "brand-chart": "תרשימים",
+            "success": "הושלם",
+            "warning": "אזהרה",
+            "info": "ממתין",
+            "attention": "צריך אדם",
+            "destructive": "שגיאה",
+            "destructive-foreground": "טקסט על שגיאה",
+            "bubble": "ההודעה שלך",
+            "bubble-ink": "טקסט בהודעה שלך",
+            "sidebar": "סרגל צד",
+            "sidebar-foreground": "טקסט בסרגל הצד",
+            "sidebar-primary": "בחירה בסרגל הצד",
+            "sidebar-primary-foreground": "טקסט על הבחירה",
+            "sidebar-accent": "מעבר עכבר בסרגל הצד",
+            "sidebar-accent-foreground": "טקסט במעבר עכבר בסרגל",
+            "sidebar-border": "גבול סרגל הצד",
+            "radius": "עיגול פינות",
+            "relief-solid": "בליטת כפתורים",
+            "relief-subtle": "בליטת שדות"
+        },
+        "warnings": {
+            "title": "{count, plural, one {# דבר לבדיקה} two {# דברים לבדיקה} other {# דברים לבדיקה}}",
+            "contrast": "{name} קשה לקריאה על {on} ({ratio}:1, מומלץ {least}:1)",
+            "status": "{name} דומה לצבע הסטטוס {status}",
+            "hint": "אפשר לשמור בכל זאת: אלה המלצות."
+        },
+        "fonts": {
+            "text": "טקסט",
+            "heading": "כותרות",
+            "code": "קוד",
+            "googleHint": "גופני Google מועתקים לשרתים שלנו בעת השמירה: הדפדפנים של הלקוחות שלך אף פעם לא פונים ל-Google.",
+            "googlePlaceholder": "חיפוש גופנים",
+            "file": "להעלות גופן",
+            "fileHint": "WOFF2, עד 2MB.",
+            "fallback": "עברית וערבית שומרות על הגופנים שלהן.",
+            "noResults": "אין גופן תואם"
+        },
+        "css": {
+            "title": "CSS מתקדם",
+            "hint": "מתווסף אחרי ערכת הנושא, כמו שהוא. @import וקישורים לאתרים אחרים מוסרים. עד {max, number} תווים.",
+            "risk": "כללים כאן עלולים לשבור את האפליקציה אצל הלקוחות שלך. הקונסולה תמיד נשארת קריאה, כך שאפשר לחזור ולתקן."
+        },
+        "transfer": {
+            "menu": "ייבוא או ייצוא",
+            "importJson": "לייבא ערכת נושא JSON",
+            "pasteShadcn": "להדביק ערכת נושא shadcn",
+            "export": "לייצא כ-JSON",
+            "pasteTitle": "להדביק ערכת נושא shadcn",
+            "pasteDescription": "הבלוקים :root ו-.dark מ-ui.shadcn.com/themes או tweakcn, כמו שהם.",
+            "pasteApply": "להחיל",
+            "pasteInvalid": "לא נמצא בלוק :root או .dark",
+            "importInvalid": "הקובץ הזה אינו ערכת נושא מיוצאת."
+        },
+        "surfaces": {
+            "app": "אפליקציה",
+            "auth": "כניסה",
+            "components": "רכיבים",
+            "dialog": "דיאלוג"
+        },
+        "split": "פיצול",
+        "groupHints": {
+            "backgrounds": "דף, כרטיסים, תפריטים וכפתורים",
+            "text": "כל טקסט, על כל רקע",
+            "borders": "קווים, שדות וטבעת המיקוד",
+            "brand": "הצבע שלך: סימנים, תגיות וקישורים",
+            "status": "הושלם, אזהרה, ממתין, שגיאה",
+            "chat": "בועת ההודעות של הלקוחות שלך",
+            "sidebar": "העמודה בצד האפליקציה",
+            "radius": "כמה עגולה כל פינה",
+            "shadows": "הבליטה של כפתורים ושדות"
+        },
+        "previewTitle": "תצוגה מקדימה",
+        "previewMode": "בהיר או כהה"
+    },
+    "templates": {
+        "title": "תבניות",
+        "new": "תבנית חדשה",
+        "empty": {
+            "title": "עדיין אין תבניות",
+            "description": "אפשר לשמור עמיתים שהגדרת פעם אחת, ואז להתקין אותם בכל סביבת עבודה של לקוח."
+        },
+        "board": "{name}, {count, plural, one {עמית אחד} two {# עמיתים} other {# עמיתים}}",
+        "noDescription": "אין תיאור",
+        "coworkers": "{count, plural, one {עמית אחד} two {# עמיתים} other {# עמיתים}}",
+        "installs": "{count, plural, =0 {לא הותקנה אף פעם} one {הותקנה פעם אחת} two {הותקנה פעמיים} other {הותקנה # פעמים}}",
+        "menu": "פעולות עבור {name}",
+        "recapture": "ללכוד מחדש",
+        "saved": "התבנית {name} נשמרה. אפשר להציע אותה ללקוחות שלך מהקונסולה.",
+        "recaptureGone": "סביבת העבודה שממנה היא הגיעה נמחקה",
+        "delete": "למחוק",
+        "deleteConfirm": {
+            "title": "למחוק את {name}?",
+            "description": "לקוחות לא יוכלו להתקין אותה יותר. עמיתים שכבר הותקנו נשארים כמו שהם.",
+            "confirm": "למחוק את התבנית"
+        },
+        "reach": {
+            "label": "מי יכול להתקין אותה",
+            "internal": {
+                "label": "פנימי",
+                "summary": "רק הצוות שלך מתקין אותה"
+            },
+            "all": {
+                "label": "כל סביבות העבודה",
+                "summary": "בספרייה של כל לקוח"
+            },
+            "chosen": {
+                "label": "סביבות עבודה נבחרות",
+                "summary": "רק אלה שבחרת"
+            },
+            "chosenCount": "{count, plural, =0 {אין סביבות עבודה} one {סביבת עבודה אחת} two {# סביבות עבודה} other {# סביבות עבודה}}",
+            "search": "חיפוש סביבות עבודה",
+            "noMatch": "אין סביבת עבודה תואמת",
+            "dialogTitle": "מי יכול להתקין את {name}",
+            "dialogDescription": "ההתקנה יוצרת עותק: שינוי כאן אף פעם לא משפיע על עמיתים שכבר הותקנו."
+        },
+        "create": {
+            "title": "תבנית חדשה",
+            "description": "יש לבחור את סביבת העבודה שאת העמיתים שלה היא מעתיקה.",
+            "name": "שם",
+            "namePlaceholder": "קבלה במרפאת שיניים",
+            "summary": "תיאור",
+            "summaryPlaceholder": "מה העמיתים האלה עושים בשביל לקוח",
+            "source": "נלכדה מתוך",
+            "coworkers": "{count, plural, one {עמית אחד} two {# עמיתים} other {# עמיתים}}",
+            "continue": "לבחור עמיתים"
+        },
+        "install": {
+            "title": "להתקין ב-{name}",
+            "description": "כל תבנית מוסיפה עותק של העמיתים שלה.",
+            "submit": "{count, plural, =0 {להתקין} one {להתקין תבנית אחת} two {להתקין # תבניות} other {להתקין # תבניות}}",
+            "started": "ההתקנה ב-{name} מתבצעת…",
+            "done": "{count, plural, one {עמית אחד הותקן} two {# עמיתים הותקנו} other {# עמיתים הותקנו}} ב-{name}"
         }
     }
 }

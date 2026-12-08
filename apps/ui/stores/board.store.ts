@@ -6,6 +6,7 @@ import type { KickoffResult } from '@/app/api/_services/kickoff.service'
 import { createAgentWithSetupAction } from '@/app/api/_actions/services.actions'
 import { findIdleSessionsAction } from '@/app/api/_actions/session.actions'
 import { claimSpaceAction, deleteSpaceAction, renameSpaceAction } from '@/app/api/_actions/space.actions'
+import { uploadCoworkerImageAction, wearCoworkerImageAction } from '@/app/api/_actions/coworker-image.actions'
 import { ATTENTION_STATUSES } from '@/lib/board/attention'
 import type { SpaceRect, SpaceSide } from '@/lib/board/space-layout'
 import { installSharedAgentAction } from '@/app/api/_actions/agent-share.actions'
@@ -18,7 +19,7 @@ import { toast } from 'sonner'
 import type { ReactNode } from 'react'
 import { refusalText, translated } from '@/lib/i18n/toast-text'
 import { RefusalError } from '@/hooks/useErrorText'
-import type { CoworkerLook, PinnedModel } from '@rerun/contracts'
+import type { CoworkerImageRef, CoworkerLook, PinnedModel } from '@rerun/contracts'
 import type { Database } from '@/app/api/database.types'
 import { createClient } from '@/supabase/client'
 import { selectMany } from '@/supabase/supabase-helpers'
@@ -89,8 +90,9 @@ export type CreationRequest =
     | { kind: 'share'; token: string; agentName: string }
     | { kind: 'duplicate'; agentId: string; agentName: string; spaceId?: string | null }
 
-// Where a creation goes: placed by hand on the 3D grid, or put by the server in a Box of the list.
-export type CreationFrame = 'board' | 'list'
+// Where a creation goes: placed by hand on the 3D grid, or put by the server in a Box of the list. A
+// workspace with no board at all (an organization's) has its first Box made by the server too.
+export type CreationFrame = 'board' | 'list' | { boxesOnly: number }
 
 export function placementLabel(queue: PlacementQueue): string {
     return queue.labels[queue.placed.length] ?? queue.labels[queue.labels.length - 1] ?? ''
@@ -159,6 +161,9 @@ type BoardState = {
     renameAgent: (id: string, name: string) => void
     // Null gives the buddy back the look hashed from its id.
     setAgentLook: (id: string, look: CoworkerLook | null) => void
+    // In a white label workspace: an image of the library or the one uploaded for it, null for its initials.
+    wearAgentImage: (id: string, image: CoworkerImageRef | null) => void
+    uploadAgentImage: (id: string, file: File) => Promise<void>
     removeAgent: (id: string) => void
     setSessionStatus: (sessionId: string, status: SessionStatus) => void
     markSessionsHandled: (sessionIds: string[], statuses?: ReadonlySet<SessionStatus>) => void
@@ -380,6 +385,21 @@ async function createFromSource(store: Creator, source: PlacementSource, space: 
     }
 }
 
+// Two creations asked together in a workspace without a Box share the one the first of them claims.
+let firstBoxClaim: ReturnType<typeof claimSpaceAction> | null = null
+
+async function createInFirstBox(store: Creator, request: CreationRequest, workspaceId: number): Promise<void> {
+    firstBoxClaim ??= claimSpaceAction({ workspaceId }).finally(() => {
+        firstBoxClaim = null
+    })
+    const claim = await firstBoxClaim.catch(() => null)
+    if (!claim?.ok) {
+        toast.error(translated('builder.boardToasts.addFailed'), claim ? { description: refusalText(claim) } : undefined)
+        return
+    }
+    await createFromSource(store, sourceOf(request), { id: claim.spaceId, workspace_id: workspaceId }, null)
+}
+
 function sourceOf(request: CreationRequest): PlacementSource {
     if (request.kind === 'scratch') return { kind: 'scratch', draft: request.draft }
     if (request.kind === 'template') return { kind: 'template', slug: request.slug, title: request.title, again: request.again }
@@ -393,7 +413,8 @@ export const useBoardStore = create<BoardState>((set, get) => ({
     // nouvel ordre côté grille, qui ne compare que des valeurs.
     recenterSignal: 0,
     cameraFocus: null,
-    // Outside initialState too: it is the frame on screen, which a workspace switch does not change.
+    // Outside initialState too: HomeContent sets it from the frame on screen and the workspace, and a
+    // reset on a workspace switch must not drop it before that effect runs again.
     creationFrame: 'board',
 
     reset: () => set({ ...initialState }),
@@ -469,7 +490,12 @@ export const useBoardStore = create<BoardState>((set, get) => ({
     // (BoxPickerDialog). A workspace without any Box yet draws its first one on the grid, as the board
     // does: the placement takes the screen, and the list comes back once the Box has landed.
     requestCreation: (request, viewer) => {
-        if (get().creationFrame === 'board' || get().spaces.length === 0) {
+        const frame = get().creationFrame
+        if (typeof frame === 'object' && get().spaces.length === 0) {
+            void createInFirstBox(get(), request, frame.boxesOnly)
+            return
+        }
+        if (frame === 'board' || get().spaces.length === 0) {
             if (request.kind === 'scratch') get().beginAgentPlacement(request.draft, request.spaceId ?? null)
             else if (request.kind === 'template') get().beginTemplatePlacement(request)
             else if (request.kind === 'share') get().beginAgentSharePlacement(request)
@@ -743,6 +769,31 @@ export const useBoardStore = create<BoardState>((set, get) => ({
             })
         }, LOOK_SAVE_DELAY_MS)
         pendingLookSaves.set(id, { timer, previous })
+    },
+
+    wearAgentImage: (id, image) => {
+        const previous = get().agents.find(a => a.id === id)?.look ?? null
+        const wear = (look: CoworkerLook | null) => set(state => ({ agents: state.agents.map(a => (a.id === id ? { ...a, look } : a)) }))
+        if (previous) wear({ ...previous, image: image ?? undefined })
+        void wearCoworkerImageAction(id, image?.id ?? null)
+            .then(result => {
+                if (result.ok) return wear(result.look)
+                wear(previous)
+                toast.error(refusalText(result))
+            })
+            .catch(() => {
+                wear(previous)
+                toast.error(translated('builder.boardToasts.lookFailed'))
+            })
+    },
+
+    uploadAgentImage: async (id, file) => {
+        const form = new FormData()
+        form.set('image', file)
+        const result = await uploadCoworkerImageAction(id, form).catch(() => null)
+        if (!result) return void toast.error(translated('builder.boardToasts.lookFailed'))
+        if (!result.ok) return void toast.error(refusalText(result))
+        set(state => ({ agents: state.agents.map(a => (a.id === id ? { ...a, look: result.look } : a)) }))
     },
 
     // The engine stops the coworker's runs before it lets it go, which takes a few seconds: the board
@@ -1089,6 +1140,7 @@ export const useBoardStore = create<BoardState>((set, get) => ({
     },
 
     _realtimeDeleteSpace: id => {
+        if (!get().spaces.some(s => s.id === id)) return
         set(state => ({
             spaces: state.spaces.filter(s => s.id !== id),
             selectedSpaceId: state.selectedSpaceId === id ? null : state.selectedSpaceId,
@@ -1134,6 +1186,7 @@ export const useBoardStore = create<BoardState>((set, get) => ({
     },
 
     _onAgentDelete: id => {
+        if (!get().agents.some(a => a.id === id)) return
         set(state => ({
             agents: state.agents.filter(a => a.id !== id),
             sessions: state.sessions.filter(s => s.agentId !== id),
@@ -1166,10 +1219,11 @@ export const useBoardStore = create<BoardState>((set, get) => ({
 
     _onSessionDelete: sessionId => {
         const session = get().sessions.find(s => s.id === sessionId)
+        if (!session) return
         set(state => ({
             sessions: state.sessions.filter(s => s.id !== sessionId),
         }))
-        if (session) get()._recomputeAgentStatus(session.agentId)
+        get()._recomputeAgentStatus(session.agentId)
     },
 
     // Missed realtime events cannot be replayed, so a resync takes the live set as the database has

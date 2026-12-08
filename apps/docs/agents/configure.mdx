@@ -206,6 +206,8 @@ On a ChatGPT plan, a coworker also generates and edits images with the image too
 
 See [Human in the loop](/agents/human-in-the-loop) for the families that pause the run.
 
+A coworker that calls the same tool in a loop is held back for the rest of the minute. Each minute, a workspace makes at most 300 web searches, and each coworker at most 600 calls to the hub's tools, 1,200 for the whole workspace: past them, the call fails and says how many seconds to wait. A workspace also gets at most 120 page reads a minute through the hub, the second try for a site that refused the machine itself: past them, the page keeps the answer the site gave the machine.
+
 ### Paid data
 
 On Rerun Cloud, **Leads, data & media** lets a coworker find prospects with their work emails, phone numbers and company data, check search volumes, keyword ideas and backlinks, read Google results and local businesses, and read public profiles and posts on LinkedIn, TikTok, Instagram, X, YouTube, Facebook and Reddit. Each call is paid from your [Rerun credits](/billing#rerun-credits). A self-hosted install does not sell paid data, so the card does not show there.
@@ -245,7 +247,7 @@ To paste on its screen what you copied on your own computer, press Ctrl+V (Cmd+V
 
 When the coworker stops to ask you something (a question, a code, an approval), the browser it was using stays open for 15 minutes, with its tabs and its sessions: answer within that time and it carries on where it was.
 
-A web app the coworker runs on its computer, such as a small tool listening on `http://127.0.0.1:8765`, opens in its browser. The coworker opens it to check it works, and can open it for you on its desktop. You can also click **Take control** and type the address. Only you and the coworker reach it, on that desktop: an app that needs its server running cannot be shared with a link. A file or a static site can: ask the coworker to [publish it](/agents/data#publishing-a-file).
+A web app the coworker runs on its computer, such as a small tool listening on `http://127.0.0.1:8765`, opens in its browser. The coworker opens it to check it works, and can open it for you on its desktop. You can also click **Take control** and type the address. Only you and the coworker reach it, on that desktop: an app that needs its server running cannot be shared with a link. A file or a static site can: ask the coworker to [publish it](/agents/data#publishing-a-file). The one address the browser never opens is the engine's own port (`RERUN_PORT`, `3000` by default): the engine is not a web app, and the coworker is told so instead.
 
 Its browser is Chromium, and takes extensions from the [Chrome Web Store](https://chromewebstore.google.com). Open its computer, click the browser in the dock at the bottom of its screen, then open the extension's page on the store and click **Add to Chrome**, then **Add extension**. Ignore the store's banner asking you to switch to Chrome. Sign in to the extension from the puzzle menu of the toolbar, where you can also pin it or remove it. The extension stays in that coworker's browser, also runs when the coworker browses on its own, and uses memory on the [machine](#what-is-its-own-what-is-shared) every coworker of the workspace shares. It does not update on its own: to get its latest version, remove it, add it again from the store, then sign in again.
 
@@ -294,6 +296,7 @@ echo $! > worker.pid
 [ -f worker.pid ] && kill "$(cat worker.pid)" 2>/dev/null; rm -f worker.pid
 ```
 
+- **A command left running holds the machine for 12 hours.** A command a coworker starts in the background, like the `nohup` above, keeps running after its turn ends. Until it finishes, the machine waits before it restarts its engine for an update or, on Rerun Cloud, for the nightly backup, as it does for a coworker at work. After 12 hours it waits no more: the restart stops the command and the conversation that started it gets a notification naming it. A script that runs longer, or a bot that never stops, should be able to pick up where it left off.
 - **A port is taken for everyone.** A program a coworker starts on a fixed port blocks the same port for the others: pick a free one, or a port per coworker.
 - **A window belongs on its screen.** A command from the coworker's shell has no screen, so a program with a window started there shows nowhere. Launch it from the terminal of its desktop: open its computer, or let it open the terminal with its computer tools, and the window lands on its own screen.
 

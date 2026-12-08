@@ -13,7 +13,8 @@
         "switch": "{name}، تغيير مساحة العمل",
         "alerts": "{count, plural, zero {لا شيء يحتاج إليك} one {أمر واحد يحتاج إليك} two {أمران يحتاجان إليك} few {# أمور تحتاج إليك} many {# أمرًا يحتاج إليك} other {# أمر يحتاج إليك}}",
         "billing": "الفوترة",
-        "offer": "White label"
+        "offer": "White label",
+        "templates": "القوالب"
     },
     "suspended": {
         "title": "هذه المنظمة معلّقة",
@@ -81,7 +82,9 @@
             "description": "أضف واحدة الآن: تُحتسب اليوم بنسبة تناسبية، وتحتفظ كل مساحة عمل بسعر المجموع الجديد.",
             "add": "أضف مساحة عمل مقابل {amount} إضافية شهريًا"
         },
-        "noCreditHint": "لا شيء: يعمل زملاؤهم بـ Claude أو ChatGPT الخاص بهم."
+        "noCreditHint": "لا شيء: يعمل زملاؤهم بـ Claude أو ChatGPT الخاص بهم.",
+        "templates": "القوالب",
+        "templatesHint": "تُثبَّت بعد تجهيز مساحة العمل. كل واحد منها نسخة."
     },
     "detail": {
         "open": "فتح",
@@ -98,7 +101,8 @@
         "noCredit": "لا رصيد بعد",
         "unspent": "لم يُنفق بعد",
         "daysLeft": "{days, plural, =0 {يتبقى أقل من يوم} zero {يتبقى أقل من يوم} one {يتبقى يوم واحد تقريبًا} two {يتبقى يومان تقريبًا} few {يتبقى # أيام تقريبًا} many {يتبقى # يومًا تقريبًا} other {يتبقى # يوم تقريبًا}}",
-        "ownAi": "لم يُمنح رصيد: يعمل زملاؤهم بالذكاء الاصطناعي الخاص بهم."
+        "ownAi": "لم يُمنح رصيد: يعمل زملاؤهم بالذكاء الاصطناعي الخاص بهم.",
+        "installTemplate": "تثبيت قالب"
     },
     "people": {
         "you": "أنت",
@@ -320,6 +324,33 @@
             "dark": "داكن",
             "handle": "حرّك الفاصل بين السمة الفاتحة والداكنة",
             "handleValue": "{light}٪ فاتح، {dark}٪ داكن"
+        },
+        "images": {
+            "title": "صور الزملاء",
+            "hint": "يختار عملاؤك واحدة منها لكل زميل. الصور المربعة هي الأفضل: نقصّها ونغيّر حجمها.",
+            "add": "إضافة صور",
+            "drop": "أفلت الصور لإضافتها",
+            "emptyTitle": "لا توجد صور بعد",
+            "emptyHint": "أفلت ملفات PNG أو JPEG أو WebP هنا، أو انقر لاختيارها.",
+            "name": "اسم الصورة",
+            "namePlaceholder": "الاسم",
+            "remove": "إزالة {name}",
+            "chiefOfStaff": "Chief of Staff",
+            "chiefOfStaffName": "Chief of Staff",
+            "chiefOfStaffHint": "تظهر في كل مساحة عمل تديرها.",
+            "chiefOfStaffInitials": "بدون صورة، تظهر الأحرف الأولى منه.",
+            "upload": "رفع",
+            "replace": "استبدال",
+            "useInitials": "استخدام الأحرف الأولى",
+            "problems": {
+                "type": "{name} ليست صورة PNG أو JPEG أو WebP.",
+                "tooLarge": "{name} أكبر من {max} ميغابايت."
+            }
+        },
+        "themeLink": {
+            "title": "السمة",
+            "description": "كل لون وخط وزاوية في التطبيق، في الوضعين الفاتح والداكن.",
+            "open": "تعديل السمة"
         }
     },
     "domains": {
@@ -529,7 +560,9 @@
     "preview": {
         "titles": {
             "app": "معاينة التطبيق",
-            "auth": "معاينة صفحة تسجيل الدخول"
+            "auth": "معاينة صفحة تسجيل الدخول",
+            "components": "معاينة مكونات التطبيق",
+            "dialog": "معاينة نافذة حوارية"
         },
         "admin": "مشرف",
         "search": "بحث",
@@ -555,7 +588,60 @@
             "echo": "مزامنة CRM",
             "vega": "أربعة عملاء محتملين جدد هذا الأسبوع."
         },
-        "signIn": "تسجيل الدخول إلى {name}"
+        "signIn": "تسجيل الدخول إلى {name}",
+        "components": {
+            "title": "التقرير الأسبوعي",
+            "subtitle": "كل عناصر التطبيق، بسمتك.",
+            "buttons": "الأزرار",
+            "primary": "زميل جديد",
+            "secondary": "ثانوي",
+            "outline": "بحدود",
+            "ghost": "شفاف",
+            "destructive": "حذف",
+            "disabled": "معطّل",
+            "fields": "الحقول",
+            "fieldLabel": "اسم الشركة",
+            "fieldHint": "كما يراه عملاؤك.",
+            "fieldValue": "Northwind",
+            "fieldError": "البريد الإلكتروني",
+            "fieldErrorText": "أدخل بريدًا إلكترونيًا صالحًا",
+            "choices": "الخيارات",
+            "day": "يوم",
+            "week": "أسبوع",
+            "month": "شهر",
+            "toggle": "ملخص يومي",
+            "checkbox": "أرسل لي نسخة",
+            "tabAll": "الكل",
+            "tabMine": "لي",
+            "cards": "البطاقات",
+            "cardTitle": "الإقفال الشهري",
+            "cardBody": "طابق Ledger ‏214 معاملة.",
+            "credit": "الرصيد المستخدم",
+            "statuses": "الحالات",
+            "done": "تم",
+            "working": "يعمل",
+            "needsYou": "يحتاج إليك",
+            "failed": "فشل",
+            "badge": "جديد",
+            "brandText": "نص العلامة",
+            "text": "نص",
+            "body": "أعدّ Nova الرد وينتظر موافقتك.",
+            "muted": "حُدّث قبل 3 دقائق",
+            "code": "npm run report",
+            "alertInfo": "في انتظار المحرك",
+            "alertWarning": "بطيء الآن",
+            "alertError": "تم فصل Gmail",
+            "alerts": "التنبيهات"
+        },
+        "dialog": {
+            "title": "دعوة زميل في الفريق",
+            "description": "يصله بريد إلكتروني للانضمام إلى مساحة العمل.",
+            "email": "البريد الإلكتروني",
+            "role": "الدور",
+            "member": "عضو",
+            "admin": "مشرف",
+            "send": "إرسال الدعوة"
+        }
     },
     "start": {
         "title": "White label",
@@ -790,6 +876,10 @@
             "webhooks": {
                 "label": "Webhooks",
                 "description": "إرسال الأحداث إلى أدوات أخرى"
+            },
+            "rerunTemplates": {
+                "label": "قوالب Rerun",
+                "description": "قوالب Rerun المجانية في المكتبة"
             }
         },
         "lockedByConfig": "متوقف ما دام إعداد الزملاء مخفيًا",
@@ -823,31 +913,279 @@
             "label": "المفتاح",
             "replace": "مفتاح جديد",
             "current": "مفتاح ينتهي بـ {hint}",
-            "helper": "يُتحقق منه لدى OpenRouter، ثم يُحفظ مشفّرًا. لا يصل إلى عملائك أبدًا.",
             "save": "حفظ المفتاح",
             "remove": "إزالة المفتاح",
-            "removeConfirm": {
-                "title": "إزالة مفتاح OpenRouter الخاص بك؟",
-                "description": "تعود كل مساحات العمل إلى رصيدك. ومساحة العمل التي لا رصيد لها تتوقف."
+            "organization": {
+                "helper": "يُتحقق منه لدى OpenRouter، ثم يُحفظ مشفّرًا. لا يصل إلى عملائك أبدًا.",
+                "refused": "رفض OpenRouter مفتاحك: توقف زملاء عملائك. الصق مفتاحًا جديدًا.",
+                "outOfFunds": "نفد رصيد مفتاح OpenRouter الخاص بك: توقف زملاء عملائك حتى تضيف رصيدًا.",
+                "removeConfirm": {
+                    "title": "إزالة مفتاح OpenRouter الخاص بك؟",
+                    "description": "تعود كل مساحة عمل ليس لها مفتاح خاص إلى رصيدك. ومساحة العمل التي لا رصيد لها تتوقف."
+                }
+            },
+            "workspace": {
+                "helper": "يُحتسب إنفاق مساحة العمل هذه على هذا المفتاح بدلًا من مفتاحك. يُحفظ مشفّرًا ولا يظهر للعميل أبدًا.",
+                "refused": "رفض OpenRouter مفتاح مساحة العمل هذه: توقف زملاؤها. الصق مفتاحًا جديدًا.",
+                "outOfFunds": "نفد رصيد مفتاح مساحة العمل هذه: توقف زملاؤها حتى تضيف رصيدًا.",
+                "removeConfirm": {
+                    "title": "إزالة مفتاح مساحة العمل هذه؟",
+                    "description": "تعود إلى مفتاحك، أو إلى رصيدك إن لم يكن لديك مفتاح."
+                }
             }
         },
-        "keyError": {
-            "refused": "رفض OpenRouter مفتاحك: توقف زملاء عملائك. الصق مفتاحًا جديدًا.",
-            "outOfFunds": "نفد رصيد مفتاح OpenRouter الخاص بك: توقف زملاء عملائك حتى تضيف رصيدًا."
-        },
         "tiers": {
-            "title": "النماذج",
-            "hint": "نموذج OpenRouter وراء كل مستوى يختاره عملاؤك. إذا تُرك فارغًا، يبقى النموذج الافتراضي.",
             "fast": "سريع",
             "balanced": "متوازن",
-            "smart": "ذكي"
+            "smart": "ذكي",
+            "descriptions": {
+                "fast": "إجابات سريعة ومهام بسيطة",
+                "balanced": "معظم العمل، بسعر معقول",
+                "smart": "مهام طويلة وصعبة"
+            }
         },
         "cap": {
             "title": "الحد الشهري",
-            "label": "لكل مساحة عمل، بالدولار",
-            "helper": "مساحة العمل التي تنفق هذا المبلغ من مفتاحك خلال شهر ميلادي تتوقف حتى الشهر التالي.",
             "none": "بلا حد",
-            "invalid": "أدخل مبلغًا أكبر من 0"
+            "invalid": "أدخل مبلغًا أكبر من 0",
+            "defaultLabel": "لكل مساحة عمل افتراضيًا، بالدولار",
+            "defaultHelper": "مساحة العمل التي تنفق هذا المبلغ خلال شهر ميلادي تتوقف حتى الشهر التالي. ويمكن أن يكون لكل مساحة عمل حدها الخاص."
+        },
+        "catalog": {
+            "title": "الكتالوج",
+            "hint": "النماذج التي يختار منها عملاؤك. أول ثلاثة هي المستويات المدمجة: تحتفظ باسمها المستعار، فيستمر عمل الزملاء المضبوطين عليها.",
+            "lockedHint": "عند الدفع من رصيدك، يختار عملاؤك من المستويات المدمجة الثلاثة.",
+            "needsKey": "كتالوجك الخاص يعمل بمفتاح OpenRouter الخاص بك",
+            "add": "إضافة نموذج",
+            "search": "البحث في {count, number} من نماذج OpenRouter",
+            "searchEmpty": "لا يوجد نموذج OpenRouter مطابق",
+            "facts": "{context} · إدخال {input} · إخراج {output} لكل مليون رمز",
+            "context": "سياق {context}",
+            "level": "مدمج",
+            "noDescription": "بلا وصف",
+            "edit": "تعديل {name}",
+            "remove": "إزالة {name}",
+            "removeShort": "إزالة",
+            "done": "تم",
+            "alias": "الاسم المستعار {id}",
+            "changeModel": "تغيير النموذج",
+            "useBuiltInModel": "استخدام النموذج المدمج",
+            "name": "الاسم",
+            "description": "وصف قصير",
+            "descriptionPlaceholder": "ما الذي يجيده"
+        },
+        "workspace": {
+            "title": "النماذج",
+            "useDefaults": "استخدام إعداداتك الافتراضية",
+            "useDefaultsHint": "تُضبط في صفحة <link>النماذج</link>",
+            "discard": "تجاهل",
+            "allowedCount": "{count, number} من {total, number} مسموح بها",
+            "allow": "السماح بـ {name}",
+            "default": "افتراضي",
+            "makeDefault": "تعيين كافتراضي",
+            "cap": "الحد الشهري، بالدولار",
+            "capHelper": "يتوقف زملاؤها عند بلوغه، حتى الشهر التالي.",
+            "capFollows": "حدك الافتراضي.",
+            "capInvalid": "أدخل مبلغًا أكبر من 0",
+            "noCap": "بلا حد",
+            "spentLabel": "هذا الشهر",
+            "spentOf": "{spent} من {cap}",
+            "key": {
+                "title": "مفتاح OpenRouter خاص بها",
+                "onOwn": "تعمل مساحة العمل هذه بمفتاحها الخاص.",
+                "onOrganization": "من دونه، تعمل بمفتاحك أو برصيدك."
+            }
+        }
+    },
+    "theme": {
+        "title": "السمة",
+        "back": "العلامة التجارية",
+        "light": "فاتح",
+        "dark": "داكن",
+        "changed": "معدّل",
+        "reset": "استعادة الافتراضي",
+        "resetAll": "إعادة ضبط السمة كلها",
+        "resetAllConfirm": {
+            "title": "إعادة ضبط السمة كلها؟",
+            "description": "تعود كل الألوان والخطوط وCSS المتقدم إلى القيم الافتراضية. لا يتغير شيء لدى عملائك حتى تحفظ.",
+            "confirm": "إعادة ضبط"
+        },
+        "edit": "تعديل {name}",
+        "value": "القيمة",
+        "valueHint": "لون hex، أو أي لون CSS مثل oklch(0.6 0.2 260).",
+        "valueInvalid": "قيمة لا يقبلها هذا الحقل",
+        "tabs": {
+            "colors": "الألوان",
+            "fonts": "الخطوط",
+            "shape": "الشكل",
+            "css": "CSS متقدم"
+        },
+        "groups": {
+            "backgrounds": "الخلفيات",
+            "text": "النص",
+            "borders": "الحدود",
+            "brand": "العلامة",
+            "status": "الحالة",
+            "chat": "المحادثة",
+            "sidebar": "الشريط الجانبي",
+            "radius": "الزوايا",
+            "shadows": "الظلال"
+        },
+        "variables": {
+            "background": "الصفحة",
+            "card": "البطاقات",
+            "popover": "القوائم",
+            "primary": "الزر الرئيسي",
+            "secondary": "الزر الثانوي",
+            "muted": "أسطح هادئة",
+            "accent": "التمرير",
+            "frame": "إطار النافذة",
+            "foreground": "النص",
+            "card-foreground": "النص على البطاقات",
+            "popover-foreground": "النص في القوائم",
+            "primary-foreground": "النص على الزر الرئيسي",
+            "secondary-foreground": "النص على الأزرار الثانوية",
+            "muted-foreground": "النص الثانوي",
+            "accent-foreground": "النص عند التمرير",
+            "border": "الحدود",
+            "input": "الحقول",
+            "ring": "حلقة التركيز",
+            "brand": "العلامة",
+            "brand-text": "نص العلامة",
+            "brand-tint": "العلامة الفاتحة",
+            "brand-ink": "النص على العلامة",
+            "brand-chart": "المخططات",
+            "success": "تم",
+            "warning": "تحذير",
+            "info": "انتظار",
+            "attention": "يحتاج إلى شخص",
+            "destructive": "خطأ",
+            "destructive-foreground": "النص على الخطأ",
+            "bubble": "رسالتك",
+            "bubble-ink": "النص في رسالتك",
+            "sidebar": "الشريط الجانبي",
+            "sidebar-foreground": "نص الشريط الجانبي",
+            "sidebar-primary": "تحديد الشريط الجانبي",
+            "sidebar-primary-foreground": "النص على التحديد",
+            "sidebar-accent": "تمرير الشريط الجانبي",
+            "sidebar-accent-foreground": "النص عند تمرير الشريط",
+            "sidebar-border": "حد الشريط الجانبي",
+            "radius": "استدارة الزوايا",
+            "relief-solid": "بروز الأزرار",
+            "relief-subtle": "بروز الحقول"
+        },
+        "warnings": {
+            "title": "{count, plural, zero {# أشياء للتحقق منها} one {# شيء للتحقق منه} two {# شيئان للتحقق منهما} few {# أشياء للتحقق منها} many {# شيئًا للتحقق منه} other {# شيء للتحقق منه}}",
+            "contrast": "{name} يصعب قراءته على {on} ‏({ratio}:1، والمنصوح به {least}:1)",
+            "status": "{name} يشبه لون الحالة {status}",
+            "hint": "الحفظ ممكن رغم ذلك: هذه مجرد نصائح."
+        },
+        "fonts": {
+            "text": "النص",
+            "heading": "العناوين",
+            "code": "الشيفرة",
+            "googleHint": "تُنسخ خطوط Google إلى خوادمنا عند الحفظ، فلا تتصل متصفحات عملائك بـ Google أبدًا.",
+            "googlePlaceholder": "ابحث عن خط",
+            "file": "رفع خط",
+            "fileHint": "WOFF2، بحد أقصى 2 ميغابايت.",
+            "fallback": "العربية والعبرية تحتفظان بخطيهما.",
+            "noResults": "لا يوجد خط مطابق"
+        },
+        "css": {
+            "title": "CSS متقدم",
+            "hint": "يُضاف بعد السمة كما هو. تُحذف @import والروابط إلى مواقع أخرى. {max, number} حرفًا كحد أقصى.",
+            "risk": "قد تعطّل القواعد هنا التطبيق لدى عملائك. تبقى وحدة التحكم مقروءة دائمًا، فيمكنك العودة وإصلاحها."
+        },
+        "transfer": {
+            "menu": "استيراد أو تصدير",
+            "importJson": "استيراد سمة JSON",
+            "pasteShadcn": "لصق سمة shadcn",
+            "export": "تصدير بصيغة JSON",
+            "pasteTitle": "لصق سمة shadcn",
+            "pasteDescription": "كتلتا :root و.dark من ui.shadcn.com/themes أو tweakcn، كما هما.",
+            "pasteApply": "تطبيق",
+            "pasteInvalid": "لم يُعثر على كتلة :root أو .dark",
+            "importInvalid": "هذا الملف ليس سمة مُصدَّرة."
+        },
+        "surfaces": {
+            "app": "التطبيق",
+            "auth": "تسجيل الدخول",
+            "components": "المكونات",
+            "dialog": "نافذة حوارية"
+        },
+        "split": "تقسيم",
+        "groupHints": {
+            "backgrounds": "الصفحة والبطاقات والقوائم والأزرار",
+            "text": "كل نص، على كل خلفية",
+            "borders": "الخطوط والحقول وحلقة التركيز",
+            "brand": "لونك: الإشارات والشارات والروابط",
+            "status": "تم، تحذير، انتظار، خطأ",
+            "chat": "فقاعة رسائل عملائك",
+            "sidebar": "العمود على جانب التطبيق",
+            "radius": "مدى استدارة كل زاوية",
+            "shadows": "بروز الأزرار والحقول"
+        },
+        "previewTitle": "معاينة",
+        "previewMode": "فاتح أو داكن"
+    },
+    "templates": {
+        "title": "القوالب",
+        "new": "قالب جديد",
+        "empty": {
+            "title": "لا توجد قوالب بعد",
+            "description": "احفظ الزملاء الذين أعددتهم مرة واحدة، ثم ثبّتهم في كل مساحة عمل لعملائك."
+        },
+        "board": "{name}، {count, plural, zero {لا زملاء} one {زميل واحد} two {زميلان} few {# زملاء} many {# زميلًا} other {# زميل}}",
+        "noDescription": "لا يوجد وصف",
+        "coworkers": "{count, plural, zero {لا زملاء} one {زميل واحد} two {زميلان} few {# زملاء} many {# زميلًا} other {# زميل}}",
+        "installs": "{count, plural, =0 {لم يُثبَّت قط} zero {لم يُثبَّت قط} one {ثُبّت مرة واحدة} two {ثُبّت مرتين} few {ثُبّت # مرات} many {ثُبّت # مرة} other {ثُبّت # مرة}}",
+        "menu": "إجراءات {name}",
+        "recapture": "إعادة الالتقاط",
+        "saved": "حُفظ {name}. اعرضه على عملائك من وحدة التحكم.",
+        "recaptureGone": "حُذفت مساحة العمل التي جاء منها",
+        "delete": "حذف",
+        "deleteConfirm": {
+            "title": "حذف {name}؟",
+            "description": "لن يتمكن العملاء من تثبيته بعد الآن. يبقى الزملاء المثبّتون كما هم.",
+            "confirm": "حذف القالب"
+        },
+        "reach": {
+            "label": "من يمكنه تثبيته",
+            "internal": {
+                "label": "داخلي",
+                "summary": "يثبّته فريقك فقط"
+            },
+            "all": {
+                "label": "كل مساحات العمل",
+                "summary": "في مكتبة كل عميل"
+            },
+            "chosen": {
+                "label": "مساحات عمل مختارة",
+                "summary": "التي تختارها فقط"
+            },
+            "chosenCount": "{count, plural, =0 {لا مساحات عمل} zero {لا مساحات عمل} one {مساحة عمل واحدة} two {مساحتا عمل} few {# مساحات عمل} many {# مساحة عمل} other {# مساحة عمل}}",
+            "search": "البحث في مساحات العمل",
+            "noMatch": "لا توجد مساحة عمل مطابقة",
+            "dialogTitle": "من يمكنه تثبيت {name}",
+            "dialogDescription": "التثبيت يُنشئ نسخة: أي تغيير هنا لا يمس الزملاء المثبّتين من قبل."
+        },
+        "create": {
+            "title": "قالب جديد",
+            "description": "اختر مساحة العمل التي ينسخ زملاءها.",
+            "name": "الاسم",
+            "namePlaceholder": "استقبال عيادة أسنان",
+            "summary": "الوصف",
+            "summaryPlaceholder": "ما يفعله هؤلاء الزملاء للعميل",
+            "source": "مأخوذ من",
+            "coworkers": "{count, plural, zero {لا زملاء} one {زميل واحد} two {زميلان} few {# زملاء} many {# زميلًا} other {# زميل}}",
+            "continue": "اختيار الزملاء"
+        },
+        "install": {
+            "title": "التثبيت في {name}",
+            "description": "يضيف كل قالب نسخة من زملائه.",
+            "submit": "{count, plural, =0 {تثبيت} zero {تثبيت} one {تثبيت قالب واحد} two {تثبيت قالبين} few {تثبيت # قوالب} many {تثبيت # قالبًا} other {تثبيت # قالب}}",
+            "started": "جارٍ التثبيت في {name}…",
+            "done": "{count, plural, zero {لم يُثبَّت أي زميل} one {ثُبّت زميل واحد} two {ثُبّت زميلان} few {ثُبّت # زملاء} many {ثُبّت # زميلًا} other {ثُبّت # زميل}} في {name}"
         }
     }
 }
