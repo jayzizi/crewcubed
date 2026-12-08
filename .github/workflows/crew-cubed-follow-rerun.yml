@@ -1,0 +1,176 @@
+# Keeps the Crew Cubed desktop app on Rerun's latest desktop version, without a person.
+#
+# Every hour: when Rerun's master carries a desktop version Crew Cubed has not released, merge Rerun
+# into dev with scripts/crew-cubed-sync.mjs, check the brand and run the desktop tests, push dev, tag
+# desktop-v<version> and start the release workflow. Installed apps then update from that release.
+#
+# Jason's standing GO (2026-12-07): a desktop release that comes from Rerun's code and passes every
+# check below publishes without asking. Anything else stops here and opens an issue for a person:
+# a merge clash with the rebrand, a failing brand check or test, a new or changed workflow that would
+# run in this repository, or a push that GitHub refuses. Phones are not covered: they stay manual.
+#
+# Workflow files: a push that changes .github/workflows needs a token with the Workflows permission.
+# Set the secret CREW_CUBED_SYNC_TOKEN (a fine-grained token for jayzizi/crewcubed with Contents and
+# Workflows read and write); without it those syncs stop and open an issue.
+
+name: Crew Cubed follows Rerun desktop
+
+on:
+  schedule:
+    - cron: '23 * * * *'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Merge and test only: push nothing, tag nothing, release nothing.'
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+  actions: write
+  issues: write
+
+concurrency:
+  group: crew-cubed-follow-rerun
+  cancel-in-progress: false
+
+env:
+  ISSUE_TITLE: 'Desktop sync with Rerun needs a person'
+
+jobs:
+  follow:
+    name: Follow Rerun
+    if: github.repository == 'jayzizi/crewcubed'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: dev
+          fetch-depth: 0
+          token: ${{ secrets.CREW_CUBED_SYNC_TOKEN || github.token }}
+
+      - name: What is new
+        id: plan
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          git remote add upstream https://github.com/rerun-build/rerun.git
+          git remote set-url --push upstream no-push://crew-cubed-never-pushes-to-rerun
+          git fetch --quiet upstream master
+          git fetch --quiet --tags origin
+          theirs="$(git show upstream/master:apps/desktop-app/package.json | node -p 'JSON.parse(require("fs").readFileSync(0)).version')"
+          released="$(gh release list --repo "$GITHUB_REPOSITORY" --exclude-drafts --limit 100 --json tagName -q '.[].tagName' | sed -n 's/^desktop-v//p' | grep -E '^[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -1)"
+          echo "Rerun desktop: $theirs. Crew Cubed released: ${released:-none}."
+          if [ -n "$released" ] && [ "$(printf '%s\n%s\n' "$released" "$theirs" | sort -V | tail -1)" = "$released" ]; then
+            echo "Nothing to do."
+            echo "action=none" >> "$GITHUB_OUTPUT"
+          elif git rev-parse -q --verify "refs/tags/desktop-v$theirs" >/dev/null; then
+            # Tagged by an earlier run whose release failed (a notarization timeout, a busy Mac runner): build it again.
+            echo "desktop-v$theirs is tagged but not released: releasing it again."
+            echo "action=release" >> "$GITHUB_OUTPUT"
+          else
+            echo "action=sync" >> "$GITHUB_OUTPUT"
+          fi
+          echo "version=$theirs" >> "$GITHUB_OUTPUT"
+
+      - name: Merge Rerun
+        if: steps.plan.outputs.action == 'sync'
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name 'Crew Cubed sync'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          node scripts/crew-cubed-sync.mjs
+          node scripts/crew-cubed-sync.mjs --check
+
+      - name: Only Rerun-guarded workflows come in
+        if: steps.plan.outputs.action == 'sync'
+        shell: bash
+        run: |
+          set -euo pipefail
+          bad=0
+          for f in $(git diff --name-only --diff-filter=AMR origin/dev HEAD -- .github/workflows); do
+            case "$(basename "$f")" in crew-cubed-*) echo "::error::$f is ours and changed in a Rerun merge"; bad=1; continue ;; esac
+            grep -q "rerun-build/rerun" "$f" || { echo "::error::$f could run in this repository (no rerun-build/rerun guard)"; bad=1; }
+          done
+          exit $bad
+
+      - name: Version
+        if: steps.plan.outputs.action == 'sync'
+        id: version
+        shell: bash
+        run: |
+          set -euo pipefail
+          v="$(node -p "require('./apps/desktop-app/package.json').version")"
+          if git rev-parse -q --verify "refs/tags/desktop-v$v" >/dev/null; then
+            echo "::error::desktop-v$v is already tagged, but the merged code carries $v."
+            exit 1
+          fi
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+
+      - uses: pnpm/action-setup@v4
+        if: steps.plan.outputs.action == 'sync'
+      - uses: actions/setup-node@v4
+        if: steps.plan.outputs.action == 'sync'
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Desktop tests
+        if: steps.plan.outputs.action == 'sync'
+        shell: bash
+        run: |
+          set -euo pipefail
+          pnpm install --frozen-lockfile --ignore-scripts --filter rerun-desktop...
+          pnpm --filter @rerun/contracts build
+          pnpm --filter rerun-desktop ts-check
+          pnpm --filter rerun-desktop test
+          pnpm --filter rerun-desktop build
+
+      - name: Push dev and tag
+        if: steps.plan.outputs.action == 'sync' && !inputs.dry_run
+        shell: bash
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          set -euo pipefail
+          git push origin HEAD:refs/heads/dev
+          git tag "desktop-v$VERSION" HEAD
+          git push origin "refs/tags/desktop-v$VERSION"
+
+      # A tag pushed from a workflow does not start other workflows, so the release is started here.
+      - name: Release
+        if: (steps.plan.outputs.action == 'sync' || steps.plan.outputs.action == 'release') && !inputs.dry_run
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.version || steps.plan.outputs.version }}
+        run: |
+          set -euo pipefail
+          gh workflow run crew-cubed-desktop-release.yml --repo "$GITHUB_REPOSITORY" --ref "desktop-v$VERSION"
+          echo "Release of desktop-v$VERSION started."
+
+      - name: Dry run result
+        if: inputs.dry_run
+        run: |
+          echo "Dry run: action=${{ steps.plan.outputs.action }} version=${{ steps.version.outputs.version || steps.plan.outputs.version }}. Nothing pushed."
+          git log --oneline -3
+
+      - name: Ask a person
+        if: failure()
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          VERSION: ${{ steps.plan.outputs.version }}
+        run: |
+          body="Rerun's desktop ${VERSION} was not released automatically. The run stopped at a check: ${RUN_URL}
+
+          Fix it by hand (node scripts/crew-cubed-sync.mjs, see CREW_CUBED_SYNC.md), then release. The next hourly run tries again on its own."
+          n="$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search "\"$ISSUE_TITLE\" in:title" --json number -q '.[0].number')"
+          if [ -n "$n" ]; then gh issue comment "$n" --repo "$GITHUB_REPOSITORY" --body "$body"
+          else gh issue create --repo "$GITHUB_REPOSITORY" --title "$ISSUE_TITLE" --body "$body"; fi

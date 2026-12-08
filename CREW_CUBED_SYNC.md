@@ -56,3 +56,25 @@ one moved. `apps/mobile/CREW_CUBED_SETUP.md` has the commands and the reason.
 
 Rerun raises the minimum mobile build once nobody runs the older ones. A Crew Cubed build left
 behind then shows "update required" to everyone who has it. A sync every week keeps a wide margin.
+
+## Desktop follows Rerun by itself
+
+`.github/workflows/crew-cubed-follow-rerun.yml` runs every hour. When Rerun's master carries a desktop
+version Crew Cubed has not released, it runs this sync, the brand check and the desktop tests, then
+pushes `dev`, tags `desktop-v<version>` and starts the release. Installed apps update from it. Jason gave
+a standing GO for this on 2026-12-07: only for the desktop app, and only when every check passes.
+
+It publishes nothing and opens the issue "Desktop sync with Rerun needs a person" when:
+
+- a file clashes with the rebrand, or a brand check fails
+- a desktop test, the typecheck or the build fails
+- the merge brings a workflow without the `rerun-build/rerun` guard, or touches one of ours
+- GitHub refuses the push (a change to `.github/workflows` needs the `CREW_CUBED_SYNC_TOKEN` secret:
+  a fine-grained token for this repository with Contents and Workflows read and write)
+
+Fix it by hand with the sync above and merge it; the next hourly run releases it. A tag whose release
+failed (a notarization timeout) is released again by the next run. Phones stay manual.
+
+Each release also carries the installers under names without the version
+(`crew-cubed-mac-arm64.dmg`, …), so `crewcubed.com/download/*` points at
+`releases/latest/download/<name>` and never needs a change.
