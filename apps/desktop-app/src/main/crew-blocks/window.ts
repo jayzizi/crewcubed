@@ -4,6 +4,7 @@
 // (only sessions prepared by prepareSession serve the rerun-shell:// pages). It never navigates.
 
 import { app, BrowserWindow, shell } from 'electron'
+import type { WindowState } from '../../shared/crew-blocks/types'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { prepareSession } from '../session'
@@ -58,4 +59,9 @@ export function createBlocksWindow(origin: string, title: string): BrowserWindow
     window.once('ready-to-show', () => window.show())
     void window.loadURL(`${LOCAL_ORIGIN}/crew-blocks.html`)
     return window
+}
+
+export function windowStateOf(window: BrowserWindow): WindowState {
+    if (!window.isVisible() || window.isMinimized()) return 'hidden'
+    return window.isFocused() ? 'front' : 'behind'
 }

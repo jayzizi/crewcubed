@@ -12,4 +12,6 @@ export const CREW_BLOCKS_IPC = {
 
 export const CREW_BLOCKS_EVENTS = {
     snapshot: 'crew-blocks:event:snapshot',
+    handoffs: 'crew-blocks:event:handoffs',
+    windowStatus: 'crew-blocks:event:window-status',
 } as const

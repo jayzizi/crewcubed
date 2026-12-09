@@ -1,13 +1,13 @@
-// [CREW-CUBED] Blocks. Added by Crew Cubed to its fork of Rerun (AGPL-3.0-only); not part of Rerun.
+// [CREW-CUBED] Crew Campus. Added by Crew Cubed to its fork of Rerun (AGPL-3.0-only); not part of Rerun.
 //
-// What Blocks draws: the Boxes and agents the hub lists for the workspace the main window shows,
+// What Crew Campus draws: the Boxes and agents the hub lists for the workspace the main window shows,
 // read through the main window's own session, and the live moods the main window publishes for the
-// coworker dock. Blocks only ever sends GET requests to the hub.
+// coworker dock. Crew Campus only ever sends GET requests to the hub.
 
-import { COWORKER_DOCK_FOREMAN_ID, type CoworkerDockState } from '@rerun/contracts'
+import { COWORKER_DOCK_FOREMAN_ID, parseCoworkerLook, type CoworkerDockState, type CoworkerLook } from '@rerun/contracts'
 import { chiefLookOf, lookOf } from '../../shared/crew-blocks/looks'
-import type { Snapshot, SnapshotAgent, SnapshotBox } from '../../shared/crew-blocks/types'
-import { pictureAddress } from './pictures'
+import type { PictureKind, Snapshot, SnapshotAgent, SnapshotBox } from '../../shared/crew-blocks/types'
+import { pictureAddress, pictureKindOf } from './pictures'
 
 export type HubFetcher = (url: string, init: { method: 'GET'; headers: Record<string, string>; credentials: 'include' }) => Promise<Response>
 
@@ -16,7 +16,7 @@ export type HubAnswer = { status: 'ok'; body: unknown } | { status: 'signed-out'
 const WORKSPACE_HEADER = 'x-workspace-id'
 const MAX_ITEMS = 500
 
-// The one way Blocks talks to the hub. GET only, by construction: there is no other method here.
+// The one way Crew Campus talks to the hub. GET only, by construction: there is no other method here.
 export async function hubGet(fetcher: HubFetcher, origin: string, path: string, workspaceId: string | null): Promise<HubAnswer> {
     if (!path.startsWith('/api/v1/')) return { status: 'failed' }
     const headers: Record<string, string> = { accept: 'application/json' }
@@ -45,7 +45,13 @@ export function readBoxes(body: unknown): SnapshotBox[] {
     return boxes
 }
 
-export type ListedAgent = { id: string; name: string; boxId: string; status: string | null; disabled: boolean; picture: string | null }
+export type ListedAgent = { id: string; name: string; boxId: string; status: string | null; disabled: boolean; picture: string | null; pictureKind: PictureKind; templateId: string | null; look: CoworkerLook | null }
+
+function imageRef(value: unknown): { id: string | null; url: string | null } | null {
+    if (!value || typeof value !== 'object') return null
+    const { id, url } = value as Record<string, unknown>
+    return { id: text(id, 64), url: text(url, 500) }
+}
 
 // Field by field, so a status or a look added to the hub after this build never hides an agent.
 export function readAgents(body: unknown): ListedAgent[] {
@@ -53,13 +59,25 @@ export function readAgents(body: unknown): ListedAgent[] {
     const agents: ListedAgent[] = []
     for (const raw of body.slice(0, MAX_ITEMS)) {
         if (!raw || typeof raw !== 'object') continue
-        const { id, name, spaceId, status, disabledAt, look } = raw as Record<string, unknown>
+        const { id, name, spaceId, status, disabledAt, look, templateId } = raw as Record<string, unknown>
         const agentId = text(id, 100)
         const boxId = text(spaceId, 100)
         if (!agentId || !boxId) continue
-        const image = look && typeof look === 'object' ? (look as Record<string, unknown>).image : null
-        const picture = image && typeof image === 'object' ? text((image as Record<string, unknown>).url, 500) : null
-        agents.push({ id: agentId, name: text(name) ?? agentId, boxId, status: text(status, 40), disabled: disabledAt !== null && disabledAt !== undefined, picture })
+        // The picture is read field by field: an eye or a colour added to the hub after this build
+        // fails the whole look's schema, and must not take the picture with it.
+        const fields = look && typeof look === 'object' ? (look as Record<string, unknown>) : {}
+        const image = imageRef(fields.image)
+        agents.push({
+            id: agentId,
+            name: text(name) ?? agentId,
+            boxId,
+            status: text(status, 40),
+            disabled: disabledAt !== null && disabledAt !== undefined,
+            picture: image?.url ?? null,
+            pictureKind: pictureKindOf(image?.id ?? null, imageRef(fields.upload)?.id ?? null),
+            templateId: text(templateId, 100),
+            look: parseCoworkerLook(look),
+        })
     }
     return agents
 }
@@ -81,7 +99,7 @@ export function resolveWorkspace(dockKey: string | null | undefined, workspaces:
 
 // The snapshot, with the dock's live moods merged in. Picture addresses are absolute and still
 // http(s): the main process swaps them for data: URLs before they reach the window.
-export function snapshotFrom(workspaceId: string, boxes: SnapshotBox[], agents: ListedAgent[], dock: CoworkerDockState, hubOrigin: string, now = new Date()): Snapshot {
+export function snapshotFrom(workspaceId: string, boxes: SnapshotBox[], agents: ListedAgent[], dock: CoworkerDockState, hubOrigin: string, pending: number, now = new Date()): Snapshot {
     const moods = new Map((dock?.coworkers ?? []).map((coworker) => [coworker.id, coworker.mood as string]))
     const shown: SnapshotAgent[] = agents.map((agent, index) => ({
         id: agent.id,
@@ -91,8 +109,12 @@ export function snapshotFrom(workspaceId: string, boxes: SnapshotBox[], agents: 
         status: lookOf(agent.status, moods.get(agent.id), agent.disabled),
         disabled: agent.disabled,
         pictureUrl: pictureAddress(agent.picture, hubOrigin),
+        pictureTile: null,
+        pictureKind: agent.pictureKind,
+        templateId: agent.templateId,
+        look: agent.look,
     }))
-    return { workspaceId, boxes, agents: shown, chief: { status: chiefLookOf(moods.get(COWORKER_DOCK_FOREMAN_ID)) }, fetchedAt: now.toISOString(), note: null }
+    return { workspaceId, boxes, agents: shown, chief: { status: chiefLookOf(moods.get(COWORKER_DOCK_FOREMAN_ID)) }, pending, fetchedAt: now.toISOString(), note: null }
 }
 
 export function withMoods(snapshot: Snapshot, agents: ListedAgent[], dock: CoworkerDockState): Snapshot {
