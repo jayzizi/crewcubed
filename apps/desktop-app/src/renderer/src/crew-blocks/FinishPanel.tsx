@@ -14,7 +14,7 @@ type Props = { finishing: Finishing; labels: Labels; strings: BlocksStrings; onG
 
 export function stepsOf({ action, name }: Finishing, labels: Labels, strings: BlocksStrings): string[] {
     const label = labels[action.id]
-    const words = { name, action: label, list: labels.boxList, board: labels.boardView, classic: labels.classicView }
+    const words = { name, action: label, list: labels.boxList, card: labels.card }
     const where = fill(strings.steps[action.steps], words)
     return [where, ...(action.id === 'deleteBox' ? [strings.steps.deleteBox] : []), strings.steps.greyed]
 }

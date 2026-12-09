@@ -2,7 +2,7 @@
 //
 // The agent picked in the town or the list: picture, name, Box and status, "Open chat", which
 // brings the main window forward on that agent's own chat, and the agent's menu from the main app.
-// The Chief of Staff is not a coworker on the board, so it has no menu.
+// The main app gives the Chief of Staff no coworker menu, so it has none here either.
 
 import { useEffect, useRef } from 'react'
 import { actionsFor, type Action } from '../../../shared/crew-blocks/actions'

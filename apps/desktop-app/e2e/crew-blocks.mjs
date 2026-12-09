@@ -160,13 +160,13 @@ try {
         }
         await page.bringToFront()
     }
-    await finish(() => page.click('.campus-card-menu button:has-text("Move to Box")'), 'right-click Iris 2 on the board or in the Coworkers list, then Move to Box.', 'finish-agent.png')
+    await finish(() => page.click('.campus-card-menu button:has-text("Move to Box")'), 'right-click Iris 2 in the Coworkers list, then Move to Box.', 'finish-agent.png')
     await finish(async () => {
         await page.click('button[aria-label="Actions for Sales"]')
         await page.waitForSelector('#campus-building-name')
         await page.click('.campus-card button:has-text("Delete")')
     }, 'The main app explains what happens to its agents.', 'finish-box.png')
-    await finish(() => page.click('.campus-list-top button'), 'Classic view, use New Box at the top of the Coworkers list.')
+    await finish(() => page.click('.campus-list-top button'), 'use New Box at the top of the Coworkers list.')
     await resize(app, 480)
     await page.click('.campus-toggle')
     await page.waitForTimeout(300)
@@ -177,7 +177,7 @@ try {
         await page.click('.campus-toggle')
         await page.click('button[aria-label="Actions for Sales"]')
         await page.click('.campus-card button:has-text("Rename")')
-    }, 'right-click Sales on the board or in the Coworkers list, then Rename.', 'finish-480.png')
+    }, 'right-click Sales in the Coworkers list, then Rename.', 'finish-480.png')
     await resize(app, 1280)
 
     current = LOADS.B

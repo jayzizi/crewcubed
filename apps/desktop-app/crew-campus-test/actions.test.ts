@@ -26,15 +26,15 @@ describe('actions', () => {
     it('says where to click for every action, and always ends with the greyed-out line', () => {
         for (const action of ACTIONS) {
             const steps = stepsOf({ action, name: 'Sales', agentId: null }, labels, strings)
-            expect(steps[0]).toContain(labels[action.id])
+            expect(steps[0]).toContain(action.steps === 'card' ? labels.card : labels[action.id])
             expect(steps.at(-1)).toBe(strings.steps.greyed)
         }
         const rename = ACTIONS.find((action) => action.id === 'renameBox')!
-        expect(stepsOf({ action: rename, name: 'Sales', agentId: null }, labels, strings)[0]).toBe('In the main app, right-click Sales on the board or in the Coworkers list, then Rename.')
+        expect(stepsOf({ action: rename, name: 'Sales', agentId: null }, labels, strings)[0]).toBe('In the main app, right-click Sales in the Coworkers list, then Rename.')
         const renameAgent = ACTIONS.find((action) => action.id === 'renameAgent')!
-        expect(stepsOf({ action: renameAgent, name: 'Chase', agentId: 'chase' }, labels, strings)[0]).toBe('In the main app’s Board view, right-click Chase, then Rename.')
+        expect(stepsOf({ action: renameAgent, name: 'Chase', agentId: 'chase' }, labels, strings)[0]).toBe('In the main app, right-click Chase in the Coworkers list, choose Coworker card, then click the name on the card.')
         const newBox = ACTIONS.find((action) => action.id === 'newBox')!
-        expect(stepsOf({ action: newBox, name: '', agentId: null }, labels, strings)[0]).toBe('In the main app’s Classic view, use New Box at the top of the Coworkers list.')
+        expect(stepsOf({ action: newBox, name: '', agentId: null }, labels, strings)[0]).toBe('In the main app, use New Box at the top of the Coworkers list.')
         for (const action of ACTIONS) for (const sentence of stepsOf({ action, name: 'X', agentId: null }, labels, strings)) expect(sentence).not.toMatch(/[{}]/)
         const remove = ACTIONS.find((action) => action.id === 'deleteBox')!
         expect(stepsOf({ action: remove, name: 'Sales', agentId: null }, labels, strings)).toContain(strings.steps.deleteBox)
