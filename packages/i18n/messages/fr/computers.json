@@ -30,6 +30,17 @@
                 "label": "Accessibilité",
                 "why": "Pour y cliquer et y saisir du texte"
             }
+        },
+        "admin": {
+            "label": "Commandes admin",
+            "hint": "sudo, mot de passe dans le trousseau",
+            "password": "Mot de passe",
+            "wrong": "Mot de passe incorrect",
+            "save": "Enregistrer",
+            "cancel": "Annuler",
+            "saved": "Dans le trousseau",
+            "change": "Changer",
+            "forget": "Retirer"
         }
     },
     "linked": "Liés",
@@ -107,5 +118,11 @@
         "cancel": "Annuler",
         "link": "Lier",
         "linked": "Lié. Les coworkers le joignent avec #{handle}"
+    },
+    "computerSelect": {
+        "label": "S'exécute sur",
+        "workspaceMachine": "Machine du workspace",
+        "linkedComputer": "{name} (ordinateur lié)",
+        "unlinkedComputer": "Un ordinateur qui n'est plus lié"
     }
 }

@@ -30,6 +30,17 @@
                 "label": "Accesibilitate",
                 "why": "Ca să facă clic și să scrie în ea"
             }
+        },
+        "admin": {
+            "label": "Comenzi de administrator",
+            "hint": "sudo, parola în keychain",
+            "password": "Parolă",
+            "wrong": "Parolă greșită",
+            "save": "Salvează",
+            "cancel": "Anulează",
+            "saved": "În keychain",
+            "change": "Schimbă",
+            "forget": "Elimină"
         }
     },
     "linked": "Conectat",
@@ -107,5 +118,11 @@
         "cancel": "Anulați",
         "link": "Conectați",
         "linked": "Conectat. Coworkerii îl găsesc ca #{handle}"
+    },
+    "computerSelect": {
+        "label": "Rulează pe",
+        "workspaceMachine": "Mașina spațiului de lucru",
+        "linkedComputer": "{name} (computer asociat)",
+        "unlinkedComputer": "Un computer care nu mai este asociat"
     }
 }

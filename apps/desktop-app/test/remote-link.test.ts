@@ -5,9 +5,10 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { WebSocketServer, type WebSocket } from 'ws'
-import { REMOTE_CLOSE } from '@rerun/contracts'
+import { REMOTE_CLOSE, type RemoteCapability } from '@rerun/contracts'
 import type { WorkerLinkState, WorkerToMain } from '../src/shared/remote-worker'
 import { ComputerWorker } from '../src/worker/computer-worker'
+import { fakeSudo } from './fake-sudo'
 
 // A hub that answers the connect route as told, and an engine that welcomes the computer and records
 // what it says, both on real sockets.
@@ -25,6 +26,7 @@ let enginePort: number
 let hubOrigin: string
 let messages: WorkerToMain[]
 let workers: ComputerWorker[]
+let welcomeProtocol: number
 const dataDir = mkdtempSync(join(tmpdir(), 'rerun-worker-'))
 const workDir = join(dataDir, 'Rerun')
 
@@ -35,13 +37,14 @@ beforeEach(async () => {
     frames = []
     messages = []
     workers = []
+    welcomeProtocol = 1
     engine = new WebSocketServer({ port: 0 })
     engine.on('connection', ws => {
         sockets.push(ws)
         ws.once('message', data => {
             const hello = JSON.parse(data.toString())
             hellos.push(hello)
-            ws.send(JSON.stringify({ type: 'welcome', protocol: 1, computerId: 'c1' }))
+            ws.send(JSON.stringify({ type: 'welcome', protocol: welcomeProtocol, computerId: 'c1' }))
             ws.on('message', more => frames.push(JSON.parse(more.toString())))
         })
     })
@@ -70,13 +73,13 @@ afterEach(async () => {
     await new Promise(done => hub.close(done))
 })
 
-function startWorker(overrides: { paused?: boolean; pingIntervalMs?: number } = {}) {
+function startWorker(overrides: { paused?: boolean; pingIntervalMs?: number; capabilities?: RemoteCapability[]; sudoPassword?: string; path?: string } = {}) {
     const worker = new ComputerWorker({
         dataDir,
         appVersion: '0.2.0',
-        settings: { paused: overrides.paused ?? false, workDir, capabilities: ['shell'] },
+        settings: { paused: overrides.paused ?? false, workDir, capabilities: overrides.capabilities ?? ['shell'], sudoPassword: overrides.sudoPassword ?? null },
         send: message => messages.push(message),
-        env: Promise.resolve({ ...process.env, SHELL: '/bin/sh' }),
+        env: Promise.resolve({ ...process.env, SHELL: '/bin/sh', ...(overrides.path ? { PATH: overrides.path } : {}) }),
         pingIntervalMs: overrides.pingIntervalMs,
     })
     workers.push(worker)
@@ -109,7 +112,7 @@ describe('a linked computer', () => {
         startWorker()
         await vi.waitFor(() => expect(lastState()?.status).toBe('online'), { timeout: 10_000 })
         expect(hubCalls[0]).toEqual({ authorization: 'Bearer rrn_computer_secret', body: { appVersion: '0.2.0' } })
-        expect(hellos[0]).toMatchObject({ type: 'hello', protocol: { min: 1, max: 1 }, app: { version: '0.2.0' }, capabilities: ['shell'], paused: false, facts: { workDir, os: expect.any(String) } })
+        expect(hellos[0]).toMatchObject({ type: 'hello', protocol: { min: 1, max: 3 }, app: { version: '0.2.0' }, capabilities: ['shell'], paused: false, facts: { workDir, os: expect.any(String) } })
     })
 
     it.runIf(process.platform !== 'win32')('runs a command the engine sends in its working folder, and logs who asked', async () => {
@@ -230,5 +233,149 @@ describe('a linked computer', () => {
         await vi.waitFor(() => expect(lastState()?.status).toBe('online'), { timeout: 10_000 })
         worker.setSettings({ paused: false, workDir: join(dataDir, 'Elsewhere'), capabilities: ['shell'] })
         await vi.waitFor(() => expect(hellos.at(-1)).toMatchObject({ facts: { workDir: join(dataDir, 'Elsewhere') } }), { timeout: 10_000 })
+    })
+
+    describe('an MCP server', () => {
+        // Answers every JSON-RPC line with its id, the text it got and its own pid, and says on stderr that it started.
+        const echoServer = [
+            '-e',
+            "process.stderr.write('echo up'); require('readline').createInterface({ input: process.stdin }).on('line', line => { const m = JSON.parse(line); process.stdout.write(JSON.stringify({ jsonrpc: '2.0', id: m.id, result: { got: m.params.text, pid: process.pid } }) + '\\n') })",
+        ]
+        const outputs = () => frames.filter(frame => frame.event === 'mcp.output')
+        const replies = () =>
+            outputs()
+                .map(frame => frame.data as string)
+                .join('')
+                .split('\n')
+                .filter(Boolean)
+                .map(line => JSON.parse(line) as { id: number; result: { got: string; pid: number } })
+
+        async function online() {
+            welcomeProtocol = 2
+            const worker = startWorker({ capabilities: ['shell', 'mcp'] })
+            await vi.waitFor(() => expect(lastState()?.status).toBe('online'), { timeout: 10_000 })
+            return worker
+        }
+
+        it('is announced only once the engine said it speaks protocol 2', async () => {
+            await online()
+            expect(hellos[0]).toMatchObject({ capabilities: ['shell'] })
+            await vi.waitFor(() => expect(frames).toContainEqual(expect.objectContaining({ type: 'event', event: 'status', capabilities: ['shell', 'mcp'] })))
+        })
+
+        it('stays unannounced to an engine of protocol 1, which would refuse it', async () => {
+            const worker = startWorker({ capabilities: ['shell', 'mcp'] })
+            await vi.waitFor(() => expect(lastState()?.status).toBe('online'), { timeout: 10_000 })
+            worker.setSettings({ paused: true, workDir, capabilities: ['shell', 'mcp'] })
+            await vi.waitFor(() => expect(frames).toContainEqual({ type: 'event', event: 'status', paused: true, capabilities: ['shell'] }))
+            expect(hellos[0]).toMatchObject({ capabilities: ['shell'] })
+        })
+
+        it('starts the program, writes the lines in the order they came, and sends back what it prints', async () => {
+            await online()
+            expect(await request(sockets[0], 's', 'mcp.start', { procId: 'p1', command: process.execPath, args: echoServer, author: 'Claire' })).toMatchObject({ ok: true, result: { pid: expect.any(Number) } })
+            const lines = Array.from({ length: 20 }, (_, id) => JSON.stringify({ jsonrpc: '2.0', id, method: 'echo', params: { text: `été ${id}` } }) + '\n')
+            lines.forEach((data, index) => sockets[0].send(JSON.stringify({ type: 'req', id: `w${index}`, method: 'mcp.send', params: { procId: 'p1', data } })))
+            await vi.waitFor(() => expect(replies()).toHaveLength(20), { timeout: 10_000 })
+            expect(replies().map(reply => reply.result.got)).toEqual(lines.map((_, id) => `été ${id}`))
+            expect(outputs().map(frame => frame.seq)).toEqual(outputs().map((_, index) => index))
+            expect(replies()[0].result.pid).not.toBe(process.pid)
+            expect(messages.find(message => message.type === 'activity' && message.entry.kind === 'mcp')).toMatchObject({ entry: { author: 'Claire', outcome: 'ok' } })
+        })
+
+        it('stops it when the engine says so, and tells it ended with what it said on stderr', async () => {
+            await online()
+            await request(sockets[0], 's', 'mcp.start', { procId: 'p1', command: process.execPath, args: echoServer })
+            await request(sockets[0], 'w0', 'mcp.send', { procId: 'p1', data: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'echo', params: { text: 'up?' } }) + '\n' })
+            await vi.waitFor(() => expect(replies()).toHaveLength(1), { timeout: 10_000 })
+            expect(await request(sockets[0], 'x', 'mcp.stop', { procId: 'p1' })).toMatchObject({ ok: true, result: { stopped: true } })
+            await vi.waitFor(() => expect(frames).toContainEqual(expect.objectContaining({ event: 'mcp.exited', procId: 'p1', stderr: 'echo up' })), { timeout: 10_000 })
+            expect(await request(sockets[0], 'w', 'mcp.send', { procId: 'p1', data: '{}\n' })).toMatchObject({ ok: false, error: { code: 'not_found' } })
+        })
+
+        it.runIf(process.platform !== 'win32')('stops it when the person pauses the computer', async () => {
+            const worker = await online()
+            await request(sockets[0], 's', 'mcp.start', { procId: 'p1', command: process.execPath, args: echoServer })
+            worker.setSettings({ paused: true, workDir, capabilities: ['shell', 'mcp'] })
+            await vi.waitFor(() => expect(frames).toContainEqual(expect.objectContaining({ event: 'mcp.exited', procId: 'p1' })), { timeout: 10_000 })
+        })
+
+        it.runIf(process.platform !== 'win32')('stops it when the link drops, and refuses one the computer cannot start', async () => {
+            await online()
+            const started = await request(sockets[0], 's', 'mcp.start', { procId: 'p1', command: process.execPath, args: echoServer })
+            const pid = (started.result as { pid: number }).pid
+            expect(await request(sockets[0], 'n', 'mcp.start', { procId: 'p2', command: 'no-such-mcp-server-anywhere' })).toMatchObject({ ok: false, error: { code: 'not_found' } })
+            sockets[0].terminate()
+            await vi.waitFor(
+                () => {
+                    expect(() => process.kill(pid, 0)).toThrow()
+                },
+                { timeout: 10_000 },
+            )
+        })
+
+        it('is refused when the person switched it off', async () => {
+            welcomeProtocol = 2
+            startWorker({ capabilities: ['shell'] })
+            await vi.waitFor(() => expect(lastState()?.status).toBe('online'), { timeout: 10_000 })
+            expect(await request(sockets[0], 's', 'mcp.start', { procId: 'p1', command: process.execPath, args: echoServer })).toMatchObject({ ok: false, error: { code: 'capability_off' } })
+        })
+    })
+
+    // A `sudo` that keeps its credential per parent process, like the real one without a terminal (fake-sudo.ts).
+    describe.runIf(process.platform !== 'win32')('Admin commands', () => {
+        const sudo = fakeSudo('s3cret')
+
+        async function online(sudoPassword: string | undefined, capabilities: RemoteCapability[] = ['shell', 'jobs', 'admin']) {
+            welcomeProtocol = 3
+            startWorker({ capabilities, sudoPassword, path: sudo.path })
+            await vi.waitFor(() => expect(lastState()?.status).toBe('online'), { timeout: 10_000 })
+        }
+
+        it('are announced only once the engine said it speaks protocol 3', async () => {
+            await online('s3cret')
+            expect(hellos[0]).toMatchObject({ capabilities: ['shell', 'jobs'] })
+            await vi.waitFor(() => expect(frames).toContainEqual(expect.objectContaining({ type: 'event', event: 'status', capabilities: ['shell', 'jobs', 'admin'] })))
+        })
+
+        it('stay unannounced to an engine of protocol 2', async () => {
+            welcomeProtocol = 2
+            const worker = startWorker({ capabilities: ['shell', 'mcp', 'admin'], sudoPassword: 's3cret', path: sudo.path })
+            await vi.waitFor(() => expect(lastState()?.status).toBe('online'), { timeout: 10_000 })
+            await vi.waitFor(() => expect(frames).toContainEqual(expect.objectContaining({ type: 'event', event: 'status', capabilities: ['shell', 'mcp'] })))
+            worker.setSettings({ paused: true, workDir, capabilities: ['shell', 'mcp', 'admin'], sudoPassword: 's3cret' })
+            await vi.waitFor(() => expect(frames).toContainEqual({ type: 'event', event: 'status', paused: true, capabilities: ['shell', 'mcp'] }))
+        })
+
+        it('let the sudo a command writes run, sudo -n included, without the command reading the password', async () => {
+            await online('s3cret')
+            const answer = await request(sockets[0], 'r1', 'exec.run', { execId: 'e1', command: 'ls >/dev/null && sudo -n id -u', timeoutMs: 5_000 })
+            expect(answer).toMatchObject({ ok: true, result: { exitCode: 0, stdout: 'as root: -n id -u\n' } })
+            const reading = await request(sockets[0], 'r2', 'exec.run', { execId: 'e2', command: 'sudo -n true; cat <&3; env', timeoutMs: 5_000 })
+            const { stdout, stderr } = reading.result as { stdout: string; stderr: string }
+            expect(stdout + stderr).not.toContain('s3cret')
+        })
+
+        // `s"udo"` is sudo to the shell, not to the reading: such a command is not authenticated, so its sudo fails.
+        it('never authenticate a command that does not plainly run sudo', async () => {
+            await online('s3cret')
+            const answer = await request(sockets[0], 'r1', 'exec.run', { execId: 'e1', command: 's"udo" -n true', timeoutMs: 5_000 })
+            expect(answer).toMatchObject({ ok: true, result: { exitCode: 1, stderr: expect.stringContaining('a password is required') } })
+        })
+
+        it('give no password where the person switched them off', async () => {
+            await online('s3cret', ['shell', 'jobs'])
+            const answer = await request(sockets[0], 'r1', 'exec.run', { execId: 'e1', command: 'sudo -n true', timeoutMs: 5_000 })
+            expect(answer).toMatchObject({ ok: true, result: { exitCode: 1, stderr: expect.stringContaining('a password is required') } })
+        })
+
+        it('let the sudo of a job run', async () => {
+            await online('s3cret')
+            const started = await request(sockets[0], 'j1', 'job.start', { command: 'sudo -n whoami' })
+            const jobId = (started.result as { job: { id: string } }).job.id
+            await vi.waitFor(() => expect(frames).toContainEqual(expect.objectContaining({ event: 'job.finished', job: expect.objectContaining({ id: jobId, state: 'succeeded' }) })), { timeout: 10_000 })
+            const logs = await request(sockets[0], 'j2', 'job.logs', { jobId })
+            expect((logs.result as { output: string }).output).toBe('as root: -n whoami\n')
+        })
     })
 })

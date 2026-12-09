@@ -14,7 +14,7 @@ vi.mock('./notify.js', async importOriginal => ({ ...(await importOriginal<typeo
 vi.mock('../tools/registry.js', () => ({ buildTools: async () => ({ tools: {}, close: async () => {} }) }))
 vi.mock('../connections/cli-auth.js', () => ({ ensureCliAuth: async () => () => {} }))
 vi.mock('../connections/codex-auth.js', () => ({ syncCodexAuth: async () => {} }))
-vi.mock('../connections/codex-plan-limits.js', () => ({ refreshCodexPlanLimits: async () => {} }))
+vi.mock('../connections/codex-plan-limits.js', () => ({ codexPlanLimits: { refresh: async () => {}, refreshStale: () => {}, pending: () => undefined, forget: () => {}, lastAttemptAt: () => 0 } }))
 // The real curator spawns the Codex CLI after each turn and logs once the file is torn down.
 vi.mock('./curator.js', () => ({ runCurator: async () => {} }))
 vi.mock('../agents/availability.js', async importOriginal => ({
@@ -42,7 +42,7 @@ vi.mock('../agents/providers.js', async importOriginal => {
                                 controller.enqueue({
                                     type: 'finish',
                                     finishReason: { unified: 'stop', raw: 'completed' },
-                                    usage: { inputTokens: 1, outputTokens: 1, totalTokens: 2 },
+                                    usage: { inputTokens: { total: 1, noCache: 1, cacheRead: 0, cacheWrite: 0 }, outputTokens: { total: 1, text: 1, reasoning: 0 } },
                                     providerMetadata: { 'codex-app-server': { threadId: turn.threadId } },
                                 })
                                 controller.close()

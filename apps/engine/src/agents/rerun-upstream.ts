@@ -1,6 +1,6 @@
 import { rerunUpstreamModelsSchema, type Provider, type RerunCatalogModel } from '@rerun/contracts'
-import { env } from '../config/env.js'
 import { logger } from '../lib/logger.js'
+import { HUB_ROUTES, hubRead } from '../runtime/hub-fetch.js'
 
 // The hub can swap the model behind an alias, or serve Smart with Balanced once a trial starts,
 // without the box knowing: what it last said is asked again after this long.
@@ -16,13 +16,13 @@ let catalog: RerunCatalogModel[] = []
 let askedAt = -Infinity
 
 async function askHub(): Promise<void> {
-    const { RERUN_HUB_BASE_URL: hub, RERUN_API_KEY: token } = env()
-    if (!hub || !token) return
-    const res = await fetch(`${hub.replace(/\/$/, '')}/api/llm/models`, { headers: { Authorization: `Bearer ${token}` }, signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) })
-    if (!res.ok) throw new Error(`hub answered ${res.status}`)
-    const answer = rerunUpstreamModelsSchema.parse(await res.json())
-    known = answer.models
-    catalog = answer.catalog ?? []
+    const answer = await hubRead(HUB_ROUTES.llmModels, {}, { timeoutMs: FETCH_TIMEOUT_MS }, async res => {
+        if (!res.ok) throw new Error(`hub answered ${res.status}`)
+        return rerunUpstreamModelsSchema.parse(await res.json())
+    })
+    if (!answer) return
+    known = answer.value.models
+    catalog = answer.value.catalog ?? []
 }
 
 // A hub that fails or predates the route is asked again only once FRESH_MS has passed, so a run
@@ -30,7 +30,7 @@ async function askHub(): Promise<void> {
 async function upstreamModels(): Promise<Record<string, string>> {
     if (Date.now() - askedAt >= FRESH_MS) {
         askedAt = Date.now()
-        const asking = askHub().catch(err => logger.warn({ err: String(err) }, 'rerun upstream models unavailable'))
+        const asking = askHub().catch(err => logger.warn({ err }, 'rerun upstream models unavailable'))
         if (!known) await Promise.race([asking, new Promise(resolve => setTimeout(resolve, FIRST_WAIT_MS).unref())])
     }
     return known ?? {}
@@ -52,7 +52,7 @@ export async function rerunCatalog(): Promise<RerunCatalogModel[]> {
 // the workspace's default.
 export async function refreshRerunCatalog(): Promise<RerunCatalogModel[]> {
     askedAt = Date.now()
-    await askHub().catch(err => logger.warn({ err: String(err) }, 'rerun upstream models unavailable'))
+    await askHub().catch(err => logger.warn({ err }, 'rerun upstream models unavailable'))
     return catalog
 }
 

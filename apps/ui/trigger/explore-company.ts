@@ -1,10 +1,12 @@
+import { errorMessage } from '@rerun/contracts'
+
 import { realEmail } from '@/lib/auth/placeholder-email'
 import { queue, task } from '@trigger.dev/sdk/v3'
 import { taskLogger as logger } from '@rerun/cloud/tasks'
 import type { SupabaseClient } from '@supabase/supabase-js'
 
 import { selectWorkspaceMembers } from '@/app/api/_auth/workspace-members'
-import type { Database, Json } from '@/app/api/database.types'
+import type { Database } from '@/app/api/database.types'
 import { buildSeedPages, seedPagesOutline } from '@/lib/brain/seed-pages'
 import { COLLECTOR_IDS } from '@/lib/company/explore/catalog'
 import type { CatalogFindings } from '@/lib/company/explore/catalog-collector'
@@ -15,6 +17,7 @@ import type { SynthesisFindings } from '@/lib/company/explore/synthesize'
 import type { ForemanAnswers } from '@/lib/foreman/phase'
 import { createServiceRoleClient } from '@/supabase/serviceRole'
 import { selectMaybeSingle } from '@/supabase/supabase-helpers'
+import { toJson } from '@rerun/db/json'
 
 export type ExploreCompanyPayload = { workspaceId: number; url: string }
 
@@ -57,7 +60,7 @@ export async function readSignup(supabase: SupabaseClient<Database>, workspaceId
 export async function writeCompanyFindings(supabase: SupabaseClient<Database>, workspaceId: number, row: CompanyFindingsRow): Promise<void> {
     const { error } = await supabase
         .from('workspace_onboarding')
-        .upsert<Database['public']['Tables']['workspace_onboarding']['Insert']>({ workspace_id: workspaceId, company_findings: row as unknown as Json }, { onConflict: 'workspace_id' })
+        .upsert<Database['public']['Tables']['workspace_onboarding']['Insert']>({ workspace_id: workspaceId, company_findings: toJson(row) }, { onConflict: 'workspace_id' })
     if (error) logger.warn('company explore: findings not written', { workspaceId, error: error.message })
 }
 
@@ -119,7 +122,7 @@ export async function exploreCompanyRun({ workspaceId, url }: ExploreCompanyPayl
         await writing
         return synthesis ? { ...synthesis, catalog } : null
     } catch (error) {
-        logger.error('company explore: failed', { workspaceId, url, error: error instanceof Error ? error.message : String(error) })
+        logger.error('company explore: failed', { workspaceId, url, error: errorMessage(error) })
         await writing.catch(() => {})
         await writeCompanyFindings(supabase, workspaceId, { ...row, status: 'failed', pending: [] })
         return null

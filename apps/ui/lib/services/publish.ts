@@ -1,4 +1,4 @@
-import { assertAgentInWorkspace, isAdminActor, keepVisible, type Actor } from '@/app/api/_auth/access'
+import { assertAgentInWorkspace, isAdminActor, keepVisible, visibleAgentIds, type Actor } from '@/app/api/_auth/access'
 import { recordAudit, type AuditAuthor } from '@/app/api/_services/audit.service'
 import { getWorkspaceConnection } from '@/app/api/_services/workspace-engine.service'
 import type { Database } from '@/app/api/database.types'
@@ -16,7 +16,7 @@ import {
     type PublishedAccess,
     type PublishPolicy,
 } from '@/lib/published/access'
-import { PUBLISHED_SLUG_TOKEN_LENGTH, publishedRawFileUrl, publishedSiteOrigin, rendersAsPage, slugPrefix, suffixedSlug } from '@/lib/published/host'
+import { extractPublishedSlug, PUBLISHED_SLUG_TOKEN_LENGTH, publishedRawFileUrl, publishedSiteOrigin, rendersAsPage, slugPrefix, suffixedSlug } from '@/lib/published/host'
 import { SHARED_DATABASE, parseDataGrants } from '@/lib/published/data-grants'
 import { grantsForPage, publishedTables, type PageTableRequest } from '@/lib/published/page-tables'
 import { normalizeInvites } from '@/lib/published/invites'
@@ -264,7 +264,7 @@ export type PublishOptions = AccessInput & { access?: PublishedAccess; tables?: 
 
 // Publish a workspace file, or a folder with an index.html served as a site. Re-publishing the same
 // path upserts in place and keeps the existing slug/URL (unless a new slug is given), and the access
-// it had unless a new one is asked for.
+// it had, password and invites included, whatever access the coworker passes.
 export async function publishFile(agentId: string, path: string, customSlug?: string, options: PublishOptions = {}): Promise<PublishResult> {
     const cleanPath = path.trim().replace(/(.)\/+$/, '$1')
     if (!cleanPath) throw new Error('Missing required argument: path')
@@ -285,7 +285,8 @@ export async function publishFile(agentId: string, path: string, customSlug?: st
 
     const policy = await workspacePublishPolicy(workspaceId)
     const resolution = resolveCoworkerAccess({ policy, requested: options.access, current: currentAccess(existing) })
-    const access = await accessFields(resolution, options, existing)
+    const access = await accessFields(resolution, existing ? {} : options, existing)
+    const ignoredSettings = !!existing && (!!options.password || (options.invite?.length ?? 0) > 0)
 
     const keepsExistingSlug = existing && (!customSlug || isSameCustomSlug(existing.slug, customSlug))
     const slug = keepsExistingSlug ? existing.slug : await generateFreeSlug(supabase, customSlug)
@@ -352,7 +353,7 @@ export async function publishFile(agentId: string, path: string, customSlug?: st
         access: resolution.access,
         requestedAccess: resolution.requestedAccess,
         dataTables: pageTables.grants.map(grant => ({ table: grant.table, database: grant.database === SHARED_DATABASE ? 'shared' : grant.database === agentId ? 'own' : 'another coworker', access: grant.grant })),
-        message: [coworkerAccessMessage(options.access, resolution, access.invited ?? []), pageTables.message].filter(Boolean).join(' '),
+        message: [coworkerAccessMessage(options.access, resolution, access.invited ?? [], ignoredSettings), pageTables.message].filter(Boolean).join(' '),
     }
 }
 
@@ -519,4 +520,40 @@ export async function getPublishedInWorkspace(workspaceId: number, slug: string)
     if (!data) return null
     const [file] = await toPublishedFiles(supabase, [data])
     return file
+}
+
+export type ShownPage = Pick<PublishedFile, 'slug' | 'url' | 'path' | 'title' | 'access'> & { status: 'shown'; requestedAccess: null; message: string }
+
+const LISTED_IN_A_MISS = 20
+
+// The slug, or the address a person pasted, with or without its `https://` (a slug never holds a dot):
+// a coworker shows any page of its workspace, not only the ones it published itself.
+function publishedSlugOf(slugOrUrl: string): string {
+    const input = slugOrUrl.trim()
+    const address = input.includes('://') ? input : /[./]/.test(input) ? `https://${input}` : null
+    if (!address) return input.toLowerCase()
+    try {
+        const url = new URL(address)
+        return extractPublishedSlug(url.host) ?? url.pathname.match(/^\/p\/([^/]+)/)?.[1] ?? input
+    } catch {
+        return input
+    }
+}
+
+// The coworker reads this: it names the pages it may show, since its own list holds only the pages it
+// published itself.
+async function noSuchPage(actor: Actor, slugOrUrl: string): Promise<Error> {
+    const pages = (await listWorkspacePublished(actor.workspaceId, await visibleAgentIds(actor))).filter(file => rendersAsPage(file.kind, file.contentType))
+    if (pages.length === 0) return new Error(`No published page of this workspace has the slug "${slugOrUrl}", and there is no page to show yet: publish the page first.`)
+    const listed = pages.slice(0, LISTED_IN_A_MISS).map(file => `"${file.title}" (${file.slug})`).join(', ')
+    return new Error(`No published page of this workspace has the slug "${slugOrUrl}". Call this tool again with the slug of one of these pages: ${listed}.`)
+}
+
+// `actor`: whom the call speaks for. A member reaches only the pages of the Boxes they reach.
+export async function showPublished(actor: Actor, slugOrUrl: string): Promise<ShownPage> {
+    const slug = publishedSlugOf(slugOrUrl)
+    await assertPublishedLinkInReach(actor, slug)
+    const file = await getPublishedInWorkspace(actor.workspaceId, slug)
+    if (!file) throw await noSuchPage(actor, slugOrUrl)
+    return { status: 'shown', slug: file.slug, url: file.url, path: file.path, title: file.title, access: file.access, requestedAccess: null, message: `The page "${file.title}" now shows live in the conversation.` }
 }

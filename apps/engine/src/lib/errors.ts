@@ -11,6 +11,12 @@ export class HttpError extends Error {
     }
 }
 
+// A file or folder that went away while it was being read, or whose parent became a file.
+export function isPathGone(err: unknown): boolean {
+    const code = (err as NodeJS.ErrnoException).code
+    return code === 'ENOENT' || code === 'ENOTDIR'
+}
+
 export const notFound = (what: string) => new HttpError(404, `${what} not found`)
 
 export const badRequest = (message: string) => new HttpError(400, message)
@@ -27,7 +33,7 @@ export const setupPending = () => new HttpError(409, 'This coworker is still bei
 // a failure without reading the HTTP status.
 export const coworkerBusy = () => new HttpError(409, 'Another run of this coworker is live and it drives a screen; the scheduled run waits for it to end.', 'coworker_busy')
 
-export const subscriptionLimited = () => new HttpError(429, "This coworker's subscription has hit its usage limit; scheduled runs are paused until it resets.", 'subscription_limited')
+export const subscriptionLimited = () => new HttpError(429, "This coworker's subscription has hit its usage limit; automated runs are paused until it resets or a backup is free.", 'subscription_limited')
 
 export const budgetExhausted = () => new HttpError(402, productText('Rerun credits used up; automated runs on Rerun models are paused until they reset or you add credits.'), 'budget_latched')
 

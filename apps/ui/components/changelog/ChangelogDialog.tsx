@@ -13,7 +13,9 @@ import { ChangelogDots } from './ChangelogDots'
 import { ChangelogEntrySlide } from './ChangelogEntrySlide'
 import { ChangelogEntryVisual } from './ChangelogEntryVisual'
 
-export function ChangelogDialog() {
+// `publicPage`: the entries are those of rerun.build/changelog. The organization console's are not,
+// and it may run on the agency's own domain.
+export function ChangelogDialog({ publicPage = true }: { publicPage?: boolean }) {
     const open = useChangelogStore(state => state.open)
     const shown = useChangelogStore(state => state.shown)
     const close = useChangelogStore(state => state.close)
@@ -21,12 +23,12 @@ export function ChangelogDialog() {
     if (!open || shown.length === 0) return null
     return (
         <Dialog open onOpenChange={next => !next && close()}>
-            <ChangelogSteps key={shown[0]?.id} />
+            <ChangelogSteps key={shown[0]?.id} publicPage={publicPage} />
         </Dialog>
     )
 }
 
-function ChangelogSteps() {
+function ChangelogSteps({ publicPage }: { publicPage: boolean }) {
     const t = useTranslations('changelog')
     const shown = useChangelogStore(state => state.shown)
     const close = useChangelogStore(state => state.close)
@@ -34,7 +36,7 @@ function ChangelogSteps() {
     const entry = shown[index]
     const next = shown[index + 1]
 
-    // Sans ça, « Next » ouvre sur un cadre vide le temps que l'image arrive.
+    // Without this, "Next" opens on an empty frame until the image arrives.
     useEffect(() => {
         for (const url of [next?.imageUrl, next?.imageDarkUrl]) {
             if (url) new Image().src = url
@@ -43,8 +45,8 @@ function ChangelogSteps() {
 
     if (!entry) return null
     return (
-        // Plus petite que le cadre maison : une annonce se lit, elle ne se remplit pas. La hauteur suit
-        // la largeur pour que la colonne de droite garde le 5:6 du visuel.
+        // Smaller than the house frame: an announcement is read, it does not fill. The height follows the
+        // width so the right column keeps the visual's 5:6.
         <SplitDialogContent
             aside={<ChangelogEntryVisual entry={entry} direction={direction} />}
             className="sm:max-w-[min(64rem,100%_-_4rem)]"
@@ -58,9 +60,11 @@ function ChangelogSteps() {
                 </div>
                 <DialogFooter className="-mx-6 mt-auto -mb-6 flex-row flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t bg-muted/50 px-6 py-4 sm:-mx-8 sm:-mb-8 sm:justify-between sm:px-8">
                     <ChangelogDots count={shown.length} current={index} />
-                    <a href={landingUrl('/changelog')} target="_blank" rel="noreferrer" className="text-xs text-muted-foreground underline-offset-4 hover:text-foreground hover:underline">
-                        {t('seeAll')}
-                    </a>
+                    {publicPage && (
+                        <a href={landingUrl('/changelog')} target="_blank" rel="noreferrer" className="text-xs text-muted-foreground underline-offset-4 hover:text-foreground hover:underline">
+                            {t('seeAll')}
+                        </a>
+                    )}
                     <div className="ms-auto flex items-center gap-2">
                         {!isFirst && (
                             <Button variant="ghost" onClick={back}>

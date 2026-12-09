@@ -13,7 +13,7 @@ import { MOVED_PARAM } from '@/lib/brand/host-paths'
 import { MCP_AUTHORIZE_PATH } from '@/lib/mcp/connect'
 import { LAST_WORKSPACE_COOKIE } from '@/lib/workspace/host-workspace'
 import { routes } from '@/lib/routes'
-import { DESKTOP_AUTH_PATH, SESSION_HINT_COOKIE, SESSION_HINT_MAX_AGE, SESSION_HINT_VALUE, parseSessionHintCookie } from '@rerun/contracts'
+import { DESKTOP_AUTH_PATH, SESSION_HINT_COOKIE, SESSION_HINT_MAX_AGE, SESSION_HINT_VALUE, parseSessionHintCookie, sharedCookieDomain } from '@rerun/contracts'
 import { createServerClient } from '@supabase/ssr'
 import type { SupabaseClient, User } from '@supabase/supabase-js'
 import { LOCALE_COOKIE, resolveLocale } from '@rerun/i18n'
@@ -30,7 +30,7 @@ const SELF_CHECKED_PATHS = ['/api/oauth/host', '/api/oauth/claim', '/api/oauth/m
 // Pages under the sign-in that a signed-in browser opens on purpose, to hand an app a sign-in: the
 // desktop app's, and the consent an MCP client (Claude, ChatGPT) asks for.
 const HANDOFF_PATHS = [DESKTOP_AUTH_PATH, MCP_AUTHORIZE_PATH]
-const PUBLIC_PATHS = [...SELF_CHECKED_PATHS, routes.auth, '/invite', '/organization/invite', '/redeem', '/creator/join', '/unsubscribe', REFERRAL_PATH]
+const PUBLIC_PATHS = [...SELF_CHECKED_PATHS, routes.auth, '/invite', '/organization/invite', '/redeem', '/offer', '/creator/join', '/unsubscribe', REFERRAL_PATH]
 
 export function isPublicPath(pathname: string): boolean {
     return PUBLIC_PATHS.some(path => pathname === path || pathname.startsWith(`${path}/`))
@@ -101,7 +101,7 @@ function redirectKeepingSession(request: NextRequest, target: string, sessionRes
 
 function cookieDomain(request: NextRequest): string | undefined {
     const host = (requestHost(request.headers) ?? request.nextUrl.hostname).split(':')[0]
-    return host.endsWith('rerun.build') ? '.rerun.build' : undefined
+    return sharedCookieDomain(host)
 }
 
 // The reverse proxy (Traefik, under Dokploy) terminates the TLS and forwards the request in clear: without the forwarded header the
@@ -156,13 +156,13 @@ function isPage(request: NextRequest): boolean {
     return request.method === 'GET' && !request.nextUrl.pathname.startsWith('/api/')
 }
 
-const INVITE_PATHS = ['/invite/', '/organization/invite/', '/creator/join', '/redeem']
+const INVITE_PATHS = ['/invite/', '/organization/invite/', '/creator/join', '/redeem', '/offer/']
 
 // Whoever signs up through a workspace invite or a creator invite joins something that already
 // exists, and is not asked for a phone number, nor is whoever comes to redeem a code they paid
-// AppSumo for. These pages set the cookie on their way to /auth, but the Google callback and the
-// email button clear it as they redirect back, so the first request that carries the new account
-// is recognised by where it lands as well.
+// AppSumo for, or to claim a partner's offer they just paid for. These pages set the cookie on their
+// way to /auth, but the Google callback and the email button clear it as they redirect back, so the
+// first request that carries the new account is recognised by where it lands as well.
 export function arrivesByInvite(request: NextRequest): boolean {
     return request.cookies.has(PENDING_INVITE_COOKIE) || INVITE_PATHS.some(path => request.nextUrl.pathname.startsWith(path))
 }

@@ -41,7 +41,7 @@ const LINK_TARGETS: { value: LinkTarget; label: 'linksBrowser' | 'linksRerun' }[
 ]
 
 // Each language in its own words, whatever the current one: Hermes has no Intl.DisplayNames.
-const LANGUAGE_NAMES: Record<Locale, string> = { en: 'English', fr: 'Français', es: 'Español', pt: 'Português', de: 'Deutsch', tr: 'Türkçe', ar: 'العربية', zh: '简体中文', 'zh-TW': '繁體中文 (台灣)', he: 'עברית', ko: '한국어', ro: 'Română', uk: 'Українська', nl: 'Nederlands' }
+const LANGUAGE_NAMES: Record<Locale, string> = { en: 'English', fr: 'Français', es: 'Español', pt: 'Português', de: 'Deutsch', tr: 'Türkçe', ar: 'العربية', zh: '简体中文', 'zh-TW': '繁體中文 (台灣)', he: 'עברית', ko: '한국어', ro: 'Română', uk: 'Українська', nl: 'Nederlands', vi: 'Tiếng Việt', ja: '日本語' }
 
 const AVATAR_SIZE = 44
 
@@ -54,7 +54,7 @@ export function PreferencesSheet() {
     const [appearance, chooseAppearance] = useAppearancePreference()
     const [group, chooseGroup] = useGroupMode()
     const [linkTarget, chooseLinkTarget] = useLinkTarget()
-    const push = usePushPermission().status
+    const push = usePushPermission()
     const t = useTranslations('mobileSettings.preferences')
     const locale = useLocale()
 
@@ -122,7 +122,7 @@ export function PreferencesSheet() {
             </Section>
 
             <Section>
-                <SettingsRow testID="row-notifications" label={t('notifications')} value={push !== null && push !== 'granted' ? t('pushOff') : undefined} accessory="chevron" onPress={() => router.push('/settings/notifications')} />
+                <SettingsRow testID="row-notifications" label={t('notifications')} value={push.status !== null && (push.status !== 'granted' || push.on === false) ? t('pushOff') : undefined} accessory="chevron" onPress={() => router.push('/settings/notifications')} />
             </Section>
 
             <Section title={t('support')}>

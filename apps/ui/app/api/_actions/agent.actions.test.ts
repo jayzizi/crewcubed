@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { Actor } from '@/app/api/_auth/access'
 import { fakeSupabase } from '@/test/supabase-fake'
+import { withServiceRole } from '@/test/service-role'
 
 const mocks = vi.hoisted(() => ({
     resolveAgentTarget: vi.fn(),
@@ -41,7 +42,7 @@ vi.mock('@/app/api/_services/agent-activation.service', () => ({ activateAgent: 
 vi.mock('@/app/api/_services/workspace-engine.service', () => ({ getWorkspaceConnection: mocks.getWorkspaceConnection }))
 vi.mock('@/app/api/_services/notification-audience.service', () => ({ followCoworker: vi.fn() }))
 vi.mock('@/supabase/session/getServerSession', () => ({ getServerSession: vi.fn() }))
-vi.mock('@/supabase/serviceRole', () => ({ createServiceRoleClient: vi.fn() }))
+vi.mock('@/supabase/serviceRole', () => import('@/test/service-role'))
 vi.mock('@/lib/ai/parse-schedule', () => ({ parseSchedule: vi.fn() }))
 vi.mock('@/lib/services/registry', () => ({ connectorMcpServerNames: () => new Set(), connectorSkillOwners: () => new Map(), connectorSkillSlugs: vi.fn(), readRegistry: vi.fn(), registryFootprint: (entry: { mcpServers: string[]; envKeys: string[]; skills: string[] }) => entry }))
 vi.mock('@/lib/chat/engine-history', () => ({ transformEngineMessages: (messages: unknown[]) => messages }))
@@ -65,13 +66,18 @@ vi.mock('@/lib/engine/client', () => ({
     supportsScheduleRename: vi.fn(async () => true),
     supportsScriptRoutines: vi.fn(async () => true),
     supportsScheduleWeeks: vi.fn(async () => true),
+    supportsBrowserAllowedSites: vi.fn(async () => true),
+    supportsBrowserKeepConsentBanners: vi.fn(async () => true),
+    supportsBrowserFreshSession: vi.fn(async () => true),
+    supportsAgentBackups: vi.fn(async () => true),
     createSchedule: vi.fn(async () => ({ slug: 'sync', kind: 'script' })),
     updateSchedule: vi.fn(async () => ({ slug: 'sync', name: 'Sync', kind: 'script' })),
 }))
 
-const { createServiceRoleClient } = await import('@/supabase/serviceRole')
 const engine = await import('@/lib/engine/client')
 const actions = await import('./agent.actions')
+const browserSites = await import('./browser-sites.actions')
+const agentBackups = await import('./agent-backups.actions')
 
 const conn = { baseUrl: 'https://engine.test', apiKey: 'key' }
 const MEMBER: Actor = { kind: 'user', userId: 'user-2', workspaceId: 7, role: 'member', boxScope: 'all' }
@@ -196,13 +202,66 @@ describe('the content of a coworker installed from a template', () => {
     })
 })
 
+describe('the sites a coworker\'s browser may open (RER-784)', () => {
+    it('saves the list on a box that holds a browser to it', async () => {
+        await expect(browserSites.updateBrowserAllowedSitesAction(AGENT, ['yorby.ai'])).resolves.toEqual({ success: true })
+        expect(engine.patchAgent).toHaveBeenCalledWith(conn, 'engine-1', { browserAllowedSites: ['yorby.ai'] })
+        await expect(browserSites.getBrowserSettingsSupportAction(AGENT)).resolves.toEqual({ allowedSites: true, keepConsentBanners: true, freshSession: true })
+    })
+
+    it('says the machine needs its update rather than a save an older box would drop', async () => {
+        vi.mocked(engine.supportsBrowserAllowedSites).mockResolvedValue(false)
+        await expect(browserSites.updateBrowserAllowedSitesAction(AGENT, ['yorby.ai'])).resolves.toMatchObject({ success: false, code: 'browserSitesNeedUpdate' })
+        expect(engine.patchAgent).not.toHaveBeenCalled()
+        await expect(browserSites.getBrowserSettingsSupportAction(AGENT)).resolves.toMatchObject({ allowedSites: false })
+        vi.mocked(engine.supportsBrowserAllowedSites).mockResolvedValue(true)
+    })
+})
+
+describe('how a coworker\'s browser handles cookies (RER-842)', () => {
+    it('saves each setting on a box that holds its browser to it', async () => {
+        await expect(browserSites.updateBrowserSettingAction(AGENT, 'browserKeepConsentBanners', true)).resolves.toEqual({ success: true })
+        expect(engine.patchAgent).toHaveBeenCalledWith(conn, 'engine-1', { browserKeepConsentBanners: true })
+        await expect(browserSites.updateBrowserSettingAction(AGENT, 'browserFreshSession', true)).resolves.toEqual({ success: true })
+        expect(engine.patchAgent).toHaveBeenCalledWith(conn, 'engine-1', { browserFreshSession: true })
+    })
+
+    it('says the machine needs its update rather than a save an older box would drop', async () => {
+        vi.mocked(engine.supportsBrowserKeepConsentBanners).mockResolvedValue(false)
+        await expect(browserSites.updateBrowserSettingAction(AGENT, 'browserKeepConsentBanners', true)).resolves.toMatchObject({ success: false, code: 'browserSettingNeedsUpdate' })
+        expect(engine.patchAgent).not.toHaveBeenCalled()
+        await expect(browserSites.getBrowserSettingsSupportAction(AGENT)).resolves.toEqual({ allowedSites: true, keepConsentBanners: false, freshSession: true })
+        vi.mocked(engine.supportsBrowserKeepConsentBanners).mockResolvedValue(true)
+    })
+})
+
+describe('the backup models of a coworker (RER-747)', () => {
+    it('saves its own chain, and null to follow the workspace again, on a box that keeps it', async () => {
+        const chain = [{ connectionId: 'codex-1', model: 'gpt-6-sol' }]
+        await expect(agentBackups.updateAgentBackupsAction(AGENT, chain)).resolves.toEqual({ success: true })
+        expect(engine.patchAgent).toHaveBeenCalledWith(conn, 'engine-1', { backups: chain })
+        await expect(agentBackups.updateAgentBackupsAction(AGENT, null)).resolves.toEqual({ success: true })
+        expect(engine.patchAgent).toHaveBeenLastCalledWith(conn, 'engine-1', { backups: null })
+        await expect(agentBackups.getAgentBackupsSupportAction(AGENT)).resolves.toBe(true)
+    })
+
+    it('says the machine needs its update rather than a save an older box would drop', async () => {
+        vi.mocked(engine.supportsAgentBackups).mockResolvedValue(false)
+        vi.mocked(engine.patchAgent).mockClear()
+        await expect(agentBackups.updateAgentBackupsAction(AGENT, [])).resolves.toMatchObject({ success: false, code: 'backupsNeedUpdate' })
+        expect(engine.patchAgent).not.toHaveBeenCalled()
+        await expect(agentBackups.getAgentBackupsSupportAction(AGENT)).resolves.toBe(false)
+        vi.mocked(engine.supportsAgentBackups).mockResolvedValue(true)
+    })
+})
+
 describe('listWorkspaceRoutinesAction', () => {
     it('leaves out the routines of a coworker the member cannot see', async () => {
         const agents = [
             { id: 'agent-seen', engine_agent_id: 'engine-seen', disabled_at: null },
             { id: 'agent-hidden', engine_agent_id: 'engine-hidden', disabled_at: null },
         ]
-        vi.mocked(createServiceRoleClient).mockReturnValue(fakeSupabase(table => (table === 'agents' ? { data: agents } : undefined)).client)
+        withServiceRole(fakeSupabase(table => (table === 'agents' ? { data: agents } : undefined)))
         mocks.visibleAgentIds.mockResolvedValue(new Set(['agent-seen']))
         mocks.getWorkspaceConnection.mockResolvedValue(conn)
 
@@ -225,21 +284,21 @@ describe("listWorkspaceRoutinesAction with the Chief of Staff's own routines", (
     })
 
     it('reads them beside the coworkers on a box that keeps them', async () => {
-        vi.mocked(createServiceRoleClient).mockReturnValue(fakeSupabase(table => (table === 'agents' ? { data: coworker } : undefined)).client)
+        withServiceRole(fakeSupabase(table => (table === 'agents' ? { data: coworker } : undefined)))
         vi.mocked(engine.supportsForemanCoworker).mockResolvedValueOnce(true)
         await actions.listWorkspaceRoutinesAction()
         expect(vi.mocked(engine.listSchedules).mock.calls.map(call => call[1])).toEqual(['engine-seen', 'foreman'])
     })
 
     it('reads them on a workspace that has no coworker yet', async () => {
-        vi.mocked(createServiceRoleClient).mockReturnValue(fakeSupabase(table => (table === 'agents' ? { data: [] } : undefined)).client)
+        withServiceRole(fakeSupabase(table => (table === 'agents' ? { data: [] } : undefined)))
         vi.mocked(engine.supportsForemanCoworker).mockResolvedValueOnce(true)
         await actions.listWorkspaceRoutinesAction()
         expect(vi.mocked(engine.listSchedules).mock.calls.map(call => call[1])).toEqual(['foreman'])
     })
 
     it('lists nothing, and fails on nothing, with no coworker and no machine', async () => {
-        vi.mocked(createServiceRoleClient).mockReturnValue(fakeSupabase(table => (table === 'agents' ? { data: [] } : undefined)).client)
+        withServiceRole(fakeSupabase(table => (table === 'agents' ? { data: [] } : undefined)))
         mocks.getWorkspaceConnection.mockRejectedValue(new Error('no machine'))
         await expect(actions.listWorkspaceRoutinesAction()).resolves.toEqual({ routines: [], canRename: false })
         expect(engine.listSchedules).not.toHaveBeenCalled()

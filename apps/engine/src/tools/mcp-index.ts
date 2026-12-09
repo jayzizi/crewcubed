@@ -3,7 +3,8 @@ import { MCP_CALL_TOOL, MCP_SEARCH_TOOL, mcpServerToolCounts, type McpCatalogEnt
 import { serverCarriesCredential, tokenSlotFor } from './mcp-auth.js'
 import { connectorServerStates, type ConnectorServerState } from '../services/registry.js'
 import type { Provider } from '@rerun/contracts'
-import type { LoadedAgent } from '../agents/types.js'
+import type { LoadedAgent, McpServer } from '../agents/types.js'
+import { listComputerViews } from '../remote/registry.js'
 import { agentMcpServers, vaultServerSignedOut, vaultServerStates } from '../vault/runtime.js'
 
 // Names the app behind a server, and which of its accounts when the agent holds several or the
@@ -46,12 +47,18 @@ export async function buildMcpIndex(agent: LoadedAgent, provider?: Provider, hel
     // runs; an agent without that tool sends the user to the panel that has the same button.
     const { enabled, allowToolInstall } = agent.config.selfImprovement
     const ownSignInStep = enabled && allowToolInstall ? 'call request_mcp_sign_in with its name and end your turn' : 'ask the user to connect it from the Apps panel of this coworker'
+    const computers = servers.some(server => server.runsOn) ? await listComputerViews() : []
+    const commandWhere = (server: McpServer) => {
+        if (!server.runsOn) return 'local command'
+        const computer = computers.find(candidate => candidate.id === server.runsOn)
+        return computer ? `command on the linked computer #${computer.handle}${computer.online ? '' : ', offline for now'}` : 'command on a computer no longer linked to this workspace'
+    }
     const lines = await Promise.all(
         servers.map(async server => {
             const transport = resolveTransport(server)
             const state = states.get(server.name)
             const signInStep = server.vaultItemId ? "ask the user to sign in to it from the workspace's Vault (workspace menu, Vault)" : ownSignInStep
-            let auth = transport === 'stdio' ? 'local command' : serverCarriesCredential(server) ? 'authenticated with a key in its url' : `not signed in — if its tools answer that sign-in is required, ${signInStep}`
+            let auth = transport === 'stdio' ? commandWhere(server) : serverCarriesCredential(server) ? 'authenticated with a key in its url' : `not signed in — if its tools answer that sign-in is required, ${signInStep}`
             if (state) auth = connectorAuth(state, states)
             else if (server.vaultItemId && vaultServerSignedOut(server.name, agent)) auth = `not signed in yet — ${signInStep}; every call to its tools fails until then`
             else if (Object.keys(server.headers).length > 0) auth = 'authenticated via request headers'
@@ -71,7 +78,7 @@ export async function buildMcpIndex(agent: LoadedAgent, provider?: Provider, hel
         : ''
     const toolName = `\`${mcpToolNameFor(provider, '<name>', '<tool>')}\``
     const reaching = heldBack
-        ? `Their tools are named ${toolName} and are not in your tool list: call ${MCP_SEARCH_TOOL} with a few words of what you need and the server's name to get their names and input schemas, then run one with ${MCP_CALL_TOOL}. A schema you already got in this conversation still holds: search again only for a tool whose schema is no longer in it.`
+        ? `Their tools are named ${toolName} and are not in your tool list: call ${MCP_SEARCH_TOOL} with a few words of what you need and the server's name to find their names, then with the exact names of the ones you will run to get their input schemas, then run one with ${MCP_CALL_TOOL}. A schema you already got in this conversation still holds: search again only for a tool whose schema is no longer in it.`
         : `Their tools are loaded as ${toolName}.`
     return `These MCP servers are already configured. ${reaching} For a server marked connected or authenticated, do NOT claim you lack credentials or session info; just call the tools.${pendingNote} Check live status with mcp_status.\n\n${lines.join('\n')}`
 }

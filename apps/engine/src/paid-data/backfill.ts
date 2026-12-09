@@ -3,6 +3,7 @@ import { basename, resolve, sep } from 'node:path'
 import type { Client, Row } from '@libsql/client'
 import { capabilityOfCall, isPaidDataTool, PAID_DATA_TOOL, parseHubOutput, stripBridgePrefix } from '@rerun/contracts'
 import { workspaceDir } from '../config/paths.js'
+import { parseJsonOr } from '../lib/json.js'
 import { logger } from '../lib/logger.js'
 import { paidCallVerdict } from './sources.js'
 import { writePaidSources } from './store.js'
@@ -14,12 +15,7 @@ const BACKFILL_DONE_KEY = 'paid_backfill'
 type RecordedPaidOutput = { status?: unknown; servedBy?: unknown; saved?: unknown; result?: unknown }
 
 function parseJson(text: unknown): unknown {
-    if (typeof text !== 'string') return null
-    try {
-        return JSON.parse(text)
-    } catch {
-        return null
-    }
+    return typeof text === 'string' ? parseJsonOr(text, null) : null
 }
 
 // The whole answer of a call too big for its tool result, while the workspace still keeps it.
@@ -77,7 +73,7 @@ export async function backfillPaidSources(client: Client): Promise<void> {
         })
         for (const row of page.rows) {
             // One unreadable call must not keep the rest of the history from being indexed.
-            await backfillCall(client, row).catch(err => logger.warn({ err: String(err), toolCallId: row.tool_call_id }, 'could not index a past paid data call'))
+            await backfillCall(client, row).catch(err => logger.warn({ err, toolCallId: row.tool_call_id }, 'could not index a past paid data call'))
             indexed += 1
         }
         if (page.rows.length < PAGE) break
@@ -91,5 +87,5 @@ let queue: Promise<void> = Promise.resolve()
 // Off the opening of the file, and one agent at a time: a box that opens every system.db at once
 // (the shared data sources) must not run every scan in parallel.
 export function scheduleBackfillPaidSources(client: Client, agentId: string): void {
-    queue = queue.then(() => backfillPaidSources(client)).catch(err => logger.warn({ err: String(err), agentId }, 'could not index the past paid data calls'))
+    queue = queue.then(() => backfillPaidSources(client)).catch(err => logger.warn({ err, agentId }, 'could not index the past paid data calls'))
 }

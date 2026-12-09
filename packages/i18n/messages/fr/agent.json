@@ -20,7 +20,11 @@
         "customizeMe": "Personnalisez-moi !",
         "customizeName": "Personnaliser {name}",
         "lookTitle": "L’apparence de {name}",
-        "lookDescription": "Sa couleur, sa matière et son visage"
+        "lookDescription": "Sa couleur, sa matière et son visage",
+        "presets": {
+            "readOnly": "Lecture seule",
+            "chatOnly": "Chat seul"
+        }
     },
     "agentChatsList": {
         "title": "Fils",
@@ -171,7 +175,8 @@
         "emptyTitle": "Aucun serveur MCP pour l'instant",
         "emptyDescription": "Les serveurs MCP donnent à votre coworker des outils en plus des apps intégrées. Ajoutez-en un pour étendre ce qu'il sait faire.",
         "appBadge": "App",
-        "count": "{count, plural, one {# serveur MCP} other {# serveurs MCP}}"
+        "count": "{count, plural, one {# serveur MCP} other {# serveurs MCP}}",
+        "summaryOnComputer": "{command} · sur {computer}"
     },
     "mcpOAuthAuthorize": {
         "discoveryFailed": "Échec de la découverte",
@@ -222,7 +227,8 @@
         "transportGuessed": "Déduit de l’adresse",
         "incomplete": "Donnez à chaque serveur un nom et une commande ou une adresse",
         "duplicateName": "Deux serveurs s’appellent \"{name}\"",
-        "addServers": "Ajouter {count} serveurs"
+        "addServers": "Ajouter {count} serveurs",
+        "runsOnHelper": "Démarre sur cet ordinateur tant que l'app {brand} y tourne, si ses réglages autorisent le programme."
     },
     "mcpVariableToken": {
         "editVariable": "Modifier la variable {name}",
@@ -295,6 +301,11 @@
                 "blurb": "Chercher et lire des pages web",
                 "help": "Permet au coworker de chercher sur internet et de lire des pages web pour trouver des informations."
             },
+            "browser": {
+                "label": "Utiliser un navigateur",
+                "blurb": "Ouvrir des sites dans un vrai navigateur",
+                "help": "Permet au coworker d'ouvrir des pages dans un vrai navigateur Chromium, y compris des sites qui exigent JavaScript ou une connexion, de faire des captures d'écran et de vous passer le navigateur pour une connexion ou un captcha."
+            },
             "memory": {
                 "label": "Se souvenir",
                 "blurb": "Enregistrer et retrouver des informations",
@@ -345,6 +356,11 @@
                 "blurb": "Lire leurs routines et leurs runs",
                 "help": "Permet au coworker de consulter les autres coworkers du workspace : leur statut, leurs tâches planifiées, leurs triggers et leurs runs récents, avec les outils appelés par chaque run quand il doit comprendre un échec. Il ne peut rien modifier. Un run peut contenir des données des apps connectées de l'autre coworker."
             },
+            "createAgent": {
+                "label": "Créer d'autres coworkers",
+                "blurb": "Ajouter des coworkers à une Box",
+                "help": "Permet au coworker de créer de nouveaux coworkers dans n'importe quelle Box du workspace, avec un nom, un rôle et des instructions. Ils reçoivent les capacités de ce coworker, sauf celle-ci. Sauf si vous l'avez demandé, il demande d'abord votre validation. Désactivé par défaut."
+            },
             "aiProviders": {
                 "label": "Voir ses fournisseurs d'IA",
                 "blurb": "Modèle utilisé, crédit et quotas",
@@ -389,11 +405,56 @@
                 "label": "Demander un identifiant",
                 "blurb": "Attendre une clé, saisie en sécurité",
                 "help": "Permet au coworker de s'arrêter et de vous demander une clé API ou un jeton dans un champ masqué. La valeur est stockée comme variable du coworker et n'entre jamais dans la conversation."
+            },
+            "shared": {
+                "label": "Fichiers partagés",
+                "blurb": "Travailler sur les fichiers que tous les coworkers partagent",
+                "help": "Permet au coworker d'ouvrir, créer et modifier les fichiers du dossier que tous les coworkers du workspace partagent."
             }
         },
         "paidDataAlwaysAllow": {
             "label": "Dépenser sans demander",
             "description": "Passe la validation du coût, pour que les tâches planifiées et déléguées utilisent les données payantes en votre absence."
+        },
+        "keepConsentBanners": {
+            "label": "Garder les bannières de cookies",
+            "description": "Laisse les bannières de consentement sur la page sans rien accepter, pour voir un site comme un premier visiteur."
+        },
+        "freshSession": {
+            "label": "Commencer chaque visite sans cookies",
+            "description": "Ouvre chaque page sans les cookies ni les connexions que garde le navigateur, qui restent intacts."
+        },
+        "allowedSites": {
+            "title": "Sites autorisés",
+            "subdomains": "Les sous-domaines sont inclus. Appuyez sur Entrée pour ajouter.",
+            "inputLabel": "Site à autoriser",
+            "placeholderEnter": "Ajouter un site, p. ex. yorby.ai",
+            "remove": "Retirer {site}",
+            "modeAny": "Tous les sites",
+            "modeOnly": "Ces sites uniquement",
+            "invalid": "Saisissez un site comme yorby.ai."
+        },
+        "presets": {
+            "label": "Préréglage",
+            "full": {
+                "label": "Accès complet",
+                "description": "Toutes les capacités activées : il lit, écrit, exécute et agit pour vous."
+            },
+            "readOnly": {
+                "label": "Lecture seule",
+                "description": "Lit les fichiers, le web et ses apps. N'écrit, n'envoie et n'exécute rien.",
+                "needsUpdate": "La machine de votre workspace pourra l'offrir après sa prochaine mise à jour.",
+                "notForKind": "Le Chief of Staff garde ses outils : il fait tourner le workspace pour vous."
+            },
+            "chatOnly": {
+                "label": "Chat seul",
+                "description": "Répond dans la conversation avec sa mémoire et ses skills. Pas de fichiers, de web ni de commandes."
+            },
+            "custom": {
+                "label": "Personnalisé",
+                "description": "Capacités réglées une par une ci-dessous."
+            },
+            "readsOnly": "Lecture seule"
         }
     },
     "agentPanelTriggers": {
@@ -520,10 +581,6 @@
         "script": {
             "runInstead": "Lancer une commande à la place, sans modèle",
             "instructionInstead": "Écrire une consigne à la place",
-            "runsOn": "S'exécute sur",
-            "workspaceMachine": "Machine du workspace",
-            "linkedComputer": "{name} (ordinateur lié)",
-            "unlinkedComputer": "Un ordinateur qui n'est plus lié",
             "onlineOnly": "S'exécute seulement quand cet ordinateur est en ligne.",
             "command": "Commande",
             "folder": "Dossier",
@@ -1241,7 +1298,6 @@
         "add": "Ajouter à mon board"
     },
     "schedule": {
-        "once": "une fois · {date}",
         "onceOn": "Une fois, {date}",
         "everyMinutes": "Toutes les {count} minutes",
         "everyDay": "Tous les jours à {time}",
@@ -1285,5 +1341,27 @@
         "helper": "Comment le Chief of Staff doit s'adresser à vous et travailler avec vous. Vous seul les voyez, et il les suit dans chacune de vos conversations. Jusqu'à {max, number} caractères.",
         "dialogTitle": "Vos instructions au Chief of Staff",
         "placeholder": "Ne m'appelez jamais par mon prénom. Réponses courtes."
+    },
+    "coworkerBackups": {
+        "workspaceChain": "Chaîne du workspace",
+        "ownChain": "Chaîne propre",
+        "editWorkspace": "Modifier la chaîne du workspace",
+        "path": {
+            "title": "Quand {model} atteint sa limite",
+            "main": "Modèle principal",
+            "via": "via {source}",
+            "notReady": "{source} n’est pas prêt, ignoré",
+            "noBackup": "Aucun secours : l’exécution attend la réinitialisation de la limite",
+            "credit": "Crédit {brand}",
+            "creditNote": "Dernier recours, défini pour le workspace",
+            "customize": "Personnaliser",
+            "reset": "Utiliser la chaîne du workspace",
+            "add": "Ajouter un secours",
+            "full": "Jusqu’à {max} secours",
+            "noneLeft": "Aucun autre modèle n’est prêt. Ajoutez d’abord un forfait ou une clé d’API.",
+            "moveUp": "Monter {model}",
+            "moveDown": "Descendre {model}",
+            "remove": "Retirer {model}"
+        }
     }
 }

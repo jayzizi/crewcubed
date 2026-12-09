@@ -1,8 +1,4 @@
 {
-    "unavailable": {
-        "title": "Brain غير متوفر على هذا الـ Box بعد",
-        "description": "يعمل الـ Box الخاص بك بإصدار من {brand} أقدم من Brain. سيظهر هنا بعد تحديث الـ Box."
-    },
     "crumbs": {
         "brain": "Brain",
         "company": "الشركة",
@@ -241,7 +237,7 @@
     },
     "authors": {
         "seed": "{brand}، من موقعك الإلكتروني",
-        "foreman": "الـ Chief of Staff"
+        "routine": "{coworker} · {routine}"
     },
     "filing": {
         "box": "Box",

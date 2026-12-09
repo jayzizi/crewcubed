@@ -1,5 +1,6 @@
 import type { BrowserContext } from 'patchright'
 import type { TakeoverResult } from '@rerun/contracts'
+import { readAgentConfig } from '../agents/loader.js'
 import { browserProfileDir } from '../config/paths.js'
 import { withKeyedLock } from '../lib/lock.js'
 import { logger } from '../lib/logger.js'
@@ -42,10 +43,13 @@ async function openable(url: string): Promise<boolean> {
         await assertOpenableUrl(url)
         return true
     } catch (err) {
-        logger.warn({ err: String(err), url }, 'takeover refused to open the page')
+        logger.warn({ err, url }, 'takeover refused to open the page')
         return false
     }
 }
+
+// Read when the window opens: a list changed while it is open applies from the next one.
+const allowedSitesOf = (agentId: string): Promise<string[]> => readAgentConfig(agentId).then(config => config.browserAllowedSites)
 
 // The person drives the agent's own profile, so a sign-in they complete is the agent's from then on.
 // The profile lock is held for the whole session: a browser_navigate of the same agent waits behind
@@ -83,7 +87,7 @@ export async function startTakeover(agentId: string, url?: string, { endWhenUnwa
         let watch: NodeJS.Timeout | undefined
         let unwatchedChecks = 0
         try {
-            context = await launchContext(browserProfileDir(agentId), display, { viewport: null, args: ['--start-maximized'], env: { RERUN_AGENT_ID: agentId, ...INTERACTIVE_ENV } })
+            context = await launchContext(browserProfileDir(agentId), display, { viewport: null, args: ['--start-maximized'], env: { RERUN_AGENT_ID: agentId, ...INTERACTIVE_ENV } }, { agentId, allowedSites: await allowedSitesOf(agentId) })
             context.once('close', finish)
             const page = context.pages()[0] ?? (await context.newPage())
             if (url && (await openable(url))) await page.goto(url, { waitUntil: 'domcontentloaded', timeout: OPEN_TIMEOUT_MS }).catch(() => {})
@@ -119,7 +123,7 @@ export async function startTakeover(agentId: string, url?: string, { endWhenUnwa
         }
     })
     active.set(agentId, takeover)
-    takeover.closed.catch(err => logger.warn({ err: String(err), agentId }, 'takeover ended with an error'))
+    takeover.closed.catch(err => logger.warn({ err, agentId }, 'takeover ended with an error'))
     await ready
 }
 

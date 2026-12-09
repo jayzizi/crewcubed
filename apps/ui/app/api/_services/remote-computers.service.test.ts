@@ -2,9 +2,9 @@ import { createHash, createHmac } from 'node:crypto'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { fakeSupabase, writeMethodOf, type FakeSupabase, type SupabaseCall } from '@/test/supabase-fake'
+import { withServiceRole } from '@/test/service-role'
 
-vi.mock('server-only', () => ({}))
-vi.mock('@/supabase/serviceRole', () => ({ createServiceRoleClient: vi.fn() }))
+vi.mock('@/supabase/serviceRole', () => import('@/test/service-role'))
 vi.mock('@/lib/engine/client', () => ({ supportsRemoteComputers: vi.fn(), getEngineHealth: vi.fn() }))
 vi.mock('@/lib/engine/remote-client', () => ({ upsertRemoteComputer: vi.fn(), deleteRemoteComputer: vi.fn(), listRemoteComputers: vi.fn(), addRemoteComputerRule: vi.fn() }))
 vi.mock('@rerun/cloud/engines', () => ({ DESKTOP_DIRECT: false, desktopRelayBase: vi.fn(async (_base: string, hostId: string | null, boxIndex: number | null) => (hostId ? `wss://${hostId}.relay.test/box/${10 + (boxIndex ?? 0)}` : null)) }))
@@ -64,7 +64,7 @@ beforeEach(() => {
         if (calls.some(call => call.method === 'select' && (call.args[1] as { head?: boolean } | undefined)?.head)) return { data: null, count: found.length }
         return { data: calls.some(call => call.method === 'maybeSingle' || call.method === 'single') ? (found[0] ?? null) : found }
     })
-    vi.mocked(createServiceRoleClient).mockReturnValue(db.client)
+    withServiceRole(db)
     vi.mocked(supportsRemoteComputers).mockResolvedValue(true)
     vi.mocked(upsertRemoteComputer).mockImplementation(async (_conn, id, body) => ({ id, handle: body.handle, name: body.name, online: false }) as never)
     vi.mocked(deleteRemoteComputer).mockResolvedValue(undefined)
@@ -188,16 +188,9 @@ describe('unlinkByToken', () => {
 })
 
 describe('managing a computer', () => {
-    it('renames it without touching its handle', async () => {
-        const { computer } = await link()
-        await service.renameComputer(7, computer.id, '  Edit   suite ')
-        expect(computers[0]).toMatchObject({ name: 'Edit suite', handle: 'studio-pc' })
-        expect(upsertRemoteComputer).toHaveBeenLastCalledWith(expect.anything(), 'c1', { handle: 'studio-pc', name: 'Edit suite' })
-    })
-
     it('refuses to touch a computer of another workspace or one already unlinked', async () => {
         const { computer } = await link()
-        await expect(service.renameComputer(8, computer.id, 'Mine')).rejects.toMatchObject({ code: 'computerNotFound' })
+        await expect(service.updateComputerSettings(8, computer.id, { mode: 'ask' })).rejects.toMatchObject({ code: 'computerNotFound' })
         await service.revokeComputer(7, computer.id)
         await expect(service.updateComputerSettings(7, computer.id, { mode: 'ask' })).rejects.toMatchObject({ code: 'computerNotFound' })
     })

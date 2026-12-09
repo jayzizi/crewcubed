@@ -20,7 +20,11 @@
         "customizeMe": "Beni özelleştirin!",
         "customizeName": "Özelleştir: {name}",
         "lookTitle": "Görünüm: {name}",
-        "lookDescription": "Rengi, malzemesi ve yüzü"
+        "lookDescription": "Rengi, malzemesi ve yüzü",
+        "presets": {
+            "readOnly": "Salt okunur",
+            "chatOnly": "Yalnızca sohbet"
+        }
     },
     "agentChatsList": {
         "title": "Konular",
@@ -171,7 +175,8 @@
         "emptyTitle": "Henüz MCP sunucusu yok",
         "emptyDescription": "MCP sunucuları, coworker'ınıza yerleşik uygulamaların ötesinde ek araçlar sağlar. Yapabileceklerini genişletmek için bir tane ekleyin.",
         "appBadge": "Uygulama",
-        "count": "{count, plural, one {# MCP sunucusu} other {# MCP sunucusu}}"
+        "count": "{count, plural, one {# MCP sunucusu} other {# MCP sunucusu}}",
+        "summaryOnComputer": "{command} · {computer} üzerinde"
     },
     "mcpOAuthAuthorize": {
         "discoveryFailed": "Keşif başarısız oldu",
@@ -222,7 +227,8 @@
         "transportGuessed": "Adresten çıkarıldı",
         "incomplete": "Her sunucuya bir ad ve bir komut ya da adres verin",
         "duplicateName": "İki sunucunun adı aynı: \"{name}\"",
-        "addServers": "{count} sunucu ekle"
+        "addServers": "{count} sunucu ekle",
+        "runsOnHelper": "{brand} uygulaması o bilgisayarda çalıştığı sürece, ayarları programa izin veriyorsa orada başlar."
     },
     "mcpVariableToken": {
         "editVariable": "Değişkeni düzenle: {name}",
@@ -295,6 +301,11 @@
                 "blurb": "Web sayfalarında arar ve okur",
                 "help": "Coworker'ın bilgi bulmak için internette arama yapmasına ve web sayfalarını okumasına izin verir."
             },
+            "browser": {
+                "label": "Tarayıcı kullanma",
+                "blurb": "Siteleri gerçek bir tarayıcıda açar",
+                "help": "Coworker'ın sayfaları gerçek bir Chromium tarayıcısında açmasına, JavaScript veya oturum açma gerektiren siteler dahil, ekran görüntüsü almasına ve oturum açmanız ya da captcha çözmeniz için tarayıcıyı size devretmesine izin verir."
+            },
             "memory": {
                 "label": "Hatırlama",
                 "blurb": "Bilgileri kaydeder ve hatırlar",
@@ -345,6 +356,11 @@
                 "blurb": "Rutinlerini ve çalıştırmalarını okur",
                 "help": "Coworker'ın çalışma alanındaki diğer coworker'ları incelemesine izin verir: durumları, zamanlanmış görevleri, tetikleyicileri ve son çalıştırmaları; bir hatayı anlaması gerektiğinde her çalıştırmanın çağırdığı araçlar da dahil. Hiçbir şeyi değiştiremez. Bir çalıştırma, diğer coworker'ın bağlı uygulamalarından veriler içerebilir."
             },
+            "createAgent": {
+                "label": "Başka coworker'lar oluşturma",
+                "blurb": "Bir Box'a coworker ekler",
+                "help": "Coworker'ın workspace'in herhangi bir Box'ında ad, rol ve talimatlarla yeni coworker'lar oluşturmasını sağlar. Bunlar bu coworker'ın yetkilerini alır, bu yetki hariç. Siz istemediyseniz önce onayınızı ister. Varsayılan olarak kapalıdır."
+            },
             "aiProviders": {
                 "label": "AI sağlayıcılarını görme",
                 "blurb": "Kullanılan model, kredi ve kotalar",
@@ -389,11 +405,56 @@
                 "label": "Kimlik bilgisi isteme",
                 "blurb": "Güvenle girilen bir anahtar için bekler",
                 "help": "Coworker'ın durup sizden maskelenmiş bir formda API anahtarı veya token istemesine izin verir. Değer bir coworker değişkeni olarak saklanır ve sohbete asla girmez."
+            },
+            "shared": {
+                "label": "Paylaşılan dosyalar",
+                "blurb": "Tüm coworker'ların paylaştığı dosyalarla çalışır",
+                "help": "Coworker'ın, çalışma alanındaki tüm coworker'ların paylaştığı klasörün dosyalarını açmasına, oluşturmasına ve düzenlemesine izin verir."
             }
         },
         "paidDataAlwaysAllow": {
             "label": "Sormadan harca",
             "description": "Maliyet onayını atlar; böylece siz yokken zamanlanmış çalıştırmalar ve devredilen görevler ücretli verileri kullanabilir."
+        },
+        "keepConsentBanners": {
+            "label": "Çerez bannerlarını bırak",
+            "description": "Onay bannerlarını sayfada bırakır ve hiçbir şeyi kabul etmez; böylece siteyi ilk kez gelen bir ziyaretçi gibi görürsünüz."
+        },
+        "freshSession": {
+            "label": "Her ziyarete çerezsiz başla",
+            "description": "Her sayfayı tarayıcının sakladığı çerezler ve oturumlar olmadan açar; bunlar olduğu gibi kalır."
+        },
+        "allowedSites": {
+            "title": "İzin verilen siteler",
+            "subdomains": "Alt alan adları dahildir. Eklemek için Enter'a basın.",
+            "inputLabel": "İzin verilecek site",
+            "placeholderEnter": "Bir site ekleyin, örn. yorby.ai",
+            "remove": "{site} sitesini kaldır",
+            "modeAny": "Herhangi bir site",
+            "modeOnly": "Yalnızca bu siteler",
+            "invalid": "yorby.ai gibi bir site girin."
+        },
+        "presets": {
+            "label": "Ön ayar",
+            "full": {
+                "label": "Tam erişim",
+                "description": "Tüm yetenekler açık: okur, yazar, çalıştırır ve sizin için iş yapar."
+            },
+            "readOnly": {
+                "label": "Salt okunur",
+                "description": "Dosyaları, web'i ve uygulamalarını okur. Hiçbir şey yazmaz, göndermez ya da çalıştırmaz.",
+                "needsUpdate": "Çalışma alanınızın makinesi bunu bir sonraki güncellemeyle sunabilecek.",
+                "notForKind": "Chief of Staff araçlarını korur: çalışma alanını sizin için yönetir."
+            },
+            "chatOnly": {
+                "label": "Yalnızca sohbet",
+                "description": "Konuşmada belleği ve skill'leriyle yanıt verir. Dosya, web ya da komut yok."
+            },
+            "custom": {
+                "label": "Özel",
+                "description": "Yetenekler aşağıda tek tek ayarlanır."
+            },
+            "readsOnly": "Yalnızca okur"
         }
     },
     "agentPanelTriggers": {
@@ -520,10 +581,6 @@
         "script": {
             "runInstead": "Bunun yerine modelsiz bir komut çalıştır",
             "instructionInstead": "Bunun yerine bir talimat yaz",
-            "runsOn": "Çalıştığı yer",
-            "workspaceMachine": "Çalışma alanı makinesi",
-            "linkedComputer": "{name} (bağlı bilgisayar)",
-            "unlinkedComputer": "Artık bağlı olmayan bir bilgisayar",
             "onlineOnly": "Yalnızca bu bilgisayar çevrimiçiyken çalışır.",
             "command": "Komut",
             "folder": "Klasör",
@@ -1241,7 +1298,6 @@
         "add": "Panoma ekle"
     },
     "schedule": {
-        "once": "bir kez · {date}",
         "onceOn": "Bir kez, {date}",
         "everyMinutes": "Her {count} dakikada bir",
         "everyDay": "Her gün saat {time}",
@@ -1285,5 +1341,27 @@
         "helper": "Chief of Staff'in size nasıl hitap edip sizinle nasıl çalışacağı. Bunları yalnızca siz görürsünüz ve tüm konuşmalarınızda bunlara uyar. En fazla {max, number} karakter.",
         "dialogTitle": "Chief of Staff'e talimatlarınız",
         "placeholder": "Bana asla adımla hitap etme. Kısa yanıtlar ver."
+    },
+    "coworkerBackups": {
+        "workspaceChain": "Çalışma alanı zinciri",
+        "ownChain": "Kendi zinciri",
+        "editWorkspace": "Çalışma alanı zincirini düzenle",
+        "path": {
+            "title": "{model} tükendiğinde",
+            "main": "Ana model",
+            "via": "{source} üzerinden",
+            "notReady": "{source} hazır değil, atlandı",
+            "noBackup": "Yedek yok: çalıştırma, sınırın sıfırlanmasını bekler",
+            "credit": "{brand} kredisi",
+            "creditNote": "Son çare, çalışma alanı için ayarlanır",
+            "customize": "Özelleştir",
+            "reset": "Çalışma alanı zincirini kullan",
+            "add": "Yedek ekle",
+            "full": "En fazla {max} yedek",
+            "noneLeft": "Hazır başka model yok. Önce bir plan veya API anahtarı ekleyin.",
+            "moveUp": "{model} modelini yukarı taşı",
+            "moveDown": "{model} modelini aşağı taşı",
+            "remove": "{model} modelini kaldır"
+        }
     }
 }

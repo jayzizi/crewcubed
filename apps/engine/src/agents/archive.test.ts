@@ -169,8 +169,14 @@ describe('scrubConfig', () => {
     })
 
     it('drops the display the agent was pinned to on this machine', () => {
-        const { config: scrubbed } = scrubConfig(agentConfigSchema.parse({ ...config, pinnedDisplay: ':0' }), AGENT_ID)
+        const { config: scrubbed } = scrubConfig(agentConfigSchema.parse({ ...config, pinnedDisplay: ':0', backups: [{ connectionId: 'cnxmine', model: 'opus' }] }), AGENT_ID)
         expect(scrubbed.pinnedDisplay).toBeNull()
+        expect(scrubbed.backups).toBeNull()
+    })
+
+    it('switches creating coworkers off, and only that', () => {
+        const { config: scrubbed } = scrubConfig(agentConfigSchema.parse({ ...config, tools: { ...config.tools, createAgent: true } }), AGENT_ID)
+        expect(scrubbed.tools).toEqual({ ...config.tools, createAgent: false })
     })
 })
 
@@ -266,7 +272,7 @@ describe('buildArchive', () => {
         const found: string[] = []
         await new Promise<void>((done, fail) => {
             stream
-                .pipe(list({ onReadEntry: entry => found.push(entry.path.replace(/^\.\//, '')) }) as never)
+                .pipe(list({ onReadEntry: entry => found.push(entry.path.replace(/^\.\//, '')) }) as unknown as NodeJS.WritableStream)
                 .on('end', done)
                 .on('error', fail)
         })
@@ -293,7 +299,7 @@ describe('buildArchive', () => {
         const { extract } = await import('tar')
         await new Promise<void>((done, fail) => {
             stream
-                .pipe(extract({ cwd: staged }) as never)
+                .pipe(extract({ cwd: staged }) as unknown as NodeJS.WritableStream)
                 .on('finish', done)
                 .on('error', fail)
         })

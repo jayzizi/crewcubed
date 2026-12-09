@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { BOXES_PER_ROW, SPACE_SIZE, findFreeRect, findRadialRect, freeRectOnSide, rectOnSide, type SpaceRect } from './space-layout'
+import { BOXES_PER_ROW, SPACE_SIZE, findFreeRect, findRadialRect, freeRectOnSide, grownSpaceRect, rectOnSide, type SpaceRect } from './space-layout'
 
 const rect = (colStart: number, rowStart: number, size = SPACE_SIZE): SpaceRect => ({
     col_start: colStart,
@@ -23,8 +23,8 @@ describe('freeRectOnSide', () => {
     })
 
     it('centers the neighbour on the face rather than aligning it on the source corner', () => {
-        // Source 4×4 : son milieu de face est en 2, le rect créé fait 8 et doit donc démarrer en -2
-        // pour que les deux partagent le même axe (c'est celui où se pose la marque « + »).
+        // Source 4×4: its face middle is at 2, the created rect is 8 wide and so must start at -2 for
+        // both to share the same axis (the one where the "+" mark sits).
         const small = rect(0, 0, 4)
         expect(freeRectOnSide(small, 'bottom-right', [small])).toEqual({ colStart: 5, rowStart: -2, colEnd: 12, rowEnd: 5 })
         expect(freeRectOnSide(small, 'bottom-left', [small])).toEqual({ colStart: -2, rowStart: 5, colEnd: 5, rowEnd: 12 })
@@ -51,7 +51,7 @@ describe('freeRectOnSide', () => {
     })
 
     it('gives up when the neighbour would leave no gap, and keeps the side as soon as one fits', () => {
-        // La Box créée irait de la colonne 9 à 16 : un voisin en 17 la collerait.
+        // The created Box would span columns 9 to 16: a neighbour at 17 would stick to it.
         expect(freeRectOnSide(source, 'bottom-right', [source, rect(17, 0)])).toBeNull()
         expect(freeRectOnSide(source, 'bottom-right', [source, rect(18, 0)])).toEqual({ colStart: 9, rowStart: 0, colEnd: 16, rowEnd: 7 })
     })
@@ -66,8 +66,8 @@ describe('freeRectOnSide', () => {
 })
 
 describe('findFreeRect', () => {
-    // Le Foreman crée l'organisation d'un coup : six divisions doivent se lire comme un bloc, pas
-    // comme la diagonale de cinquante rangées que donnait l'empilement.
+    // The Foreman creates the organisation at once: six divisions must read as a block, not as the
+    // diagonal of fifty rows that stacking gave.
     const fill = (count: number, start: SpaceRect[] = []) => {
         const spaces = [...start]
         for (let i = 0; i < count; i++) spaces.push(asRect(findFreeRect(spaces)))
@@ -95,7 +95,7 @@ describe('findFreeRect', () => {
     })
 
     it('fills the hole of an existing board before extending it', () => {
-        // Deux Box empilées comme l'ancienne règle les posait : la place à leur droite est libre.
+        // Two Boxes stacked the way the old rule placed them: the space to their right is free.
         expect(findFreeRect([rect(0, 0), rect(0, 9)])).toEqual({ colStart: 9, rowStart: 0, colEnd: 16, rowEnd: 7 })
     })
 
@@ -109,7 +109,7 @@ describe('findFreeRect', () => {
 })
 
 describe('findRadialRect', () => {
-    // Le board tel que le service le lit : de la plus ancienne Box à la plus récente.
+    // The board as the service reads it: from the oldest Box to the newest.
     const grow = (count: number, start: SpaceRect[] = []) => {
         const spaces = [...start]
         for (let i = 0; i < count; i++) spaces.push(asRect(findRadialRect(spaces)))
@@ -140,8 +140,8 @@ describe('findRadialRect', () => {
                 expect(overlaps(spaces[i], spaces[j])).toBe(false)
             }
         }
-        // Neuf divisions tiennent dans le carré de trois anneaux autour du cœur : rien ne part en
-        // diagonale infinie comme le ferait un empilement.
+        // Nine divisions fit in the square of three rings around the core: nothing runs off on an
+        // endless diagonal as stacking would.
         for (const space of spaces) {
             expect(Math.max(Math.abs(space.col_start), Math.abs(space.row_start))).toBeLessThanOrEqual(9)
         }
@@ -152,7 +152,7 @@ describe('findRadialRect', () => {
     })
 
     it('falls back to the lattice when no face is free anywhere', () => {
-        // Une Box étalée sur tout le treillis : ses quatre faces sont prises par ses voisines.
+        // A Box spread over the whole lattice: its four faces are taken by its neighbours.
         const wide = [rect(0, 0, 40), rect(0, -9), rect(41, 0), rect(0, 41), rect(-9, 0)]
         expect(() => findRadialRect(wide)).not.toThrow()
     })
@@ -164,5 +164,37 @@ describe('rectOnSide', () => {
     it('falls back to stacking below when the side is blocked', () => {
         const spaces = [source, rect(9, 0)]
         expect(rectOnSide(source, 'bottom-right', spaces)).toEqual(findFreeRect(spaces))
+    })
+})
+
+describe('grownSpaceRect', () => {
+    const box = rect(0, 0)
+
+    it('grows a lone Box by one coworker strip, on the far column end first', () => {
+        expect(grownSpaceRect(box, [])).toEqual({ colStart: 0, rowStart: 0, colEnd: 9, rowEnd: 7 })
+    })
+
+    it('grows the shorter side, so a Box already wider gains rows', () => {
+        const wide = { col_start: 0, row_start: 0, col_end: 9, row_end: 7 }
+        expect(grownSpaceRect(wide, [])).toEqual({ colStart: 0, rowStart: 0, colEnd: 9, rowEnd: 9 })
+    })
+
+    it('turns to another face when a neighbour sits against the first one', () => {
+        expect(grownSpaceRect(box, [rect(9, 0)])).toEqual({ colStart: -2, rowStart: 0, colEnd: 7, rowEnd: 7 })
+        expect(grownSpaceRect(box, [rect(9, 0), rect(-9, 0)])).toEqual({ colStart: 0, rowStart: 0, colEnd: 7, rowEnd: 9 })
+    })
+
+    it('never glues the grown Box to a neighbour: the strip keeps SPACE_GAP away from it', () => {
+        expect(grownSpaceRect(box, [rect(10, 0)])).toEqual({ colStart: -2, rowStart: 0, colEnd: 7, rowEnd: 7 })
+        expect(grownSpaceRect(box, [rect(11, 0)])).toEqual({ colStart: 0, rowStart: 0, colEnd: 9, rowEnd: 7 })
+    })
+
+    it('reads unordered bounds, as a Box drawn upward stores them', () => {
+        const upward = { col_start: 7, row_start: 7, col_end: 0, row_end: 0 }
+        expect(grownSpaceRect(upward, [])).toEqual({ colStart: 0, rowStart: 0, colEnd: 9, rowEnd: 7 })
+    })
+
+    it('gives up when every face is blocked', () => {
+        expect(grownSpaceRect(box, [rect(9, 0), rect(-9, 0), rect(0, 9), rect(0, -9)])).toBeNull()
     })
 })

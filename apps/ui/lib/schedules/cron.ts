@@ -7,12 +7,14 @@ import 'cronstrue/locales/de'
 import 'cronstrue/locales/es'
 import 'cronstrue/locales/fr'
 import 'cronstrue/locales/he'
+import 'cronstrue/locales/ja'
 import 'cronstrue/locales/ko'
 import 'cronstrue/locales/nl'
 import 'cronstrue/locales/pt_BR'
 import 'cronstrue/locales/ro'
 import 'cronstrue/locales/tr'
 import 'cronstrue/locales/uk'
+import 'cronstrue/locales/vi'
 import 'cronstrue/locales/zh_CN'
 import 'cronstrue/locales/zh_TW'
 
@@ -22,12 +24,12 @@ type ScheduleTiming = Pick<EngineSchedule, 'enabled' | 'cron' | 'runAt' | 'timez
 
 // The `agent` namespace, as far as a routine's timing reads it.
 export type ScheduleCopy = (
-    key: `schedule.${'once' | 'onceOn' | 'everyMinutes' | 'everyDay' | 'weekdays' | 'everyWeekday' | 'monthly' | 'everyWeeksWeekday' | 'everyWeeks'}`,
+    key: `schedule.${'onceOn' | 'everyMinutes' | 'everyDay' | 'weekdays' | 'everyWeekday' | 'monthly' | 'everyWeeksWeekday' | 'everyWeeks'}`,
     values?: Record<string, string | number>,
 ) => string
 
 // Only the packs' languages are loaded: cronstrue/i18n would ship its 30 others to the browser.
-const CRONSTRUE_LOCALES: Record<string, string> = { fr: 'fr', es: 'es', pt: 'pt_BR', de: 'de', tr: 'tr', ar: 'ar', zh: 'zh_CN', 'zh-TW': 'zh_TW', he: 'he', ko: 'ko', ro: 'ro', uk: 'uk', nl: 'nl' }
+const CRONSTRUE_LOCALES: Record<string, string> = { fr: 'fr', es: 'es', pt: 'pt_BR', de: 'de', tr: 'tr', ar: 'ar', zh: 'zh_CN', 'zh-TW': 'zh_TW', he: 'he', ko: 'ko', ro: 'ro', uk: 'uk', nl: 'nl', vi: 'vi', ja: 'ja' }
 
 export function humanCron(cron: string, locale = 'en'): string | null {
     try {
@@ -35,15 +37,6 @@ export function humanCron(cron: string, locale = 'en'): string | null {
     } catch {
         return null
     }
-}
-
-export function scheduleSummary(schedule: Pick<EngineSchedule, 'cron' | 'runAt' | 'timezone'>, t: ScheduleCopy, locale?: string): string {
-    if (schedule.cron) {
-        const human = humanCron(schedule.cron, locale)
-        return `${human ?? schedule.cron}${schedule.timezone ? ` · ${schedule.timezone}` : ''}`
-    }
-    if (schedule.runAt) return t('schedule.once', { date: formatDate(schedule.runAt, locale) })
-    return '—'
 }
 
 function clockTime(hour: number, minute: number, locale?: string): string {

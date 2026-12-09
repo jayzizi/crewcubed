@@ -1,4 +1,4 @@
-import type { AgentModels, AgentView, CoworkerFiles, InstalledServiceView, RoutineView } from '@rerun/contracts'
+import type { AgentModels, AgentStatus, AgentView, CoworkerFiles, InstalledServiceView, RoutineView } from '@rerun/contracts'
 import { ScrollView, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useTranslations } from 'use-intl'
@@ -16,14 +16,13 @@ import { Card, ICON_ROW_INSET, Separator, SettingsRow } from '@/components/ui/Gr
 import { CircleTrigger, MenuItem, NativeMenu } from '@/components/ui/NativeMenu'
 import { ProviderLogo } from '@/components/ui/ProviderLogo'
 import type { ShownModel } from '@/data/useAgentModels'
-import type { CoworkerStatus } from '@/mocks/data'
 import { useTheme } from '@/theme/theme'
 import { spacing } from '@/theme/tokens'
 import { webHost } from '@/config/environment'
 
 const BUDDY_SIZE = 96
 
-export type CoworkerSummary = { id: string; kind?: 'coworker' | 'foreman'; name: string; status: CoworkerStatus; boxName: string | null }
+export type CoworkerSummary = { id: string; kind?: 'coworker' | 'foreman'; name: string; status: AgentStatus; boxName: string | null }
 
 type CoworkerDetailsProps = {
     coworker: CoworkerSummary
@@ -72,6 +71,17 @@ function filesValue({ files, truncated }: CoworkerFiles, t: DetailsTranslator): 
     return truncated ? t('filesTruncated', { count: files.length }) : t('filesCount', { count: files.length })
 }
 
+// Its backup models by name, in order, and whether they are its own or the workspace's it follows.
+function backupsValue({ groups, backups }: AgentModels, t: DetailsTranslator): string | null {
+    if (!backups) return null
+    const names = backups.chain.map(step => {
+        const group = groups.find(entry => entry.connectionId === step.connectionId)
+        return group?.models.find(model => model.id === step.model)?.label ?? step.model
+    })
+    const chain = names.length > 0 ? names.join(' → ') : t('none')
+    return backups.own ? chain : t('backupsWorkspace', { chain })
+}
+
 function routinesValue(routines: RoutineView[], t: DetailsTranslator): string {
     if (routines.length === 0) return t('none')
     return t('routinesOn', { count: routines.filter(routine => routine.enabled).length })
@@ -86,6 +96,8 @@ export function CoworkerDetails({ coworker, model, models, lastError, files, app
     const topBar = usePaneInsets({ clearWindowControls: true })
     const t = useTranslations('mobileCoworker.details')
     const tAccess = useTranslations('mobileCoworker.access')
+    // Read only: the chain is set on the web or by the Chief of Staff. Hidden until read, and by a hub that does not say it.
+    const backups = models ? backupsValue(models, t) : null
     return (
         <ScrollView style={{ backgroundColor: theme.background }} contentContainerStyle={{ paddingTop: insets.top + spacing.xs, paddingBottom: insets.bottom + spacing.xl, paddingLeft: spacing.lg + pane.left, paddingRight: spacing.lg + pane.right, gap: spacing.xl }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginLeft: topBar.left - pane.left, marginRight: topBar.right - pane.right }}>
@@ -122,6 +134,12 @@ export function CoworkerDetails({ coworker, model, models, lastError, files, app
 
             <Card>
                 <SettingsRow testID="row-model" icon="cpu" label={t('model')} value={model?.label} valueIcon={model ? <ProviderLogo provider={model.provider} size={15} /> : undefined} loading={model === null} accessory="chevron" onPress={onModel} />
+                {backups !== null && (
+                    <>
+                        <Separator inset={ICON_ROW_INSET} />
+                        <SettingsRow testID="row-backups" icon="life-buoy" label={t('backups')} value={backups} />
+                    </>
+                )}
             </Card>
 
             <Card>

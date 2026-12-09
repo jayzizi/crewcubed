@@ -147,11 +147,6 @@
         "showLess": "收起",
         "showMore": "展开",
         "openFile": "打开 {path}",
-        "branch": {
-            "previous": "上一个分支",
-            "next": "下一个分支",
-            "page": "{current} / {total}"
-        },
         "goodResponse": "回答很好",
         "badResponse": "回答不好",
         "regenerate": "重新生成",
@@ -352,6 +347,25 @@
         "promptTitle": "{name} 提示词",
         "payloadTitle": "{name} 负载"
     },
+    "triggerOrigin": {
+        "active": "已启用",
+        "paused": "已暂停",
+        "url": "URL",
+        "copyUrl": "复制 URL",
+        "calls": "调用",
+        "callsValue": "{count, plural, other {# 次调用}}，最近一次 {when}",
+        "callsNever": "从未调用",
+        "when": "时间",
+        "lastRun": "上次运行",
+        "lastRunNever": "从未运行",
+        "instruction": "指令",
+        "openInTriggers": "在触发器中打开",
+        "openInScheduled": "在定时任务中打开",
+        "webhookDeleted": "此 Webhook 已不存在",
+        "routineDeleted": "此定时任务已不存在",
+        "webhookDeletedDescription": "它在这次运行之后被删除了。",
+        "routineDeletedDescription": "它在这次运行之后被删除了。"
+    },
     "question": {
         "tooManyFiles": "最多可附加 {max} 个文件。有 {rejected} 个未添加。",
         "uploadsFailed": "{count, plural, other {# 个附件无法上传。请在回答前重试或移除。}}"
@@ -482,14 +496,14 @@
             "cta": "恢复"
         },
         "preTrial": {
-            "body": "您已用完新账号附带的 {credits}。订阅后即可解锁更多。",
+            "body": "您已用完新账号附带的 {credits, plural, other {# 积分}}。订阅后即可解锁更多。",
             "actionDescription": "您的同事会继续工作，可随时取消。"
         },
         "subscribe": {
             "title": "立即订阅",
             "cta": "订阅",
-            "descriptionTrial": "今天结束试用。每月包含 {credits}。",
-            "description": "每月包含 {credits}。"
+            "descriptionTrial": "今天结束试用。每月包含 {credits, plural, other {# 积分}}。",
+            "description": "每月包含 {credits, plural, other {# 积分}}。"
         },
         "topUp": {
             "title": "充值 {brand} 积分",
@@ -498,7 +512,7 @@
         },
         "usedUp": {
             "noCredit": "此工作区还没有 {brand} 积分。",
-            "trial": "您已用完免费试用的 {credits}。",
+            "trial": "您已用完免费试用的 {credits, plural, other {# 积分}}。",
             "period": "您已用完本周期的 {brand} 积分。"
         },
         "ownConnection": {
@@ -614,8 +628,6 @@
     },
     "promptInput": {
         "tooLarge": "{count, plural, =1 {{names} 太大，无法附加。} =2 {{names} 太大，无法附加。} other {{names} 及其他 {more} 个文件太大，无法附加。}}",
-        "addFiles": "添加照片或文件",
-        "takeScreenshot": "截图",
         "noMatchingFiles": "没有符合可接受类型的文件。",
         "tooManyFiles": "最多可附加 {max} 个文件。有 {rejected} 个未添加。",
         "uploadFiles": "上传文件",

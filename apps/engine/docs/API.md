@@ -42,7 +42,7 @@ every route a coworker answers, plus `GET /checkins` (its check-ins and their se
 - a `PATCH` that carries a field the engine owns (`name`, `kind`, `ephemeral`, `enabled`,
   `displayName`, `description`, `selfImprovement`, `setup`), a `soul` or an `install`, or that
   switches off one of the tools its kind locks (`hub`, `cards`, `askUser`, `requestApproval`,
-  `requestSecret`, `suggestService`, `team`, `callAgent`, `notify`, `quickReplies`).
+  `requestSecret`, `suggestService`, `team`, `callAgent`, `createAgent`, `notify`, `quickReplies`).
 
 Those answer `403 { "error": "The foreman is managed by the engine and cannot be changed" }`. A box
 that answers this way announces `foreman.agent` in `GET /health`.
@@ -123,7 +123,8 @@ version the folder is at against the one this build takes it to.
   `automations.effort` (a schedule and a trigger keep an `effort` of their own, see
   [`POST /agents/:id/schedules`](#post-agentsidschedules)), `brain.skills.audience` (a skill of the Brain has an
   audience), `hitl.service.target` (the Chief of Staff's `suggest_service` takes the `agentId` of the coworker
-  its card connects the apps to, the hub's id that `get_team_status` gives), and `desktop`
+  its card connects the apps to, the hub's id that `get_team_status` gives), `agent.backups` (an agent's
+  config keeps its own `backups`, see [`PATCH /agents/:id`](#patch-agentsid)), and `desktop`
   only when the desktop packages are installed.
 - `commit` is the short commit of the build, `null` when unknown. `layout` is `release`,
   `monorepo` or `image`. `lastUpdate` is what the last `rerun update` did (`status` `running`,
@@ -332,7 +333,10 @@ the computer is who the hub says, and a ticket opens one handshake only. The pro
 `packages/contracts/src/remote-computer.ts`: the computer sends `hello` (protocol range, app version,
 capabilities, facts), the engine answers `welcome` with the highest version both speak, then sends
 `req` frames the computer answers with `res`, while the computer sends `event` frames (`job.finished`,
-acknowledged with `ack`, and `status` when the person pauses it). Both ends ping every 25 s; two
+acknowledged with `ack`, and `status` when the person pauses it or switches a capability on or off).
+A capability newer than version 1 comes in a `status` event once the welcome names its version:
+`mcp` from version 2, `admin` from version 3 (the owner switched on Admin commands on the computer,
+its sudo password kept in that computer's keychain, never sent to the engine). Both ends ping every 25 s; two
 missed pings close the socket. Close codes: `4001` no hello, `4002` bad hello, `4003` no common
 protocol, `4004` replaced by a newer connection of the same computer, `4005` unlinked, `4006` unresponsive.
 
@@ -350,8 +354,11 @@ allowed and it hides nothing it runs: no substitution, no shell or relay like `b
 `analyzeCommand` of `@rerun/contracts` in the computer's own shell), and otherwise
 only once a yes in the conversation covers it, exactly as written and in the folder the card named
 (`cwd` of `request_computer_access`, the working folder without one): the yes of the latest card, for the run it starts and
-the cards that run raises, until the person's next free message. Privilege raising (`sudo`, `runas`,
-UAC) and the commands that wipe a disk or stop the machine never run, approved or not. The reply the
+the cards that run raises, until the person's next free message. Privilege raising (`runas`,
+UAC, `su`, `doas`, `pkexec`) and the commands that wipe a disk or stop the machine never run, approved
+or not. `sudo` runs only on a computer that offers the `admin` capability, under the same rules as any
+command that hides what it runs (a card each time, none on `full`); elsewhere it is refused with where
+to switch it on. The reply the
 card sends is `Computer access: **APPROVED** — #studio-pc` (or `DECLINED`), read by
 `parseComputerAccessDecision` of `@rerun/contracts`. The card's own result carries
 `card: { computerId, always }`, the program "Always allow" would keep. A computer whose `unattended`
@@ -476,7 +483,9 @@ written at once, so a reorder is a `PUT` of the new order.
 
 Up to 5 backups. `400` for the `rerun` connection (the credit is the `rerunCreditLastResort` switch,
 tried only once every listed backup is out), a duplicate pair or a model the connection does not
-offer; `404` for an unknown connection. Deleting a connection drops its backups.
+offer; `404` for an unknown connection. Deleting a connection drops its backups. A coworker may
+keep a chain of its own instead (`backups` in its config, see [`PATCH /agents/:id`](#patch-agentsid));
+the `rerunCreditLastResort` switch stays this one's for every coworker.
 
 When a run fails on a usage limit and a backup is free (not the subscription that ran out, not
 itself at its limit, usable), the same run carries on there: same run id, same stream, the user
@@ -550,8 +559,9 @@ served on (Anthropic messages, OpenAI responses, OpenAI chat, Google). Every req
 - A refusal is rewritten into a sentence the chat knows: `402` → "OpenCode Console credits used
   up", `429` on Go once the usage read taken on the spot says a window is spent → "OpenCode Go limit
   reached", `401` → "OpenCode key refused".
-- On a model without vision, the `vision_analyze` tool asks another model of the connection that
-  sees, and the computer tools are not offered.
+- On a model without vision, `fs_read` of an image says so instead of showing it, the
+  `vision_analyze` tool asks another model of the connection that sees, and the computer tools are
+  not offered.
 
 ### Grok connections
 
@@ -584,8 +594,8 @@ the proxy asks for.
   send the run to the backups, neither locks a model), a refusal of the allowance neither explains →
   "Grok usage limit reached", a model not served → "Grok plan does not include" and its id, a `401`
   after the refresh → "Grok sign-in refused (401)".
-- Grok 4.5 does not see images: `vision_analyze` asks the first model of the connection that does,
-  and the computer tools are not offered on it.
+- Grok 4.5 does not see images: `fs_read` of an image says so, `vision_analyze` asks the first model
+  of the connection that does, and the computer tools are not offered on it.
 
 ### Custom connections
 
@@ -616,7 +626,11 @@ other than a tab (fetch could not send it).
   and the computer tools are not offered.
 - `wire` is the API the server is spoken to in: `chat` (the default, also when absent) or
   `responses`, for a server whose reasoning models refuse tools over chat (Azure's GPT reasoning
-  models). On `responses` nothing is stored on the server (`store: false`): a thought that comes back
+  models). On `chat`, a model the server refuses with a 400 or a 404 that points at `/responses` gets
+  the same call again over the Responses API. Once it answers there, every later call of that model at
+  that address goes there until the engine restarts; the other models stay on chat. A server that
+  answers `/responses` with a 404 or a 405 gets the refusal of chat back, and nothing is kept. On `responses` every model of the
+  connection goes over the Responses API. Nothing is stored on the server there (`store: false`): a thought that comes back
   encrypted is sent back with the next step, one that comes back without its encrypted content is
   left out of it.
 - A run that cannot reach the server fails with "Could not reach the custom endpoint at
@@ -741,6 +755,13 @@ The `resolved*` fields are what the engine would actually run this agent on once
 ### `PATCH /agents/:id`
 
 Partially update `config.json` and hot-reload the agent. Body = any subset of `config` fields, plus `soul` and `install`. The nested `tools`, `selfImprovement` and `setup` objects are deep-merged, so you can toggle a single flag without resetting the others. `mcpServers` is refused here (`400`): use `PATCH /agents/:id/mcp-servers`. A `timezone` Intl cannot read is refused (`400`). A `pinnedDisplay` that is not `:N` (or null) is refused (`400`).
+
+`backups` is the coworker's own chain of backup models, checked with the rules of
+[`PUT /connections/backups`](#put-connectionsbackups) (`400` for the `rerun` connection, a duplicate or a
+model the connection does not offer, `404` for an unknown connection, up to 5). `null`, the default,
+follows the engine's chain; `[]` gives the coworker no backup of its own, only the Rerun credit when
+`rerunCreditLastResort` is on. Deleting a connection drops it from every chain, and a chain left empty
+goes back to `null`. An exported or imported coworker starts on `null`.
 
 ```json
 { "model": "claude-opus-4-8", "tools": { "shell": false } }

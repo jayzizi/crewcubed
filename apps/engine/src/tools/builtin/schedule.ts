@@ -1,15 +1,15 @@
 import { tool, type ToolSet } from 'ai'
 import { z } from 'zod'
-import { agentScriptInputSchema, providerSchema, scriptOfInput, scriptRunsOnRef, validTimeZone, type AgentScriptInput, type ScheduleScript } from '@rerun/contracts'
+import { engineSlug, agentScriptInputSchema, providerSchema, scriptOfInput, scriptRunsOnRef, validTimeZone, type AgentScriptInput, type ScheduleScript } from '@rerun/contracts'
 import { deleteSchedule, listSchedules, readSchedule, scheduleExists, updateScheduleAt, writeSchedule } from '../../schedules/loader.js'
 import { isValidCron, isValidTimezone, nextRunAt, scheduleTimingText, scheduleWeeksText, scheduleZoneText, weeksRefusal } from '../../schedules/cron.js'
 import { isValidScriptFolder } from '../../schedules/script-run.js'
-import { computerSettingsRefusal, scriptComputer } from '../../schedules/script-remote.js'
+import { computerSettingsRefusal } from '../../remote/policy.js'
+import { scriptComputer } from '../../schedules/script-remote.js'
 import { remoteComputersEnabled } from '../../config/env.js'
 import { refusedCommand } from '../../remote/command-policy.js'
 import { listComputerViews } from '../../remote/registry.js'
 import { assertCommandAllowed } from '../sandbox.js'
-import { slugify } from '../../lib/ids.js'
 import type { RunContext } from '../../runtime/context.js'
 import { PROVIDER_WITHOUT_MODEL, pinnedModel } from './automation-model.js'
 import { unknownComputer } from './remote-common.js'
@@ -65,7 +65,7 @@ async function settledScript(ctx: RunContext, command: string, input: AgentScrip
     if (!cfg.remoteComputers || !remoteComputersEnabled()) return { refusal: 'You do not reach the linked computers, so you cannot set up a command on one. A member sets it up from the routine in the app.' }
     const { view, known } = await scriptComputer(runsOnRef)
     if (!view) return { refusal: unknownComputer(runsOnRef, known) }
-    const refused = refusedCommand(command)
+    const refused = refusedCommand(command, view)
     if (refused) return { refusal: `Not set up on #${view.handle}: ${refused}.` }
     const script = scriptOfInput(input, current, view.id)
     if ('error' in script) return { refusal: `${script.error}; nothing changed.` }
@@ -93,7 +93,7 @@ export function scheduleTools(ctx: RunContext): ToolSet {
         if (weeksError) return weeksError
         if (runAt && Number.isNaN(new Date(runAt).getTime())) return `Invalid runAt timestamp: ${runAt}`
         if (givenTimezone && !isValidTimezone(givenTimezone)) return `Invalid timezone: ${givenTimezone}. Use an IANA name, e.g. 'Europe/Paris' or 'America/New_York'.`
-        const slug = slugify(name)
+        const slug = engineSlug(name)
         // A script never runs a model: a script block next to one is a field the model filled, not a command.
         const namesModel = Boolean(provider || model || checkIn)
         const scriptInput = namesModel ? undefined : script

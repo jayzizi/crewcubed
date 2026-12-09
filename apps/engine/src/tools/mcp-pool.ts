@@ -69,7 +69,7 @@ const keyOf = (agentId: string, name: string) => `${agentId}\u0000${name}`
 // Anything that changes how the server is dialed: a refreshed OAuth bearer, an edited command, a
 // new agent key. The connection opened with the old values is dropped for a new one.
 function fingerprintOf(server: McpServer, spawn: McpSpawn): string {
-    const dialed = [resolveTransport(server), server.command, server.args, server.env, server.url, server.headers, spawn.cwd, spawn.env]
+    const dialed = [resolveTransport(server), server.command, server.args, server.env, server.url, server.headers, spawn.cwd, spawn.env, server.runsOn]
     return createHash('sha256').update(JSON.stringify(dialed)).digest('hex')
 }
 
@@ -183,12 +183,12 @@ export async function pooledMcpServers(agent: LoadedAgent): Promise<PooledMcp[]>
 }
 
 // For the providers the engine drives itself: the servers' tools, served by the pooled connections.
-export function pooledMcpToolSet(servers: PooledMcp[]): ToolSet {
+export function pooledMcpToolSet(servers: PooledMcp[], schemaOnError = false): ToolSet {
     const tools: ToolSet = {}
     for (const server of servers)
         Object.assign(
             tools,
-            mcpToolSet(server.name, server.tools, (name, args) => server.call(name, args, MCP_TOOL_CALL_OPTIONS))
+            mcpToolSet(server.name, server.tools, (name, args) => server.call(name, args, MCP_TOOL_CALL_OPTIONS), schemaOnError)
         )
     return tools
 }

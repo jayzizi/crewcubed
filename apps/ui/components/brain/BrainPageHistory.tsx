@@ -6,9 +6,12 @@ import { PageColumn } from '@/components/brain/BrainPageParts'
 import { BrainTopBar } from '@/components/brain/BrainTopBar'
 import { ConfirmDialog } from '@/components/dialogs/ConfirmDialog'
 import { Button } from '@/components/ui/button'
+import { ReadError } from '@/components/ui/read-error'
 import { Skeleton } from '@/components/ui/skeleton'
-import { brainAuthorLabel, isCardType } from '@/lib/brain/labels'
+import { isCardType } from '@/lib/brain/labels'
+import { useBrainAuthorLabel } from '@/components/brain/BrainItemProperties'
 import { BRAIN_PAGE_ICONS } from '@/lib/brain/page-icons'
+import { useActionRead } from '@/hooks/useActionRead'
 import { ArrowLeftIcon } from '@/lib/icons'
 import { fullDateTime, shortRelativeTime } from '@/lib/time'
 import { cn } from '@/lib/utils'
@@ -43,24 +46,20 @@ function PreviewSkeleton() {
 // left, who changed it and when on the right.
 export function BrainPageHistory({ page, revisions, titles, onBack, onOpenPage, onOpenFile, onRestore }: BrainPageHistoryProps) {
     const t = useTranslations('brain')
+    const authorLabel = useBrainAuthorLabel()
     const locale = useLocale()
     const [selectedId, setSelectedId] = useState<string | null>(revisions[0]?.id ?? null)
-    const [preview, setPreview] = useState<{ id: string; content: string } | null>(null)
     const [restoring, setRestoring] = useState(false)
 
     const selected = revisions.find(revision => revision.id === selectedId) ?? null
     const isCurrent = selected !== null && selected.id === revisions[0]?.id && selected.hash === page.hash
 
-    useEffect(() => {
-        if (!selectedId) return
-        let cancelled = false
-        readBrainRevisionAction(page.slug, selectedId).then(found => {
-            if (!cancelled) setPreview({ id: selectedId, content: found?.content ?? '' })
-        })
-        return () => {
-            cancelled = true
-        }
-    }, [page.slug, selectedId])
+    // A version the engine cannot give back is said, never shown as an empty page.
+    const preview = useActionRead(selectedId ? `${page.slug}:${selectedId}` : null, async () => {
+        const found = selectedId ? await readBrainRevisionAction(page.slug, selectedId) : null
+        if (!found) throw new Error('revision unreadable')
+        return found.content
+    })
 
     // Escape steps back to the page rather than closing the whole Brain.
     useEffect(() => {
@@ -112,12 +111,16 @@ export function BrainPageHistory({ page, revisions, titles, onBack, onOpenPage, 
                     <div className="min-h-0 flex-1 overflow-y-auto">
                         {!selected ? (
                             <p className="p-6 text-sm text-muted-foreground">{t('history.empty')}</p>
-                        ) : preview?.id !== selected.id ? (
+                        ) : preview.error ? (
+                            <PageColumn>
+                                <ReadError error={preview.error} onRetry={preview.retry} />
+                            </PageColumn>
+                        ) : preview.data === undefined ? (
                             <PreviewSkeleton />
                         ) : (
                             <PageColumn>
                                 <h1 className="text-[2rem] font-semibold leading-tight tracking-tight">{selected.title}</h1>
-                                <BrainEditor key={selected.id} className="mt-6" content={preview.content} editable={false} titles={titles} onOpenPage={onOpenPage} onOpenFile={onOpenFile} />
+                                <BrainEditor key={selected.id} className="mt-6" content={preview.data} editable={false} titles={titles} onOpenPage={onOpenPage} onOpenFile={onOpenFile} />
                             </PageColumn>
                         )}
                     </div>
@@ -137,7 +140,7 @@ export function BrainPageHistory({ page, revisions, titles, onBack, onOpenPage, 
                                     {index === 0 && revision.hash === page.hash ? t('history.currentShort') : shortRelativeTime(revision.createdAt, locale)}
                                 </span>
                                 <span className="block truncate text-xs text-muted-foreground">
-                                    {revision.proposalId ? t('history.authorFromProposal', { author: brainAuthorLabel(revision.author, t) }) : brainAuthorLabel(revision.author, t)}
+                                    {revision.proposalId ? t('history.authorFromProposal', { author: authorLabel(revision.author) }) : authorLabel(revision.author)}
                                 </span>
                             </button>
                         ))}

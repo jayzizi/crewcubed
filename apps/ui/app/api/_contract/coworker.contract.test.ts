@@ -361,6 +361,14 @@ describe('a coworker in the mobile app', () => {
             expect(models).toMatchObject({ pinned: { connectionId: 'cnx-oc', model: 'go/glm-5.3' }, resolved: { connectionId: 'cnx-oc', model: 'go/glm-5.3' }, boxDefault: { connectionId: 'cnx-oc', model: 'go/deepseek-v4-pro' } })
         })
 
+        it("says which backup chain it follows, its own or the workspace's (RER-747)", async () => {
+            const { GET } = await import('@/app/api/v1/agents/[id]/models/route')
+            const backups = async () => ((await expectContract(mobileApi.getAgentModels, await callRoute(GET, mobileApi.getAgentModels, { params: { id: SCOUT }, client: CURRENT_IOS }))) as z.infer<typeof agentModelsSchema>).backups
+            expect(await backups()).toEqual({ own: false, chain: [], rerunCredit: false })
+            vi.mocked(engine.getAgent).mockResolvedValueOnce({ ...scoutDetail, config: { ...scoutDetail.config, backups: [{ connectionId: 'cnx-oc', model: 'go/deepseek-v4-pro' }] } })
+            expect(await backups()).toEqual({ own: true, chain: [{ connectionId: 'cnx-oc', model: 'go/deepseek-v4-pro' }], rerunCredit: false })
+        })
+
         it('shows how much of each subscription and of the Rerun credit of the month is used, and when it resets', async () => {
             const inTwoHours = new Date(Date.now() + 2 * 3_600_000).toISOString()
             const withUsage = connectionsListSchema.parse({
@@ -483,6 +491,14 @@ describe('a coworker in the mobile app', () => {
         })
         const older = await callRoute(GET, mobileApi.listGeneralThreads, { params: { id: SCOUT }, query: { before: '2026-11-18T08:00:00.000Z' } })
         expect(await expectContract(mobileApi.listGeneralThreads, older)).toEqual({ threads: [], before: null })
+    })
+
+    it('lists only the threads of the origin asked for', async () => {
+        const { GET } = await import('@/app/api/v1/agents/[id]/threads/route')
+        const chats = await callRoute(GET, mobileApi.listGeneralThreads, { params: { id: SCOUT }, query: { origin: 'chat' } })
+        expect(await expectContract(mobileApi.listGeneralThreads, chats)).toMatchObject({ threads: [{ id: THREAD }], before: null })
+        const webhooks = await callRoute(GET, mobileApi.listGeneralThreads, { params: { id: SCOUT }, query: { origin: 'webhook' } })
+        expect(await expectContract(mobileApi.listGeneralThreads, webhooks)).toEqual({ threads: [], before: null })
     })
 
     it('lists its files, newest first, without the hidden folders nor the dependencies', async () => {

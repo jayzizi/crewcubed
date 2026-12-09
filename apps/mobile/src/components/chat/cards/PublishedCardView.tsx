@@ -1,4 +1,4 @@
-import { publishedHostOf, type PublishedAccessMode, type PublishedLink } from '@rerun/contracts'
+import { publishedHostOf, publishedShowsLive, type PublishCard, type PublishedAccessMode, type PublishedLink } from '@rerun/contracts'
 import * as Clipboard from 'expo-clipboard'
 import { useEffect, useState } from 'react'
 import { Alert, View } from 'react-native'
@@ -15,7 +15,7 @@ import { useTheme } from '@/theme/theme'
 import { fonts, radius, spacing } from '@/theme/tokens'
 
 import { AuthedImage, useCaller } from './CardParts'
-import type { PublishCard } from './cards'
+import { ACCESS_SYMBOLS, PublishedPageView } from './PublishedPageView'
 
 const THUMB = 52
 const ACCESS_BADGE = 22
@@ -24,8 +24,6 @@ const THUMBNAIL_POLL_MS = 3_000
 const CAPTURE_WINDOW_MS = 90_000
 
 export type Answer = 'public' | 'kept'
-
-const ACCESS_SYMBOLS: Record<PublishedAccessMode, IconName> = { public: 'globe', workspace: 'users', password: 'lock', invited: 'mail' }
 
 function kindSymbol(link: Pick<PublishedLink, 'contentType' | 'path'> & { kind?: PublishedLink['kind'] }): IconName {
     const type = link.contentType
@@ -36,7 +34,7 @@ function kindSymbol(link: Pick<PublishedLink, 'contentType' | 'path'> & { kind?:
     return 'file'
 }
 
-export type PublishedRowProps = {
+type PublishedRowProps = {
     title: string
     url: string
     access: PublishedAccessMode
@@ -55,7 +53,7 @@ export type PublishedRowProps = {
 
 // The link a coworker published, on the muted surface of the thread's cards: its thumbnail with who can
 // open it, its title and host, Copy and Open, then the public link it asked for, or how that was settled.
-export function PublishedRow({ title, url, access, thumbnailUrl, symbol, coworkerName, workspaceName, pending, answering, settled, copied, onCopy, onOpen, onAnswer }: PublishedRowProps) {
+function PublishedRow({ title, url, access, thumbnailUrl, symbol, coworkerName, workspaceName, pending, answering, settled, copied, onCopy, onOpen, onAnswer }: PublishedRowProps) {
     const theme = useTheme()
     const t = useTranslations('mobileCards.published')
     return (
@@ -84,27 +82,40 @@ export function PublishedRow({ title, url, access, thumbnailUrl, symbol, coworke
                     <Button size="sm" variant="outline" iconOnly symbol="arrow-up-right" label={t('open')} onPress={onOpen} />
                 </View>
             </View>
-            {pending ? (
-                <>
-                    <AppText variant="footnote">{t('asksPublic', { coworker: coworkerName })}</AppText>
-                    <View style={{ flexDirection: 'row', gap: spacing.sm }}>
-                        <Button size="sm" variant="outline" stretch label={t('keepPrivate')} loading={answering === 'kept'} disabled={answering === 'public'} onPress={() => onAnswer('kept')} />
-                        <Button size="sm" stretch symbol="globe" label={t('makePublic')} loading={answering === 'public'} disabled={answering === 'kept'} onPress={() => onAnswer('public')} />
-                    </View>
-                </>
-            ) : settled ? (
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                    <Icon name={settled.answer === 'public' ? 'check' : 'lock'} size={14} color={theme.mutedForeground} />
-                    <AppText variant="footnote" tone="muted" style={{ flex: 1 }}>
-                        {settled.answer === 'public' ? (settled.byYou ? t('madePublicByYou') : t('madePublic')) : t('keptFor', { workspace: workspaceName })}
-                    </AppText>
-                </View>
-            ) : null}
+            <AccessRequest coworkerName={coworkerName} workspaceName={workspaceName} pending={pending} answering={answering} settled={settled} onAnswer={onAnswer} />
         </View>
     )
 }
 
-export function UnpublishedRow({ title }: { title: string }) {
+type AccessRequestProps = Pick<PublishedRowProps, 'coworkerName' | 'workspaceName' | 'pending' | 'answering' | 'settled' | 'onAnswer'>
+
+// The public link a coworker asked for, or how that was settled.
+function AccessRequest({ coworkerName, workspaceName, pending, answering, settled, onAnswer }: AccessRequestProps) {
+    const theme = useTheme()
+    const t = useTranslations('mobileCards.published')
+    if (pending) {
+        return (
+            <>
+                <AppText variant="footnote">{t('asksPublic', { coworker: coworkerName })}</AppText>
+                <View style={{ flexDirection: 'row', gap: spacing.sm }}>
+                    <Button size="sm" variant="outline" stretch label={t('keepPrivate')} loading={answering === 'kept'} disabled={answering === 'public'} onPress={() => onAnswer('kept')} />
+                    <Button size="sm" stretch symbol="globe" label={t('makePublic')} loading={answering === 'public'} disabled={answering === 'kept'} onPress={() => onAnswer('public')} />
+                </View>
+            </>
+        )
+    }
+    if (!settled) return null
+    return (
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+            <Icon name={settled.answer === 'public' ? 'check' : 'lock'} size={14} color={theme.mutedForeground} />
+            <AppText variant="footnote" tone="muted" style={{ flex: 1 }}>
+                {settled.answer === 'public' ? (settled.byYou ? t('madePublicByYou') : t('madePublic')) : t('keptFor', { workspace: workspaceName })}
+            </AppText>
+        </View>
+    )
+}
+
+function UnpublishedRow({ title }: { title: string }) {
     const theme = useTheme()
     const t = useTranslations('mobileCards.published')
     return (
@@ -122,6 +133,7 @@ export function UnpublishedRow({ title }: { title: string }) {
 // The tool output only tells what the link was at the time of the call: the card reads it again, so a
 // change made since (here, on the web, or a link taken down) shows, as the web's card does.
 export function PublishedCardView({ card, coworkerName }: { card: PublishCard; coworkerName: string }) {
+    const theme = useTheme()
     const t = useTranslations('mobileCards.published')
     const { me } = useAuth()
     const caller = useCaller()
@@ -129,6 +141,7 @@ export function PublishedCardView({ card, coworkerName }: { card: PublishCard; c
     const [answer, setAnswer] = useState<Answer | null>(null)
     const [answering, setAnswering] = useState<Answer | null>(null)
     const [copied, setCopied] = useState(false)
+    const [liveUnavailable, setLiveUnavailable] = useState(false)
     const accessToken = caller?.accessToken
     const workspaceId = caller?.workspaceId
     const slug = card.slug
@@ -192,6 +205,22 @@ export function PublishedCardView({ card, coworkerName }: { card: PublishCard; c
         }
     }
 
+    const workspaceName = me?.workspace.name || t('fallbackWorkspace')
+    const settled = settledAnswer ? { answer: settledAnswer, byYou: answer !== null } : null
+
+    if (publishedShowsLive(card, live) && !liveUnavailable) {
+        return (
+            <View style={{ gap: spacing.sm }}>
+                <PublishedPageView slug={slug} url={url} access={access} workspaceName={workspaceName} onUnavailable={() => setLiveUnavailable(true)} />
+                {(pending || settled) && (
+                    <View style={{ gap: 10, padding: spacing.md, borderRadius: radius.lg, borderCurve: 'continuous', backgroundColor: theme.muted }}>
+                        <AccessRequest coworkerName={coworkerName || t('fallbackCoworker')} workspaceName={workspaceName} pending={pending} answering={answering} settled={settled} onAnswer={choice => void respond(choice)} />
+                    </View>
+                )}
+            </View>
+        )
+    }
+
     return (
         <PublishedRow
             title={live?.title ?? card.title}
@@ -200,10 +229,10 @@ export function PublishedCardView({ card, coworkerName }: { card: PublishCard; c
             thumbnailUrl={live?.thumbnailUrl ?? null}
             symbol={kindSymbol(live ?? { contentType: '', path: card.path })}
             coworkerName={coworkerName || t('fallbackCoworker')}
-            workspaceName={me?.workspace.name || t('fallbackWorkspace')}
+            workspaceName={workspaceName}
             pending={pending}
             answering={answering}
-            settled={settledAnswer ? { answer: settledAnswer, byYou: answer !== null } : null}
+            settled={settled}
             copied={copied}
             onCopy={() => {
                 void Clipboard.setStringAsync(url)

@@ -12,10 +12,11 @@ const LABELLED_TOOLS = [
     'team_list_runs', 'team_get_run', 'ai_status', 'schedule_list', 'schedule_create', 'schedule_update', 'schedule_delete', 'trigger_list', 'trigger_create',
     'trigger_get', 'trigger_update', 'trigger_rotate_token', 'trigger_delete', 'skill_list', 'skill_read', 'skill_read_file', 'skill_write_file',
     'skill_delete_file', 'skill_create', 'skill_import', 'skill_edit', 'skill_update', 'skill_delete', 'skill_propose', 'skill_brain_list', 'skill_brain_join', 'skill_share', 'soul_update',
-    'verbosity_set', 'tool_install', 'mcp_register', 'mcp_login', 'mcp_login_complete', 'mcp_status', 'mcp_search', 'tool_search', 'card_table', 'card_file', 'image_generation', 'table_view_save',
+    'verbosity_set', 'tool_install', 'mcp_register', 'mcp_login', 'mcp_login_complete', 'mcp_status', 'mcp_search', 'tool_search', 'ToolSearch', 'card_table', 'card_file', 'image_generation', 'table_view_save',
     'table_view_delete', 'rerun_hub_service_search', 'rerun_hub_service_details', 'rerun_hub_service_install', 'rerun_hub_service_list_installed',
-    'rerun_hub_service_uninstall', 'rerun_hub_publish_file', 'rerun_hub_unpublish_file', 'rerun_hub_list_published', 'rerun_hub_search_docs', 'task_complete', 'list_spaces',
-    'list_agents', 'get_agent', 'create_agent', 'update_agent', 'delete_agent', 'list_ai_connections', 'set_default_model', 'list_skills',
+    'rerun_hub_service_uninstall', 'rerun_hub_board_look', 'rerun_hub_board_move', 'rerun_hub_publish_file', 'rerun_hub_unpublish_file', 'rerun_hub_list_published', 'rerun_hub_show_published', 'rerun_hub_search_docs',
+    'task_complete', 'list_spaces',
+    'list_agents', 'get_agent', 'create_agent', 'update_agent', 'delete_agent', 'list_ai_connections', 'set_default_model', 'set_backup_models', 'list_skills',
     'get_skill', 'upsert_skill', 'delete_skill', 'list_brain_skills', 'share_skill_to_brain', 'set_brain_skill_audience', 'delete_brain_skill', 'list_schedules', 'upsert_schedule', 'run_schedule_now', 'delete_schedule', 'list_runs', 'get_run', 'cancel_run',
     'search_connectors', 'list_agent_connectors', 'attach_connector', 'detach_connector', 'list_vault', 'attach_vault_entry', 'detach_vault_entry', 'share_vault_entry', 'rename_vault_entry', 'delete_vault_entry', 'add_vault_entry', 'open_vault', 'send_message', 'list_pending_cards', 'answer_card', 'create_boxes', 'build_team', 'write_agent',
     'rename_box', 'delete_box', 'focus_agent', 'show_agents', 'open_connector_setup', 'offer_subscription', 'open_settings', 'recenter_board', 'open_brain_page',
@@ -34,8 +35,8 @@ const ACTIVE_TOOLS = [
     'shared_search', 'browser_navigate', 'computer', 'computer_open_app', 'web_fetch', 'web_search', 'WebSearch', 'leads_people_search',
     'leads_email_find', 'leads_email_verify', 'leads_phone_find', 'google_serp', 'google_maps_search', 'download', 'memory_write', 'memory_recall',
     'brain_search', 'brain_read', 'brain_propose', 'brain_write', 'vision_analyze', 'image_generation', 'delegate_tasks', 'call_agent', 'team_status', 'team_list_runs',
-    'team_get_run', 'ai_status', 'skill_read', 'skill_read_file', 'skill_create', 'skill_edit', 'skill_update', 'skill_brain_join', 'skill_share', 'mcp_search', 'tool_search', 'rerun_hub_service_search',
-    'rerun_hub_service_install', 'list_agents', 'create_agent', 'update_agent', 'send_message', 'list_pending_cards', 'answer_card', 'build_team', 'search_docs', 'rerun_hub_search_docs', 'analyze_website', 'save_company_website',
+    'team_get_run', 'ai_status', 'skill_read', 'skill_read_file', 'skill_create', 'skill_edit', 'skill_update', 'skill_brain_join', 'skill_share', 'mcp_search', 'tool_search', 'ToolSearch', 'rerun_hub_service_search',
+    'rerun_hub_service_install', 'rerun_hub_board_look', 'rerun_hub_board_move', 'list_agents', 'create_agent', 'update_agent', 'send_message', 'list_pending_cards', 'answer_card', 'build_team', 'search_docs', 'rerun_hub_search_docs', 'analyze_website', 'save_company_website',
     'list_templates', 'propose_plan', 'install_template', 'remote_computers', 'remote_exec', 'remote_screen',
 ] as const
 
@@ -135,4 +136,17 @@ export function toolHeadline(input: unknown, agentName?: string): string | undef
     if (typeof args.tool === 'string' && argsOf(args.arguments)) return toolHeadline(args.arguments)
     const named = HEADLINE_ARGS.map(name => args[name]).find(isReadable)
     return named ?? (agentName || Object.values(args).find(isReadable))
+}
+
+const IMAGE_PATH = /\.(png|jpe?g|gif|webp|avif|bmp)$/i
+
+// The image a step looks at, and whether it already exists: a screenshot is only on disk once the
+// browser has taken it, while the file vision_analyze opens is there from the start.
+export function toolImagePathOf(toolName: string, input: unknown, done: boolean): string | null {
+    const args = argsOf(input)
+    if (!args) return null
+    const path = toolName === 'vision_analyze' ? args.imagePath : toolName === 'browser_navigate' ? args.screenshotPath : toolName === 'fs_read' ? args.path : undefined
+    if (typeof path !== 'string' || !IMAGE_PATH.test(path.trim())) return null
+    if (toolName === 'browser_navigate' && !done) return null
+    return path.trim()
 }

@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { siteOfInput } from './browser-sites.js'
 import { coworkerLookSchema } from './coworker-look.js'
 import { OPENCODE_DEFAULT_MODEL } from './opencode.js'
 import { reasoningEffortSchema } from './reasoning-effort.js'
@@ -18,6 +19,8 @@ export const mcpServerSchema = z.object({
     url: z.string().optional(),
     env: z.record(z.string(), z.string()).default({}),
     headers: z.record(z.string(), z.string()).default({}),
+    // The linked computer a stdio server runs on, by its id; absent, it runs on the workspace's machine.
+    runsOn: z.string().min(1).max(64).optional(),
 })
 export type McpServer = z.infer<typeof mcpServerSchema>
 export const strictMcpServerSchema = mcpServerSchema.extend({ name: mcpServerNameSchema })
@@ -36,6 +39,8 @@ export const toolsSchema = z.object({
     delegate: z.boolean().default(true),
     callAgent: z.boolean().default(true),
     team: z.boolean().default(true),
+    // Off until a person switches it on: a coworker that creates coworkers adds to the team and the plan.
+    createAgent: z.boolean().default(false),
     aiProviders: z.boolean().default(true),
     browser: z.boolean().default(true),
     vision: z.boolean().default(true),
@@ -71,6 +76,10 @@ export type SelfImprovement = z.infer<typeof selfImprovementSchema>
 
 export type SelfImprovementKey = keyof SelfImprovement
 export const SELF_IMPROVEMENT_KEYS = Object.keys(selfImprovementSchema.shape) as SelfImprovementKey[]
+
+// The capabilities an agent in `readOnly` never has, whatever its switches say: what runs commands,
+// acts outside or writes beyond its own notes. `self` is `selfImprovement.enabled`.
+export const READ_ONLY_OFF_TOOLS: readonly (ToolKey | 'self')[] = ['shell', 'computer', 'remoteComputers', 'sharedDb', 'schedule', 'trigger', 'callAgent', 'createAgent', 'delegate', 'paidData', 'hub', 'self']
 
 export const providerSchema = z.enum(['rerun', 'anthropic', 'claude', 'codex', 'openai', 'google', 'openrouter', 'opencode', 'custom', 'grok'])
 export type Provider = z.infer<typeof providerSchema>
@@ -160,6 +169,14 @@ export type Proactive = z.infer<typeof proactiveSchema>
 
 export const PINNED_DISPLAY_PATTERN = /^:\d+$/
 
+// The pair a box runs when an agent names no model of its own. One record for the whole box rather
+// than a flag on each connection.json: "exactly one of them is true" is an invariant nothing can
+// hold across N independent writes, and the default is a pair anyway.
+export const boxDefaultModelSchema = z.object({ connectionId: z.string(), model: z.string() })
+export type BoxDefaultModel = z.infer<typeof boxDefaultModelSchema>
+
+export const MAX_BOX_BACKUPS = 5
+
 export const agentConfigSchema = z.object({
     name: z.string(),
     // `foreman` is the one built-in agent each engine writes for itself at boot. Never settable
@@ -203,7 +220,22 @@ export const agentConfigSchema = z.object({
     // Set when the user picks "Always allow" on a spend approval: paid data then runs without asking
     // again, which is what lets a delegate spend credit with nobody watching.
     paidDataAlwaysAllow: z.boolean().default(false),
+    // The sites its browser may open, each with its subdomains (`siteAllows`); empty opens every site.
+    // Only the browser: web_fetch, download and the shell are not held to it.
+    browserAllowedSites: z.array(z.string().refine(site => siteOfInput(site) === site, 'must be a site like yorby.ai')).default([]),
+    // Its browser leaves a cookie banner on the page instead of accepting it, for whoever must see a site
+    // as a first visitor does (a privacy audit). A call of browser_navigate may still say otherwise.
+    browserKeepConsentBanners: z.boolean().default(false),
+    // Every visit of its browser starts from a throwaway profile, without the cookies and sign-ins its own
+    // profile keeps, which stays untouched. A call of browser_navigate may still say otherwise.
+    browserFreshSession: z.boolean().default(false),
+    // Where its runs go once the subscription they run on is out, in order. Null follows the box's chain;
+    // an empty list gives it none of its own. The Rerun credit stays the box's switch either way.
+    backups: z.array(boxDefaultModelSchema).max(MAX_BOX_BACKUPS).nullable().default(null),
     proactive: proactiveSchema.prefault({}),
+    // Reads and writes nothing outside: the families of READ_ONLY_OFF_TOOLS are off, its file tools
+    // only read, and an app it is connected to only answers the actions that read.
+    readOnly: z.boolean().default(false),
     // A self-hosted setting: the X display this agent always draws on (":0", the machine's own
     // screen, or a fixed ":N" the engine starts an Xvfb on). Null takes the engine's DISPLAY, or an
     // Xvfb on the first free number. It names this machine, so a copy never carries it.

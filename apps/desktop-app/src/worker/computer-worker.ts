@@ -1,7 +1,7 @@
 import { mkdir, stat } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import { isAbsolute, join, resolve } from 'node:path'
-import { REMOTE_METHOD_CAPABILITY, REMOTE_METHODS, type RemoteCapability, type RemoteFacts, type RemoteMethod, type RemoteRequestFrame, type RemoteScreenEndReason } from '@rerun/contracts'
+import { asksForSudo, REMOTE_METHOD_CAPABILITY, REMOTE_METHODS, type RemoteCapability, type RemoteFacts, type RemoteMethod, type RemoteRequestFrame, type RemoteScreenEndReason } from '@rerun/contracts'
 import { CHANNEL_IDENTITIES } from '../shared/channels'
 import type { ActivityEntry, WorkerLink, WorkerLinkState, WorkerLocalSettings, WorkerToMain } from '../shared/remote-worker'
 import { ActivityLog } from './activity'
@@ -12,11 +12,12 @@ import { Jobs } from './jobs'
 import { randomBytes } from 'node:crypto'
 import { LinkConnection } from './link-connection'
 import { resolveLoginEnv } from './login-env'
+import { McpProcs } from './mcp-procs'
 import { runCommand, shellFor, type ShellSpec } from './shell'
 
 // What this build of the worker can do. A capability the person switched off in the app is left out
 // of what the computer offers, and refused if the engine asks anyway.
-export const WORKER_CAPABILITIES: readonly RemoteCapability[] = ['shell', 'files', 'jobs', 'screen']
+const WORKER_CAPABILITIES: readonly RemoteCapability[] = ['shell', 'files', 'jobs', 'screen', 'mcp', 'admin']
 
 const PRODUCT_NAME = CHANNEL_IDENTITIES[__RERUN_CHANNEL__].productName
 
@@ -46,6 +47,7 @@ export class ComputerWorker {
     private facts: Promise<RemoteFacts> | null = null
     private readonly files: ComputerFiles
     private readonly jobs: Jobs
+    private readonly mcp: McpProcs
     private readonly resendTimers = new Map<string, NodeJS.Timeout>()
 
     constructor(private readonly options: ComputerWorkerOptions) {
@@ -59,11 +61,13 @@ export class ComputerWorker {
             dir: join(options.dataDir, 'jobs'),
             shell: () => this.shell,
             env: () => this.env,
+            sudoPassword: command => this.sudoPasswordFor(command),
             platform: this.platform,
             onFinished: job => this.tellJobFinished(job.computerId, job.id),
             onCountChange: running => this.jobCountChanged(running),
         })
         void this.jobs.load().then(() => this.jobCountChanged(this.jobs.count()))
+        this.mcp = new McpProcs({ env: () => this.env, platform: this.platform, tell: (computerId, frame) => this.links.get(computerId)?.send(frame) })
     }
 
     private jobCountChanged(running: number): void {
@@ -96,6 +100,12 @@ export class ComputerWorker {
         void this.jobs.acknowledge(jobId)
     }
 
+    // The sudo password, for a command that runs sudo where the person switched Admin commands on only.
+    private sudoPasswordFor(command: string): string | null {
+        const password = this.settings.sudoPassword
+        return password && this.capabilities().includes('admin') && asksForSudo(command) ? password : null
+    }
+
     capabilities(): RemoteCapability[] {
         return WORKER_CAPABILITIES.filter(capability => this.settings.capabilities.includes(capability))
     }
@@ -107,6 +117,7 @@ export class ComputerWorker {
             if (next && next.token === connection.link.token && next.hubOrigin === connection.link.hubOrigin) continue
             connection.stop()
             this.links.delete(id)
+            this.mcp.stopLink(id)
         }
         for (const link of links) {
             if (this.links.has(link.computerId)) continue
@@ -139,11 +150,13 @@ export class ComputerWorker {
             for (const controller of this.running.values()) controller.abort()
             void this.jobs.stopAll()
         }
+        if (settings.paused || !settings.capabilities.includes('mcp')) this.mcp.stopAll()
     }
 
     shutdown(): void {
         for (const controller of this.running.values()) controller.abort()
         void this.jobs.stopAll()
+        this.mcp.stopAll()
         for (const timer of this.resendTimers.values()) clearTimeout(timer)
         for (const connection of this.links.values()) connection.stop()
         this.links.clear()
@@ -155,6 +168,7 @@ export class ComputerWorker {
 
     private linkChanged(state: WorkerLinkState): void {
         if (state.status === 'revoked') this.options.send({ type: 'revoked', computerId: state.computerId })
+        if (state.status !== 'online') this.mcp.stopLink(state.computerId)
         this.publishState()
     }
 
@@ -211,6 +225,9 @@ export class ComputerWorker {
         if (method.startsWith('fs.')) return this.file(method, params, link)
         if (method.startsWith('job.')) return this.job(method, params, link)
         if (method.startsWith('screen.')) return this.screen(method, params, link)
+        if (method === 'mcp.send') return this.mcp.send(link.computerId, params.procId as string, params.data as string)
+        if (method === 'mcp.stop') return this.mcp.stop(link.computerId, params.procId as string)
+        if (method === 'mcp.start') return this.startMcp(params as { procId: string; command: string; args: string[]; env: Record<string, string>; cwd?: string; author?: string }, link)
         throw new RemoteFailure('unsupported', `This computer does not run ${method} yet. Update ${PRODUCT_NAME} on it.`)
     }
 
@@ -289,6 +306,20 @@ export class ComputerWorker {
         }
     }
 
+    // The arguments stay out of the activity: the engine resolved the server's secrets into them.
+    private async startMcp(params: { procId: string; command: string; args: string[]; env: Record<string, string>; cwd?: string; author?: string }, link: WorkerLink) {
+        const base = { computerId: link.computerId, author: params.author ?? null, kind: 'mcp' as const, summary: `MCP server ${summarize(params.command)}` }
+        try {
+            const cwd = await this.resolveCwd(params.cwd)
+            const result = await this.mcp.start(link.computerId, { procId: params.procId, command: params.command, args: params.args, env: params.env, cwd })
+            this.record({ ...base, outcome: 'ok' })
+            return result
+        } catch (err) {
+            this.record({ ...base, outcome: 'failed' })
+            throw err
+        }
+    }
+
     private async exec(params: { execId: string; command: string; cwd?: string; timeoutMs: number; author?: string }, link: WorkerLink) {
         const base = { computerId: link.computerId, author: params.author ?? null, kind: 'command' as const, summary: summarize(params.command) }
         const cwd = await this.resolveCwd(params.cwd).catch(err => {
@@ -298,7 +329,7 @@ export class ComputerWorker {
         const controller = new AbortController()
         this.running.set(params.execId, controller)
         try {
-            const result = await runCommand({ command: params.command, cwd, env: await this.env, shell: await this.shell, timeoutMs: params.timeoutMs, signal: controller.signal, platform: this.platform })
+            const result = await runCommand({ command: params.command, cwd, env: await this.env, shell: await this.shell, timeoutMs: params.timeoutMs, signal: controller.signal, platform: this.platform, sudoPassword: this.sudoPasswordFor(params.command) })
             this.record({ ...base, outcome: result.exitCode === 0 ? 'ok' : 'failed' })
             if (controller.signal.aborted) throw new RemoteFailure(this.settings.paused ? 'paused' : 'cancelled', this.settings.paused ? `The person paused ${PRODUCT_NAME} on this computer: the command was stopped.` : 'The command was stopped.')
             return result

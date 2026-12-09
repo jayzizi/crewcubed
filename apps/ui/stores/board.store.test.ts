@@ -201,6 +201,16 @@ describe('cancelPlacement', () => {
         expect(useBoardStore.getState().placement).toBeNull()
         expect(actions.installTemplateAction).not.toHaveBeenCalled()
     })
+
+    it('leaves an unplaced coworker picked from the toolbar in place, without deleting it', () => {
+        useBoardStore.setState({ spaces: [space('s1', 0, 7)], agents: [agent('waiting', 's1', UNPLACED_COL, UNPLACED_COL)], placingAgentId: 'waiting' })
+
+        useBoardStore.getState().cancelPlacement()
+
+        expect(useBoardStore.getState().placingAgentId).toBeNull()
+        expect(useBoardStore.getState().agents.map(a => a.id)).toEqual(['waiting'])
+        expect(db.fake.chainsOn('agents')).toEqual([])
+    })
 })
 
 describe('moveSpace', () => {
@@ -792,6 +802,54 @@ describe('markSessionsHandled', () => {
     })
 })
 
+describe('a write the board shows before it lands', () => {
+    it('puts back what a failed « Mark as read » cleared, and says so', async () => {
+        useBoardStore.setState({ sessions: [{ id: 'approval', agentId: 'a1', status: 'awaiting_approval' }] as ReturnType<typeof useBoardStore.getState>['sessions'] })
+        db.refusing.add('sessions')
+
+        useBoardStore.getState().markSessionsHandled(['approval'])
+
+        await vi.waitFor(() => expect(toast.error).toHaveBeenCalled())
+        expect(useBoardStore.getState().sessions[0].status).toBe('awaiting_approval')
+    })
+
+    it('gives a coworker its name back when the rename is refused, and says so', async () => {
+        const { renameAgentAction } = await import('@/app/api/_actions/agent.actions')
+        vi.mocked(renameAgentAction).mockRejectedValue(new Error('refused'))
+        useBoardStore.setState({ agents: [agent('writer', 's1', 1, 1)] })
+
+        useBoardStore.getState().renameAgent('writer', 'Scribe')
+        expect(useBoardStore.getState().agents[0].name).toBe('Scribe')
+
+        await vi.waitFor(() => expect(toast.error).toHaveBeenCalled())
+        expect(useBoardStore.getState().agents[0].name).toBe('writer')
+    })
+
+    it('says so when a Box cannot be renamed', async () => {
+        const { renameSpaceAction } = await import('@/app/api/_actions/space.actions')
+        vi.mocked(renameSpaceAction).mockRejectedValue(new Error('refused'))
+        useBoardStore.setState({ spaces: [space('s1', 0, 7)] })
+
+        useBoardStore.getState().renameSpace('s1', 'Sales', ADMIN)
+
+        await vi.waitFor(() => expect(toast.error).toHaveBeenCalled())
+    })
+
+    it('puts a resized Box back to the size it had when the drag started', async () => {
+        useBoardStore.setState({ spaces: [space('s1', 0, 7)] })
+        db.refusing.add('spaces')
+        const store = useBoardStore.getState()
+
+        store._setResizingSpaceId('s1')
+        store._localUpdateSpace('s1', { col_end: 12 })
+        store._setResizingSpaceId(null)
+        store.updateSpace('s1', { col_start: 0, col_end: 12, row_start: 0, row_end: 9 }, ADMIN)
+
+        await vi.waitFor(() => expect(toast.error).toHaveBeenCalled())
+        expect(useBoardStore.getState().spaces[0]).toMatchObject({ col_start: 0, col_end: 7 })
+    })
+})
+
 describe('removeAgent', () => {
     const session = (id: string, agentId: string) => ({ id, agentId, status: 'working' }) as never
 
@@ -815,5 +873,29 @@ describe('removeAgent', () => {
         useBoardStore.getState().removeAgent('gone')
         await vi.waitFor(() => expect(useBoardStore.getState().agents.map(a => a.id)).toEqual(['gone']))
         expect(useBoardStore.getState().sessions.map(s => s.id)).toEqual(['a'])
+    })
+})
+
+describe('reset', () => {
+    it('empties every slice of the board, and keeps the camera counters and the creation frame', () => {
+        useBoardStore.setState({
+            agents: [agent('a1', 's1', 1, 1)],
+            spaces: [space('s1', 0, 9)],
+            hydrated: true,
+            selectedAgentId: 'a1',
+            selectedSpaceId: 's1',
+            startingFirstAgent: true,
+            _movingSpaceId: 's1',
+            recenterSignal: 3,
+            cameraFocus: { agentId: 'a1', nonce: 2 },
+            creationFrame: 'list',
+        })
+        beginTemplate()
+
+        useBoardStore.getState().reset()
+
+        const state = useBoardStore.getState()
+        expect(state).toMatchObject({ agents: [], spaces: [], hydrated: false, selectedAgentId: null, selectedSpaceId: null, placement: null, startingFirstAgent: false, _movingSpaceId: null })
+        expect(state).toMatchObject({ recenterSignal: 3, cameraFocus: { agentId: 'a1', nonce: 2 }, creationFrame: 'list' })
     })
 })

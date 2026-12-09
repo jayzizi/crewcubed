@@ -40,18 +40,34 @@ export function hubTools(ctx: RunContext): ToolSet {
             inputSchema: z.object({ slug: z.string() }),
             execute: ({ slug }) => call('service_uninstall', { slug }),
         }),
+        rerun_hub_board_look: tool({
+            description:
+                'See where you stand on the board: your Box, your cell (col, row; null when you wait off the board), the cells you can stand on, the corners as a person sees them (top, right, bottom, left), who stands where, and the Boxes you can move to on your own. Look before you move.',
+            inputSchema: z.object({}),
+            execute: () => call('board_look', {}),
+        }),
+        rerun_hub_board_move: tool({
+            description:
+                'Move yourself on the board when a person asks you to, never another coworker: to a col and row of your own Box (inside it, not on someone), or to another Box by its name, where you take the first free cell. Only to a Box rerun_hub_board_look lists: anywhere else, ask someone who manages the Boxes to move you from the board.',
+            inputSchema: z.object({
+                col: z.number().int().optional().describe('Column of your new cell, in your Box (from rerun_hub_board_look).'),
+                row: z.number().int().optional().describe('Row of your new cell, in your Box.'),
+                box: z.string().optional().describe('Name of another Box to sit in, instead of a col and row.'),
+            }),
+            execute: ({ col, row, box }) => call('board_move', { col, row, box }),
+        }),
         rerun_hub_publish_file: tool({
             description:
-                `Publish a file or folder from your workspace to a URL the user can open. Use it whenever the user needs to see, open or share something you produced (a page, site, report, chart, PDF, export) instead of saying it is in your workspace. Returns the URL and who can open it. Served as-is, so make it final. A page or site gets its own address${boxBrand().whiteLabel ? '' : ' (https://<slug>.rerun.site) with a "Made with Rerun" badge'}. For several pages, publish the FOLDER with an index.html at its root; never inline images as base64. Re-publishing a path keeps its URL and access. The url of a single file opens a viewer page: give fileUrl, the file itself, to a service that downloads it (an image Instagram fetches). A public link may wait for a person to approve it: say so when the result does. A page that shows or collects data from your database names its tables in \`tables\` and reads them live (how, in \`tables\`): never copy rows into the HTML.`,
+                `Publish a file or folder from your workspace to a URL the user can open. Use it whenever the user needs to see, open or share something you produced (a page, site, report, chart, PDF, export) instead of saying it is in your workspace. Returns the URL and who can open it. Served as-is, so make it final. A page or site gets its own address${boxBrand().whiteLabel ? '' : ' (https://<slug>.rerun.site) with a "Made with Rerun" badge'}. For several pages, publish the FOLDER with an index.html at its root; never inline images as base64. Re-publishing a path keeps its URL and who can open it. The url of a single file opens a viewer page: give fileUrl, the file itself, to a service that downloads it (an image Instagram fetches). A public link may wait for a person to approve it: say so when the result does. A page that shows or collects data from your database names its tables in \`tables\` and reads them live (how, in \`tables\`): never copy rows into the HTML.`,
             inputSchema: z.object({
                 path: z.string().describe('Path to the file or folder in your workspace, e.g. "reports/q2.pdf" or "sites/launch" (a folder needs an index.html at its root).'),
                 slug: z.string().optional().describe('Optional readable name for the URL (lowercase letters, digits, hyphens). A random suffix is appended: "q2-report" gives "q2-report-k3m9xqw7pt". Share the URL returned, never guess it.'),
                 access: z
                     .enum(['public', 'workspace', 'password', 'invited'])
                     .optional()
-                    .describe('Who can open it: "workspace" (members, default), "public", "password" or "invited". Omit on a republish to keep it.'),
-                invite: z.array(z.string()).optional().describe('For "invited": emails or @domains; visitors confirm by email code.'),
-                password: z.string().optional().describe('For "password": tell it to the user, it is never shown again.'),
+                    .describe('Who can open it on its first publish: "workspace" (members, the default), "public", "password" or "invited". A republish keeps the access the link already has, so omit it then: only "public" still asks to open it wider.'),
+                invite: z.array(z.string()).optional().describe('For "invited" on a first publish: emails or @domains; visitors confirm by email code. A republish keeps the link\'s own.'),
+                password: z.string().optional().describe('For "password" on a first publish: tell it to the user, it is never shown again. A republish keeps the link\'s own.'),
                 tables: z
                     .array(
                         z.object({
@@ -80,6 +96,14 @@ export function hubTools(ctx: RunContext): ToolSet {
             inputSchema: z.object({}),
             execute: () => call('list_published', {}),
         }),
+        rerun_hub_show_published: tool({
+            description:
+                'Show the user a published page live in the conversation: the real page, clickable, in a small browser window, so they use it (its buttons, forms, live data) without leaving the chat. Use it when they ask to see, open or use a page that is already published, theirs or another coworker\'s. A page you just published already shows on its own: do not call this right after rerun_hub_publish_file.',
+            inputSchema: z.object({
+                slug: z.string().describe('The slug of the page (from rerun_hub_list_published), or the URL the user gave.'),
+            }),
+            execute: ({ slug }) => call('show_published', { slug }),
+        }),
         rerun_hub_search_docs: tool({
             description:
                 boxBrand().whiteLabel
@@ -104,8 +128,10 @@ export function hubTools(ctx: RunContext): ToolSet {
 
 // The foreman searches and installs from the catalog on itself, and publishes its files, like a
 // coworker. Its docs search is the search_docs of its brief.
-// Its threads are each member's own: archiving them is the member's, in the app.
+// Its threads are each member's own: archiving them is the member's, in the app. It has no cell on
+// the board to look from or move.
+const COWORKER_ONLY_HUB_TOOLS = new Set(['rerun_hub_search_docs', 'rerun_hub_list_threads', 'rerun_hub_archive_thread', 'rerun_hub_board_look', 'rerun_hub_board_move'])
+
 export function foremanHubTools(ctx: RunContext): ToolSet {
-    const { rerun_hub_search_docs: _searchDocs, rerun_hub_list_threads: _listThreads, rerun_hub_archive_thread: _archiveThread, ...coworkerTools } = hubTools(ctx)
-    return coworkerTools
+    return Object.fromEntries(Object.entries(hubTools(ctx)).filter(([name]) => !COWORKER_ONLY_HUB_TOOLS.has(name)))
 }

@@ -20,7 +20,11 @@
         "customizeMe": "저를 꾸며 주세요!",
         "customizeName": "{name} 꾸미기",
         "lookTitle": "{name} 외형",
-        "lookDescription": "색상, 재질, 얼굴"
+        "lookDescription": "색상, 재질, 얼굴",
+        "presets": {
+            "readOnly": "읽기 전용",
+            "chatOnly": "채팅 전용"
+        }
     },
     "agentChatsList": {
         "title": "스레드",
@@ -171,7 +175,8 @@
         "emptyTitle": "아직 MCP 서버가 없어요",
         "emptyDescription": "MCP 서버는 기본 앱 외에 동료에게 도구를 더해 줘요. 하나 추가해서 할 수 있는 일을 늘리세요.",
         "appBadge": "앱",
-        "count": "{count, plural, other {MCP 서버 #개}}"
+        "count": "{count, plural, other {MCP 서버 #개}}",
+        "summaryOnComputer": "{command} · {computer}에서"
     },
     "mcpOAuthAuthorize": {
         "discoveryFailed": "검색 실패",
@@ -222,7 +227,8 @@
         "transportGuessed": "주소로 추정함",
         "incomplete": "각 서버에 이름과 명령 또는 주소를 입력하세요",
         "duplicateName": "이름이 \"{name}\"인 서버가 두 개 있어요",
-        "addServers": "서버 {count}개 추가"
+        "addServers": "서버 {count}개 추가",
+        "runsOnHelper": "해당 컴퓨터에서 {brand} 앱이 실행 중일 때, 설정에서 이 프로그램을 허용한 경우 시작됩니다."
     },
     "mcpVariableToken": {
         "editVariable": "{name} 변수 편집",
@@ -295,6 +301,11 @@
                 "blurb": "웹 페이지 검색 및 읽기",
                 "help": "동료가 인터넷을 검색하고 웹 페이지를 읽어 정보를 찾을 수 있어요."
             },
+            "browser": {
+                "label": "브라우저 사용",
+                "blurb": "실제 브라우저로 사이트 열기",
+                "help": "동료가 실제 Chromium 브라우저에서 페이지를 열 수 있어요. JavaScript나 로그인이 필요한 사이트도 열고, 스크린샷을 찍고, 로그인이나 captcha가 필요할 때 브라우저를 넘겨줄 수 있어요."
+            },
             "memory": {
                 "label": "기억하기",
                 "blurb": "정보 저장 및 불러오기",
@@ -345,6 +356,11 @@
                 "blurb": "루틴과 실행 확인",
                 "help": "동료가 워크스페이스의 다른 동료를 확인할 수 있어요: 상태, 예약 작업, 트리거, 최근 실행, 그리고 실패 원인을 파악할 때 각 실행이 호출한 도구까지요. 아무것도 바꿀 수 없어요. 실행에는 다른 동료가 연결한 앱의 데이터가 담길 수 있어요."
             },
+            "createAgent": {
+                "label": "다른 동료 만들기",
+                "blurb": "Box에 동료 추가",
+                "help": "동료가 워크스페이스의 어떤 Box에든 이름, 역할, 지침을 정해 새 동료를 만들 수 있어요. 새 동료는 이 동료의 기능을 받지만 이 기능은 제외돼요. 직접 요청하지 않았다면 먼저 승인을 요청해요. 기본값은 꺼짐이에요."
+            },
             "aiProviders": {
                 "label": "AI 제공자 보기",
                 "blurb": "사용 중인 모델, 크레딧, 할당량",
@@ -389,11 +405,56 @@
                 "label": "인증 정보 요청",
                 "blurb": "멈추고 키를 안전하게 입력받기",
                 "help": "동료가 멈추고 가려진 입력란으로 API 키나 토큰을 요청할 수 있어요. 값은 동료 변수로 저장되고 대화에는 절대 들어가지 않아요."
+            },
+            "shared": {
+                "label": "공유 파일",
+                "blurb": "모든 동료가 공유하는 파일로 작업",
+                "help": "동료가 워크스페이스의 모든 동료가 공유하는 폴더에서 파일을 열고, 만들고, 편집할 수 있어요."
             }
         },
         "paidDataAlwaysAllow": {
             "label": "묻지 않고 지출",
             "description": "비용 승인을 건너뛰어서, 내가 없는 동안에도 예약 실행과 위임된 작업이 유료 데이터를 쓸 수 있어요."
+        },
+        "keepConsentBanners": {
+            "label": "쿠키 배너 유지",
+            "description": "동의 배너를 페이지에 그대로 두고 아무것도 수락하지 않아, 처음 방문한 사람처럼 사이트를 볼 수 있어요."
+        },
+        "freshSession": {
+            "label": "매번 쿠키 없이 방문 시작",
+            "description": "브라우저에 저장된 쿠키와 로그인 없이 모든 페이지를 열어요. 저장된 쿠키와 로그인은 그대로 유지돼요."
+        },
+        "allowedSites": {
+            "title": "허용된 사이트",
+            "subdomains": "하위 도메인도 포함돼요. Enter를 눌러 추가하세요.",
+            "inputLabel": "허용할 사이트",
+            "placeholderEnter": "사이트 추가 (예: yorby.ai)",
+            "remove": "{site} 제거",
+            "modeAny": "모든 사이트",
+            "modeOnly": "이 사이트만",
+            "invalid": "yorby.ai 같은 사이트를 입력하세요."
+        },
+        "presets": {
+            "label": "프리셋",
+            "full": {
+                "label": "전체 권한",
+                "description": "모든 기능이 켜져 있어요. 읽고, 쓰고, 실행하고, 대신 처리해요."
+            },
+            "readOnly": {
+                "label": "읽기 전용",
+                "description": "파일, 웹, 앱을 읽기만 해요. 쓰기, 전송, 실행은 하지 않아요.",
+                "needsUpdate": "워크스페이스의 머신이 다음 업데이트 후 이 기능을 제공해요.",
+                "notForKind": "Chief of Staff는 도구를 유지합니다. 워크스페이스를 대신 운영하기 때문입니다."
+            },
+            "chatOnly": {
+                "label": "채팅 전용",
+                "description": "기억과 스킬로 대화에서 답해요. 파일, 웹, 명령은 쓰지 않아요."
+            },
+            "custom": {
+                "label": "직접 설정",
+                "description": "아래에서 기능을 하나씩 설정해요."
+            },
+            "readsOnly": "읽기만 해요"
         }
     },
     "agentPanelTriggers": {
@@ -520,10 +581,6 @@
         "script": {
             "runInstead": "대신 모델 없이 명령 실행",
             "instructionInstead": "대신 지시문 작성",
-            "runsOn": "실행 위치",
-            "workspaceMachine": "워크스페이스 머신",
-            "linkedComputer": "{name} (연결된 컴퓨터)",
-            "unlinkedComputer": "더 이상 연결되지 않은 컴퓨터",
             "onlineOnly": "이 컴퓨터가 온라인일 때만 실행돼요.",
             "command": "명령",
             "folder": "폴더",
@@ -1241,7 +1298,6 @@
         "add": "내 보드에 추가"
     },
     "schedule": {
-        "once": "1회 · {date}",
         "onceOn": "1회, {date}",
         "everyMinutes": "{count}분마다",
         "everyDay": "매일 {time}",
@@ -1285,5 +1341,27 @@
         "helper": "Chief of Staff가 나를 어떻게 부르고 어떻게 함께 일할지 정해요. 나만 볼 수 있고, 모든 대화에서 이 지침을 따라요. 최대 {max, number}자.",
         "dialogTitle": "Chief of Staff에게 주는 내 지침",
         "placeholder": "이름으로 부르지 마세요. 답은 짧게 해 주세요."
+    },
+    "coworkerBackups": {
+        "workspaceChain": "워크스페이스 체인",
+        "ownChain": "자체 체인",
+        "editWorkspace": "워크스페이스 체인 편집",
+        "path": {
+            "title": "{model} 소진 시",
+            "main": "메인 모델",
+            "via": "연결: {source}",
+            "notReady": "{source} 준비 안 됨, 건너뜀",
+            "noBackup": "백업 없음: 한도가 초기화될 때까지 실행이 대기해요",
+            "credit": "{brand} 크레딧",
+            "creditNote": "최후의 수단, 워크스페이스 단위 설정",
+            "customize": "맞춤 설정",
+            "reset": "워크스페이스 체인 사용",
+            "add": "백업 추가",
+            "full": "백업은 최대 {max}개",
+            "noneLeft": "준비된 다른 모델이 없어요. 먼저 요금제나 API 키를 추가하세요.",
+            "moveUp": "{model} 위로 이동",
+            "moveDown": "{model} 아래로 이동",
+            "remove": "{model} 제거"
+        }
     }
 }

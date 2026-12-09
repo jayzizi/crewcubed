@@ -15,6 +15,7 @@ import { triggerTools } from './builtin/trigger.js'
 import { delegateTools } from './builtin/delegate.js'
 import { callAgentTools } from './builtin/call-agent.js'
 import { teamTools } from './builtin/team.js'
+import { createAgentTools } from './builtin/create-agent.js'
 import { aiStatusTools } from './builtin/ai-status.js'
 import { browserTools } from './builtin/browser.js'
 import { visionTools } from './builtin/vision.js'
@@ -30,6 +31,7 @@ import type { RunContext } from '../runtime/context.js'
 import { desktopEnabled, remoteComputersEnabled } from '../config/env.js'
 import { productText } from '../brand/brand.js'
 import { remoteComputerTools } from './builtin/remote.js'
+import { isWritingTool, runToolsConfig } from './read-only.js'
 
 export type CapabilityKey = keyof AgentConfig['tools'] | 'self'
 
@@ -62,6 +64,7 @@ const FAMILIES: FamilyDef[] = [
     { family: 'delegate', description: 'Spawn an ephemeral sub-coworker to run a self-contained subtask to completion.', build: delegateTools, enabled: c => c.tools.delegate, onDemand: true },
     { family: 'callAgent', description: 'Message another persistent coworker on this engine, named with @name in the instructions.', build: callAgentTools, enabled: c => c.tools.callAgent },
     { family: 'team', description: 'Read the other coworkers of the workspace: their status, scheduled tasks, triggers and recent runs, without changing anything.', build: teamTools, enabled: c => c.tools.team },
+    { family: 'createAgent', description: 'Create new coworkers in a Box of the workspace, with the capabilities it has itself, after asking a person when nobody asked for them.', build: createAgentTools, enabled: c => c.tools.createAgent, onDemand: true },
     { family: 'aiProviders', description: 'See which AI provider and model it runs on, the other providers connected to the workspace, and the Rerun credit or subscription quota left on each.', build: aiStatusTools, enabled: c => c.tools.aiProviders, onDemand: true },
     { family: 'browser', description: 'Navigate JavaScript-heavy or bot-protected pages with a real Chromium browser, capture screenshots, and hand the browser to the user for a sign-in or a captcha.', build: ctx => ({ ...browserTools(ctx), ...(desktopEnabled() ? requestTakeoverTool(ctx) : {}) }), enabled: c => c.tools.browser, onDemand: true },
     { family: 'vision', description: 'Analyze workspace images with the coworker multimodal model.', build: visionTools, enabled: c => c.tools.vision, onDemand: true },
@@ -104,6 +107,8 @@ export function toolCatalog(): FamilyInfo[] {
     return shownFamilies().map(def => ({ family: def.family, description: productText(def.description), tools: toolsOf(def) }))
 }
 
+// What the agent's runs get: a read-only agent's families as it holds them, its file tools reading only.
 export function agentToolCatalog(config: AgentConfig): AgentFamilyInfo[] {
-    return shownFamilies().map(def => ({ family: def.family, description: productText(def.description), enabled: def.enabled(config), tools: toolsOf(def) }))
+    const held = runToolsConfig(config)
+    return shownFamilies().map(def => ({ family: def.family, description: productText(def.description), enabled: def.enabled(held), tools: toolsOf(def).filter(info => !(held.readOnly && isWritingTool(info.name))) }))
 }

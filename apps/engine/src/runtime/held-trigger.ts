@@ -5,12 +5,12 @@ import { getAgent } from '../agents/registry.js'
 import { appendMessage, listMessages, truncateSessionFrom } from '../db/repos/messages.js'
 import type { MessageRow } from '../db/schema.js'
 import { createSession } from '../db/repos/sessions.js'
-import { agentDisabled, budgetExhausted, notFound } from '../lib/errors.js'
+import { agentDisabled, notFound } from '../lib/errors.js'
 import { newId, nowIso } from '../lib/ids.js'
 import { logger } from '../lib/logger.js'
 import { productText } from '../brand/brand.js'
 import { markFired, readTrigger, triggerExists, type Trigger } from '../triggers/loader.js'
-import { isBudgetLatched } from './budget-latch.js'
+import { refuseSpentBudget } from './automation-start.js'
 import { startHeadlessRun } from './headless-run.js'
 import { sendNotification } from './notify.js'
 
@@ -53,8 +53,8 @@ export async function holdTrigger(agentId: string, trigger: Trigger, message: st
     // the caller's answer never waits on the hub, which may itself be the caller.
     void sendNotification({ event: 'agent.session.created', kind: 'info', agentId, sessionId: session.id, runId: null, message: `Held message: ${trigger.name}`, title: trigger.name, source: 'trigger' })
         .then(() => sendNotification({ event: 'agent.notification', kind: 'info', agentId, sessionId: session.id, runId: null, message: alert, metadata: { toolCallId, toolName: 'notify_user', [HELD_ALERT_FLAG]: true }, title: trigger.name, source: 'trigger' }))
-        .catch(err => logger.warn({ agent: agentId, err: String(err) }, 'held alert not delivered'))
-    void markFired(agentId, trigger.slug, nowIso()).catch(err => logger.warn({ agent: agentId, trigger: trigger.slug, err: String(err) }, 'markFired failed'))
+        .catch(err => logger.warn({ agent: agentId, err }, 'held alert not delivered'))
+    void markFired(agentId, trigger.slug, nowIso()).catch(err => logger.warn({ agent: agentId, trigger: trigger.slug, err }, 'markFired failed'))
     logger.warn({ agent: agentId, trigger: trigger.slug, session: session.id }, 'triggered run held: the message reads as planted orders')
     return { sessionId: session.id }
 }
@@ -105,11 +105,11 @@ export async function runHeldTrigger(agentId: string, sessionId: string): Promis
     if (!agent.config.enabled) throw agentDisabled()
     const trigger = await readTrigger(agentId, held.slug)
     const override = await automationModel(agent, trigger, 'trigger')
-    if (override.provider === 'rerun' && isBudgetLatched()) throw budgetExhausted()
+    refuseSpentBudget(override)
     const at = rows.findIndex(row => row.id === held.id)
     await truncateSessionFrom(agentId, sessionId, held.id)
     const { runId } = await startHeadlessRun(agent, sessionId, held.text, override, { source: 'trigger', slug: trigger.slug, name: trigger.name }).catch(async err => {
-        await holdAgain(agentId, sessionId, rows.slice(0, at), rows.slice(at)).catch(restoreErr => logger.error({ agent: agentId, session: sessionId, err: String(restoreErr) }, 'held message not put back'))
+        await holdAgain(agentId, sessionId, rows.slice(0, at), rows.slice(at)).catch(restoreErr => logger.error({ agent: agentId, session: sessionId, err: restoreErr }, 'held message not put back'))
         throw err
     })
     logger.info({ agent: agentId, trigger: trigger.slug, runId, session: sessionId }, 'held trigger run anyway')
