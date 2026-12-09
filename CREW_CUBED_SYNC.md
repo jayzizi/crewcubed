@@ -78,3 +78,19 @@ failed (a notarization timeout) is released again by the next run. Phones stay m
 Each release also carries the installers under names without the version
 (`crew-cubed-mac-arm64.dmg`, …), so `crewcubed.com/download/*` points at
 `releases/latest/download/<name>` and never needs a change.
+
+## Blocks
+
+Blocks (the town view in the desktop app's Window menu) lives in files of its own:
+`apps/desktop-app/src/{main,preload,shared,renderer/src}/crew-blocks*` and `src/renderer/crew-blocks.html`.
+It reaches into Rerun's code through 10 lines, each ending in `// [CREW-CUBED] Blocks`:
+
+| File | Lines |
+| --- | --- |
+| `apps/desktop-app/electron.vite.config.ts` | the Blocks preload in the preload `input` (a changed Rerun line), the Blocks page in the renderer `input` |
+| `apps/desktop-app/src/main/coworker-dock.ts` | the import, `crewBlocksDockState(state)` in `publish()`, `crewBlocksDockState(null)` where `state` is cleared in `scheduleHide()` and `resetCoworkerDock()` |
+| `apps/desktop-app/src/main/menu.ts` | the import, `...crewBlocksMenuItems(),` in the Window menu |
+| `apps/desktop-app/src/main/index.ts` | the import, `registerCrewBlocks()` in `start()` |
+
+`--check` counts them. If a sync loses one, put it back where Rerun's new code does the same job, then run
+`--check` again.

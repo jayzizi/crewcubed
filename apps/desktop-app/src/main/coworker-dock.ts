@@ -4,6 +4,7 @@ import { IPC_EVENTS } from '../shared/ipc-channels'
 import { arrangeDock, arrangementKey, cleanArrangements, EMPTY_ARRANGEMENT, reorderArrangement, setHidden, withArrangement, type DockArrangement } from './coworker-dock-arrangement'
 import { clamp01, dockBounds, dockDisplay, dockMaxHeight, dropPlacement, pointInRect, storedDockPlacement, type DockPlacement } from './coworker-dock-placement'
 import { cleanDockState, cleanRect, cleanRects } from './coworker-dock-state'
+import { crewBlocksDockState } from './crew-blocks/data' // [CREW-CUBED] Blocks
 import { currentServer, getMainWindow, openExternal, PRELOAD_PATH, showMainWindow } from './main-window'
 import { t } from './messages'
 import { partitionFor } from './server'
@@ -182,6 +183,7 @@ function scheduleHide(): void {
     hideTimer = setTimeout(() => {
         hideTimer = null
         state = null
+        crewBlocksDockState(null) // [CREW-CUBED] Blocks
         liveWindow()?.hide()
         sendView()
     }, HIDE_DELAY_MS)
@@ -192,6 +194,7 @@ export function resetCoworkerDock(): void {
     liveWindow()?.destroy()
     dockWindow = null
     state = null
+    crewBlocksDockState(null) // [CREW-CUBED] Blocks
     publisher = null
     regions = []
     pageWantsInput = false
@@ -274,6 +277,7 @@ function publish(event: IpcMainInvokeEvent, raw: unknown): void {
     const next = cleanDockState(raw)
     if (!next) return scheduleHide()
     state = next
+    crewBlocksDockState(state) // [CREW-CUBED] Blocks
     cancelHide()
     showDock()
     sendView()

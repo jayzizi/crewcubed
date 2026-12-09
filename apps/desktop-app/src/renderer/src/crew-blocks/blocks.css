@@ -1,0 +1,24 @@
+/* [CREW-CUBED] Blocks. Added by Crew Cubed to its fork of Rerun (AGPL-3.0-only); not part of Rerun. */
+
+.blocks-agent { transform-box: fill-box; transform-origin: 50% 100%; }
+.blocks-look-working .blocks-agent { animation: blocks-bob 1.6s ease-in-out infinite; }
+.blocks-look-waiting .blocks-agent { animation: blocks-hop 2.4s ease-in-out infinite; }
+.blocks-look-error .blocks-agent { animation: blocks-shake 0.6s ease-in-out 1; transform: rotate(-8deg); }
+.blocks-look-idle .blocks-agent { animation: blocks-breathe 4s ease-in-out infinite; }
+.blocks-look-offline .blocks-agent { opacity: 0.45; filter: grayscale(1); }
+.blocks-look-waiting .blocks-light { animation: blocks-blink 2s ease-in-out infinite; }
+
+.blocks-paused .blocks-agent,
+.blocks-paused .blocks-light { animation-play-state: paused; }
+
+@keyframes blocks-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
+@keyframes blocks-hop { 0%, 70%, 100% { transform: translateY(0); } 80% { transform: translateY(-9px); } 90% { transform: translateY(0); } }
+@keyframes blocks-shake { 0%, 100% { transform: rotate(-8deg); } 25% { transform: rotate(6deg); } 50% { transform: rotate(-6deg); } 75% { transform: rotate(4deg); } }
+@keyframes blocks-breathe { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.03); } }
+@keyframes blocks-blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
+
+@media (prefers-reduced-motion: reduce) {
+    .blocks-agent, .blocks-light { animation: none !important; }
+}
+
+.blocks-seat:focus-visible { outline: none; stroke: var(--brand); stroke-width: 3; }

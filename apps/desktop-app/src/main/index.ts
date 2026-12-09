@@ -11,6 +11,7 @@ import { openFindBar } from './find-bar'
 import { hostsBrowser } from './in-app-browser'
 import { createMainWindow, getMainWindow, loadAppPath, openLink, openNewWindow, reloadApp, showIncompatiblePage, showMainWindow, showServerPicker } from './main-window'
 import { installMenu } from './menu'
+import { registerCrewBlocks } from './crew-blocks/register' // [CREW-CUBED] Blocks
 import { onLocaleChange } from './messages'
 import { partitionFor, serverOrigin } from './server'
 import { checkServer } from './server-check'
@@ -138,6 +139,7 @@ async function verifyServer(origin: string): Promise<void> {
 function start(): void {
     app.userAgentFallback = shellUserAgent(app.userAgentFallback)
     registerIpcHandlers()
+    registerCrewBlocks() // [CREW-CUBED] Blocks
     // Before the menu and the tray: both print the shortcuts.
     const settings = desktopSettings()
     restoreQuickAskShortcuts({ text: settings.quickAskShortcut ?? null, voice: settings.quickAskVoiceShortcut ?? null })
