@@ -2,7 +2,8 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { tool, dynamicTool, jsonSchema, type ToolSet } from 'ai'
 import { z } from 'zod'
 import type { McpServer } from '@rerun/contracts'
-import { CLAUDE_COMPACTION_ENV, CLAUDE_HARNESS_ENV, CODEX_DISABLED_FEATURES, CODEX_HARNESS_OVERRIDES, CODEX_SKILL_OVERRIDES, claudeAuthEnv, claudeBridgeHandler, claudeMcpConfig, codexMcpConfig, codexRelayOverrides } from './providers.js'
+import { CLAUDE_COMPACTION_ENV, CLAUDE_HARNESS_ENV, CODEX_DISABLED_FEATURES, CODEX_HARNESS_OVERRIDES, CODEX_SKILL_OVERRIDES, claudeAuthEnv } from './providers.js'
+import { claudeBridgeHandler, claudeMcpConfig, codexMcpConfig, codexRelayOverrides } from './cli-mcp-config.js'
 import { askUserTool, canonicalBridgeName, canonicalHitlName, isHitlToolName, requestApprovalTool } from '../tools/builtin/hitl.js'
 import { MCP_TOOL_TIMEOUT_MS } from '../tools/mcp-pool.js'
 import { Client } from '@modelcontextprotocol/sdk/client/index.js'
@@ -44,6 +45,27 @@ describe('claudeMcpConfig', () => {
         expect(mcpServers.rerun).toBeDefined()
         expect(allowedTools).toContain('mcp__rerun__fs_read')
         expect(allowedTools).not.toContain('mcp__rerun__mcpish')
+    })
+
+    // RER-851: the CLI's tool search keeps the coworker's servers out of the prompt until a tool is
+    // looked up; Rerun's own tools are marked to stay in it.
+    it('keeps the bridged tools out of the tool search, and the relayed servers in it', async () => {
+        const listed = async (instance: unknown) => {
+            const [clientSide, serverSide] = InMemoryTransport.createLinkedPair()
+            await (instance as { connect: (t: unknown) => Promise<void> }).connect(serverSide)
+            const client = new Client({ name: 'cli', version: '1.0.0' })
+            await client.connect(clientSide)
+            return (await client.listTools()).tools
+        }
+        const tools: ToolSet = { fs_read: tool({ description: 'read', inputSchema: z.object({ path: z.string() }), execute: async () => 'ok' }) }
+        const relay = { agentId: 'a1', name: 'crm', tools: [{ name: 'list_deals', inputSchema: { type: 'object' as const } }], call: async () => ({ content: [] }) }
+        const { mcpServers } = claudeMcpConfig(tools, [{ ...server({ name: 'crm', url: 'https://crm.example/mcp' }), relay }])
+
+        const [bridged] = await listed((mcpServers.rerun as { instance: unknown }).instance)
+        const [relayed] = await listed((mcpServers.crm as { instance: unknown }).instance)
+
+        expect(bridged!._meta).toMatchObject({ 'anthropic/alwaysLoad': true })
+        expect(relayed!._meta?.['anthropic/alwaysLoad']).toBeUndefined()
     })
 
     // The engine holds the connection: the CLI gets an in-process relay under the same name, so the

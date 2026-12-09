@@ -20,7 +20,11 @@
         "customizeMe": "Personalizați-mă!",
         "customizeName": "Personalizați {name}",
         "lookTitle": "Aspectul coworkerului {name}",
-        "lookDescription": "Culoarea, materialul și fața"
+        "lookDescription": "Culoarea, materialul și fața",
+        "presets": {
+            "readOnly": "Doar citire",
+            "chatOnly": "Doar chat"
+        }
     },
     "agentChatsList": {
         "title": "Conversații",
@@ -171,7 +175,8 @@
         "emptyTitle": "Niciun server MCP încă",
         "emptyDescription": "Serverele MCP oferă coworkerului instrumente suplimentare, pe lângă aplicațiile integrate. Adăugați unul pentru a extinde ce poate face.",
         "appBadge": "Aplicație",
-        "count": "{count, plural, one {# server MCP} few {# servere MCP} other {# de servere MCP}}"
+        "count": "{count, plural, one {# server MCP} few {# servere MCP} other {# de servere MCP}}",
+        "summaryOnComputer": "{command} · pe {computer}"
     },
     "mcpOAuthAuthorize": {
         "discoveryFailed": "Detectarea a eșuat",
@@ -222,7 +227,8 @@
         "transportGuessed": "Dedus din adresă",
         "incomplete": "Dați fiecărui server un nume și o comandă sau o adresă",
         "duplicateName": "Două servere se numesc „{name}”",
-        "addServers": "{count, plural, one {Adăugați # server} few {Adăugați # servere} other {Adăugați # de servere}}"
+        "addServers": "{count, plural, one {Adăugați # server} few {Adăugați # servere} other {Adăugați # de servere}}",
+        "runsOnHelper": "Pornește pe acel computer cât timp aplicația {brand} rulează acolo, dacă setările lui permit programul."
     },
     "mcpVariableToken": {
         "editVariable": "Editați variabila {name}",
@@ -295,6 +301,11 @@
                 "blurb": "Caută și citește pagini web",
                 "help": "Permite coworkerului să caute pe internet și să citească pagini web pentru a găsi informații."
             },
+            "browser": {
+                "label": "Folosire browser",
+                "blurb": "Deschide site-uri într-un browser real",
+                "help": "Permite coworkerului să deschidă pagini într-un browser Chromium real, inclusiv site-uri care cer JavaScript sau autentificare, să facă capturi de ecran și să vă predea browserul pentru o conectare sau un captcha."
+            },
             "memory": {
                 "label": "Memorare",
                 "blurb": "Salvează și își amintește informații",
@@ -345,6 +356,11 @@
                 "blurb": "Le citește rutinele și rulările",
                 "help": "Permite coworkerului să verifice ceilalți coworkeri din spațiul de lucru: starea lor, sarcinile programate, declanșatoarele și rulările recente, cu instrumentele apelate de fiecare rulare, atunci când trebuie să înțeleagă un eșec. Nu poate modifica nimic. O rulare poate conține date din aplicațiile conectate ale celuilalt coworker."
             },
+            "createAgent": {
+                "label": "Crearea altor coworkeri",
+                "blurb": "Adaugă coworkeri într-un Box",
+                "help": "Permite coworkerului să creeze coworkeri noi în orice Box al workspace-ului, cu un nume, un rol și instrucțiuni. Aceștia primesc capabilitățile acestui coworker, cu excepția acesteia. Dacă nu ați cerut-o dumneavoastră, vă cere mai întâi aprobarea. Dezactivat implicit."
+            },
             "aiProviders": {
                 "label": "Vizualizarea furnizorilor AI",
                 "blurb": "Modelul folosit, creditul și cotele",
@@ -389,11 +405,56 @@
                 "label": "Cerere de date de acces",
                 "blurb": "Așteaptă o cheie, introdusă în siguranță",
                 "help": "Permite coworkerului să se oprească și să vă ceară o cheie API sau un token într-un formular mascat. Valoarea este stocată ca variabilă a coworkerului și nu ajunge niciodată în conversație."
+            },
+            "shared": {
+                "label": "Fișiere partajate",
+                "blurb": "Lucrează cu fișierele partajate de toți coworkerii",
+                "help": "Permite coworkerului să deschidă, să creeze și să editeze fișierele din dosarul partajat de toți coworkerii spațiului de lucru."
             }
         },
         "paidDataAlwaysAllow": {
             "label": "Cheltuieli fără confirmare",
             "description": "Omite aprobarea costului, astfel încât rulările programate și sarcinile delegate pot folosi date plătite cât timp sunteți plecat."
+        },
+        "keepConsentBanners": {
+            "label": "Păstrează bannerele de cookie-uri",
+            "description": "Lasă bannerele de consimțământ pe pagină fără să accepte nimic, ca să vezi un site așa cum îl vede un vizitator nou."
+        },
+        "freshSession": {
+            "label": "Începe fiecare vizită fără cookie-uri",
+            "description": "Deschide fiecare pagină fără cookie-urile și autentificările păstrate de browser, care rămân neschimbate."
+        },
+        "allowedSites": {
+            "title": "Site-uri permise",
+            "subdomains": "Subdomeniile sunt incluse. Apăsați Enter pentru a adăuga.",
+            "inputLabel": "Site de permis",
+            "placeholderEnter": "Adăugați un site, de ex. yorby.ai",
+            "remove": "Eliminați {site}",
+            "modeAny": "Orice site",
+            "modeOnly": "Doar aceste site-uri",
+            "invalid": "Introduceți un site precum yorby.ai."
+        },
+        "presets": {
+            "label": "Presetare",
+            "full": {
+                "label": "Acces complet",
+                "description": "Totul activat: citește, scrie, execută și acționează pentru dumneavoastră."
+            },
+            "readOnly": {
+                "label": "Doar citire",
+                "description": "Citește fișiere, web și aplicațiile sale. Nu scrie, nu trimite și nu execută nimic.",
+                "needsUpdate": "Mașina spațiului dumneavoastră de lucru poate oferi asta după următoarea actualizare.",
+                "notForKind": "Chief of Staff își păstrează instrumentele: el administrează workspace-ul pentru tine."
+            },
+            "chatOnly": {
+                "label": "Doar chat",
+                "description": "Răspunde în conversație cu memoria și skill-urile sale. Fără fișiere, web sau comenzi."
+            },
+            "custom": {
+                "label": "Personalizat",
+                "description": "Funcții setate una câte una, mai jos."
+            },
+            "readsOnly": "Doar citire"
         }
     },
     "agentPanelTriggers": {
@@ -520,10 +581,6 @@
         "script": {
             "runInstead": "Rulați mai bine o comandă, fără model",
             "instructionInstead": "Scrieți mai bine o instrucțiune",
-            "runsOn": "Rulează pe",
-            "workspaceMachine": "Mașina spațiului de lucru",
-            "linkedComputer": "{name} (computer asociat)",
-            "unlinkedComputer": "Un computer care nu mai este asociat",
             "onlineOnly": "Rulează doar cât timp acest computer este online.",
             "command": "Comandă",
             "folder": "Dosar",
@@ -1241,7 +1298,6 @@
         "add": "Adăugați pe panoul meu"
     },
     "schedule": {
-        "once": "o dată · {date}",
         "onceOn": "O dată, {date}",
         "everyMinutes": "{count, plural, one {În fiecare minut} few {La fiecare # minute} other {La fiecare # de minute}}",
         "everyDay": "Zilnic la {time}",
@@ -1285,5 +1341,27 @@
         "helper": "Cum ar trebui să vi se adreseze Chief of Staff și cum să lucreze cu dumneavoastră. Doar dumneavoastră le vedeți, iar el le urmează în fiecare conversație a dumneavoastră. Până la {max, number} de caractere.",
         "dialogTitle": "Instrucțiunile dumneavoastră pentru Chief of Staff",
         "placeholder": "Nu mi te adresa niciodată pe prenume. Răspunde scurt."
+    },
+    "coworkerBackups": {
+        "workspaceChain": "Lanțul spațiului",
+        "ownChain": "Lanț propriu",
+        "editWorkspace": "Modificați lanțul spațiului de lucru",
+        "path": {
+            "title": "Când {model} se epuizează",
+            "main": "Modelul principal",
+            "via": "prin {source}",
+            "notReady": "{source} nu este pregătit, omis",
+            "noBackup": "Fără rezervă: rularea așteaptă resetarea limitei",
+            "credit": "Credit {brand}",
+            "creditNote": "Ultima soluție, setată pentru spațiul de lucru",
+            "customize": "Personalizați",
+            "reset": "Folosiți lanțul spațiului",
+            "add": "Adăugați o rezervă",
+            "full": "Cel mult {max} rezerve",
+            "noneLeft": "Niciun alt model nu este pregătit. Adăugați mai întâi un plan sau o cheie API.",
+            "moveUp": "Mutați {model} mai sus",
+            "moveDown": "Mutați {model} mai jos",
+            "remove": "Eliminați {model}"
+        }
     }
 }

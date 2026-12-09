@@ -12,6 +12,7 @@ type Outcome = { kind: 'done' | 'error' | 'cancelled'; error?: string }
 const state = vi.hoisted(() => ({
     agents: {} as Record<string, { id: string; config: { enabled: boolean } }>,
     provider: 'rerun' as string,
+    connectionId: undefined as string | undefined,
     sent: [] as Array<Record<string, unknown>>,
     sessions: [] as Array<{ agentId: string; title: string; source: string }>,
     runs: [] as Array<{ agentId: string; sessionId: string; message: string; override: unknown; trigger: unknown; runId: string; finish: (o: Outcome) => void }>,
@@ -19,7 +20,7 @@ const state = vi.hoisted(() => ({
 }))
 
 vi.mock('../agents/availability.js', () => ({
-    automationModel: async () => ({ provider: state.provider, model: 'm' }),
+    automationModel: async () => ({ provider: state.provider, model: 'm', ...(state.connectionId ? { connectionId: state.connectionId } : {}) }),
 }))
 vi.mock('../agents/registry.js', () => ({
     getAgent: async (id: string) => state.agents[id],
@@ -50,10 +51,11 @@ vi.mock('./headless-run.js', () => ({
 const { afterEach, beforeEach, describe, expect, it } = await import('vitest')
 const { fireTrigger } = await import('./trigger-runner.js')
 const { armBudgetLatch, clearBudgetLatch } = await import('./budget-latch.js')
+const { armPlanLimitLatch, clearPlanLimitLatch } = await import('../connections/plan-limits.js')
 const { logger } = await import('../lib/logger.js')
 type Trigger = import('../triggers/loader.js').Trigger
 
-const hook: Trigger = { slug: 'inbound', name: 'Inbound mail', description: '', enabled: true, token: 't', methods: ['POST'], lastFiredAt: null, fireCount: 0, connectionId: null, provider: null, model: null, body: '', createdAt: '2026-01-01T00:00:00.000Z' }
+const hook: Trigger = { slug: 'inbound', name: 'Inbound mail', description: '', enabled: true, token: 't', methods: ['POST'], lastFiredAt: null, fireCount: 0, connectionId: null, provider: null, model: null, effort: null, verification: null, deliveryHeader: null, body: '', createdAt: '2026-01-01T00:00:00.000Z' }
 
 const flush = async () => {
     for (let i = 0; i < 10; i++) await Promise.resolve()
@@ -62,6 +64,7 @@ const flush = async () => {
 beforeEach(() => {
     state.agents = { on: { id: 'on', config: { enabled: true } }, off: { id: 'off', config: { enabled: false } } }
     state.provider = 'rerun'
+    state.connectionId = undefined
 })
 
 afterEach(() => {
@@ -70,6 +73,7 @@ afterEach(() => {
     state.sessions = []
     state.markFired.mockReset()
     clearBudgetLatch()
+    clearPlanLimitLatch('claude-sub')
     vi.restoreAllMocks()
 })
 
@@ -94,6 +98,19 @@ describe('fireTrigger', () => {
         await fireTrigger('on', hook, 'hi')
 
         expect(state.runs).toHaveLength(1)
+    })
+
+    it('starts on a spent subscription with no backup free: the run waits for the plan, the call is not lost', async () => {
+        state.provider = 'claude'
+        state.connectionId = 'claude-sub'
+        armPlanLimitLatch('claude-sub')
+
+        const fired = await fireTrigger('on', hook, 'hi')
+
+        expect(fired).toEqual({ runId: 'run-1', sessionId: 'sess-1' })
+        expect(state.runs.map(r => r.message)).toEqual(['hi'])
+        expect(state.runs[0]!.trigger).toMatchObject({ source: 'trigger', slug: 'inbound' })
+        expect(state.markFired).toHaveBeenCalledOnce()
     })
 
     it('opens a trigger session, announces it and runs the given message', async () => {
@@ -125,7 +142,7 @@ describe('fireTrigger', () => {
         await flush()
 
         expect(state.runs).toHaveLength(1)
-        expect(warn).toHaveBeenCalledWith({ agent: 'on', trigger: 'inbound', err: 'Error: disk full' }, 'markFired failed')
+        expect(warn).toHaveBeenCalledWith({ agent: 'on', trigger: 'inbound', err: expect.objectContaining({ message: 'disk full' }) }, 'markFired failed')
     })
 
     it('logs a run that ends in error', async () => {

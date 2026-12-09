@@ -1,7 +1,7 @@
-import { hitlKindOf, pairSubRuns, stripBridgePrefix } from '@rerun/contracts'
+import { hitlKindOf, pairSubRuns, toolNameOf } from '@rerun/contracts'
 import { isReasoningUIPart, isToolUIPart, type ChatStatus, type UIMessage } from 'ai'
 
-import type { RunPhase } from '@/mocks/data'
+import type { RunPhase } from '@/types/coworker'
 
 // The line under the thread says Thinking for as long as the model reasons, as the web's loader does,
 // not only until the first chunk: a reasoning part opens before any of its text arrives.
@@ -22,7 +22,6 @@ export function stepGroupShowsActivity(last: UIMessage | undefined): boolean {
     if (!part) return false
     if (isReasoningUIPart(part)) return part.state === 'streaming'
     if (!isToolUIPart(part) || SETTLED_TOOL_STATES.has(part.state)) return false
-    const toolName = stripBridgePrefix('toolName' in part ? part.toolName : part.type.slice('tool-'.length))
-    if (hitlKindOf(toolName)) return false
+    if (hitlKindOf(toolNameOf(part))) return false
     return !pairSubRuns(last.parts).byToolCallId.has(part.toolCallId)
 }

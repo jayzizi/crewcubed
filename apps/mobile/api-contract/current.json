@@ -2279,6 +2279,42 @@
                                             "properties": {
                                                 "config": {
                                                     "properties": {
+                                                        "backups": {
+                                                            "default": null,
+                                                            "items": {
+                                                                "properties": {
+                                                                    "connectionId": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "model": {
+                                                                        "type": "string"
+                                                                    }
+                                                                },
+                                                                "required": [
+                                                                    "connectionId",
+                                                                    "model"
+                                                                ],
+                                                                "type": "object"
+                                                            },
+                                                            "maxItems": 5,
+                                                            "nullable": true,
+                                                            "type": "array"
+                                                        },
+                                                        "browserAllowedSites": {
+                                                            "default": [],
+                                                            "items": {
+                                                                "type": "string"
+                                                            },
+                                                            "type": "array"
+                                                        },
+                                                        "browserFreshSession": {
+                                                            "default": false,
+                                                            "type": "boolean"
+                                                        },
+                                                        "browserKeepConsentBanners": {
+                                                            "default": false,
+                                                            "type": "boolean"
+                                                        },
                                                         "connectionId": {
                                                             "default": null,
                                                             "nullable": true,
@@ -2356,6 +2392,11 @@
                                                                     "name": {
                                                                         "type": "string"
                                                                     },
+                                                                    "runsOn": {
+                                                                        "maxLength": 64,
+                                                                        "minLength": 1,
+                                                                        "type": "string"
+                                                                    },
                                                                     "transport": {
                                                                         "enum": [
                                                                             "stdio",
@@ -2429,6 +2470,10 @@
                                                             ],
                                                             "nullable": true,
                                                             "type": "string"
+                                                        },
+                                                        "readOnly": {
+                                                            "default": false,
+                                                            "type": "boolean"
                                                         },
                                                         "selfImprovement": {
                                                             "default": {},
@@ -2507,6 +2552,10 @@
                                                                 },
                                                                 "computer": {
                                                                     "default": true,
+                                                                    "type": "boolean"
+                                                                },
+                                                                "createAgent": {
+                                                                    "default": false,
                                                                     "type": "boolean"
                                                                 },
                                                                 "db": {
@@ -3831,6 +3880,40 @@
                             "application/json": {
                                 "schema": {
                                     "properties": {
+                                        "backups": {
+                                            "properties": {
+                                                "chain": {
+                                                    "items": {
+                                                        "properties": {
+                                                            "connectionId": {
+                                                                "type": "string"
+                                                            },
+                                                            "model": {
+                                                                "type": "string"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "connectionId",
+                                                            "model"
+                                                        ],
+                                                        "type": "object"
+                                                    },
+                                                    "type": "array"
+                                                },
+                                                "own": {
+                                                    "type": "boolean"
+                                                },
+                                                "rerunCredit": {
+                                                    "type": "boolean"
+                                                }
+                                            },
+                                            "required": [
+                                                "own",
+                                                "chain",
+                                                "rerunCredit"
+                                            ],
+                                            "type": "object"
+                                        },
                                         "boxDefault": {
                                             "nullable": true,
                                             "properties": {
@@ -5596,6 +5679,20 @@
                         "name": "before",
                         "required": false,
                         "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "in": "query",
+                        "name": "origin",
+                        "required": false,
+                        "schema": {
+                            "enum": [
+                                "chat",
+                                "routine",
+                                "webhook",
+                                "coworker"
+                            ],
                             "type": "string"
                         }
                     }
@@ -11681,6 +11778,77 @@
                 "x-mobile-api": "registerDevice"
             }
         },
+        "/api/v1/me/devices/push": {
+            "post": {
+                "parameters": [],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "properties": {
+                                    "appVersion": {
+                                        "maxLength": 64,
+                                        "type": "string"
+                                    },
+                                    "platform": {
+                                        "enum": [
+                                            "ios",
+                                            "android"
+                                        ],
+                                        "type": "string"
+                                    },
+                                    "push": {
+                                        "type": "boolean"
+                                    },
+                                    "token": {
+                                        "maxLength": 256,
+                                        "pattern": "^ExponentPushToken\\[[\\w-]+\\]$",
+                                        "type": "string"
+                                    }
+                                },
+                                "required": [
+                                    "token",
+                                    "platform"
+                                ],
+                                "type": "object"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "on": {
+                                            "type": "boolean"
+                                        }
+                                    },
+                                    "required": [
+                                        "on"
+                                    ],
+                                    "type": "object"
+                                }
+                            }
+                        },
+                        "description": "Success"
+                    },
+                    "default": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HubError"
+                                }
+                            }
+                        },
+                        "description": "Any other failure"
+                    }
+                },
+                "x-mobile-api": "syncDevicePush"
+            }
+        },
         "/api/v1/me/notifications": {
             "get": {
                 "parameters": [],
@@ -12620,6 +12788,52 @@
                     }
                 },
                 "x-mobile-api": "dismissPublishedAccessRequest"
+            }
+        },
+        "/api/v1/published/{slug}/open": {
+            "get": {
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "slug",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "url": {
+                                            "nullable": true,
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "url"
+                                    ],
+                                    "type": "object"
+                                }
+                            }
+                        },
+                        "description": "Success"
+                    },
+                    "default": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HubError"
+                                }
+                            }
+                        },
+                        "description": "Any other failure"
+                    }
+                },
+                "x-mobile-api": "openPublishedPage"
             }
         },
         "/api/v1/sticker-icons/{name}": {

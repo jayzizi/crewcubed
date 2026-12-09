@@ -6,7 +6,7 @@ import { RefusalError, useErrorText, useThrownText, type Refusal } from '@/hooks
 import { useOAuthPopupResult } from '@/hooks/useOAuthPopupResult'
 import { usePopupClosePoll } from '@/hooks/usePopupClosePoll'
 import { CheckCircle2Icon, ExternalLinkIcon, Loader2Icon, XCircleIcon } from '@/lib/icons'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { desktopServiceSignInAvailable, signInThroughBrowser } from '@/lib/desktop-shell/service-sign-in'
 
@@ -33,7 +33,7 @@ type ConnectState = 'idle' | 'authorizing' | 'authorized' | 'error'
 // Connect a managed service: Rerun brokers the OAuth (one app) in a popup, then runs the
 // provider's API calls itself. The token lands on the engine; here we only drive the popup and
 // react to its result over a same-origin BroadcastChannel (survives COOP-severed openers).
-export function ManagedConnect({ agentId, instanceKey, provider, serverName, name, onAuthorized, autoStart, pendingPopup, vaultItemId }: ManagedConnectProps) {
+export function ManagedConnect({ agentId, instanceKey, provider, serverName, onAuthorized, autoStart, pendingPopup, vaultItemId }: ManagedConnectProps) {
     const t = useTranslations('services.connect')
     const errorText = useErrorText()
     const thrownText = useThrownText()
@@ -94,11 +94,13 @@ export function ManagedConnect({ agentId, instanceKey, provider, serverName, nam
     }
 
     const autoStartedRef = useRef(false)
-    useEffect(() => {
+    const autoStartOnOpen = useEffectEvent(() => {
         if (!autoStart || autoStartedRef.current || (!desktopServiceSignInAvailable() && (!pendingPopup || pendingPopup.closed))) return
         autoStartedRef.current = true
         startAuth()
-        // eslint-disable-next-line react-hooks/exhaustive-deps
+    })
+    useEffect(() => {
+        autoStartOnOpen()
     }, [])
 
     if (state === 'authorized') {

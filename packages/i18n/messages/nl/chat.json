@@ -147,11 +147,6 @@
         "showLess": "Minder tonen",
         "showMore": "Meer tonen",
         "openFile": "{path} openen",
-        "branch": {
-            "previous": "Vorige versie",
-            "next": "Volgende versie",
-            "page": "{current} van {total}"
-        },
         "goodResponse": "Goed antwoord",
         "badResponse": "Slecht antwoord",
         "regenerate": "Opnieuw genereren",
@@ -352,6 +347,25 @@
         "promptTitle": "Prompt van {name}",
         "payloadTitle": "Payload van {name}"
     },
+    "triggerOrigin": {
+        "active": "Actief",
+        "paused": "Gepauzeerd",
+        "url": "URL",
+        "copyUrl": "URL kopiëren",
+        "calls": "Aanroepen",
+        "callsValue": "{count, plural, one {# aanroep} other {# aanroepen}}, laatste {when}",
+        "callsNever": "Nooit aangeroepen",
+        "when": "Wanneer",
+        "lastRun": "Laatste run",
+        "lastRunNever": "Nooit gedraaid",
+        "instruction": "Instructie",
+        "openInTriggers": "Openen in Triggers",
+        "openInScheduled": "Openen in Gepland",
+        "webhookDeleted": "Deze webhook bestaat niet meer",
+        "routineDeleted": "Deze routine bestaat niet meer",
+        "webhookDeletedDescription": "Hij is na deze run verwijderd.",
+        "routineDeletedDescription": "Ze is na deze run verwijderd."
+    },
     "question": {
         "tooManyFiles": "Je kunt maximaal {max} bestanden bijvoegen. {rejected} zijn niet toegevoegd.",
         "uploadsFailed": "{count, plural, one {# bijlage kon niet worden geüpload. Probeer het opnieuw of verwijder hem voordat je antwoordt.} other {# bijlagen konden niet worden geüpload. Probeer het opnieuw of verwijder ze voordat je antwoordt.}}"
@@ -482,14 +496,14 @@
             "cta": "Hervatten"
         },
         "preTrial": {
-            "body": "Je hebt de {credits} van een nieuw account opgebruikt. Met een abonnement krijg je de rest.",
+            "body": "Je hebt de {credits, plural, one {# credit} other {# credits}} van een nieuw account opgebruikt. Met een abonnement krijg je de rest.",
             "actionDescription": "Je coworkers blijven werken, altijd opzegbaar."
         },
         "subscribe": {
             "title": "Nu abonneren",
             "cta": "Abonneren",
-            "descriptionTrial": "Beëindigt je proefperiode vandaag. Elke maand {credits} inbegrepen.",
-            "description": "Elke maand {credits} inbegrepen."
+            "descriptionTrial": "Beëindigt je proefperiode vandaag. Elke maand {credits, plural, one {# credit} other {# credits}} inbegrepen.",
+            "description": "Elke maand {credits, plural, one {# credit} other {# credits}} inbegrepen."
         },
         "topUp": {
             "title": "{brand}-tegoed opwaarderen",
@@ -498,7 +512,7 @@
         },
         "usedUp": {
             "noCredit": "Deze workspace heeft nog geen {brand}-tegoed.",
-            "trial": "Je hebt de {credits} van je gratis proefperiode opgebruikt.",
+            "trial": "Je hebt de {credits, plural, one {# credit} other {# credits}} van je gratis proefperiode opgebruikt.",
             "period": "Je hebt je {brand}-tegoed voor deze periode opgebruikt."
         },
         "ownConnection": {
@@ -614,8 +628,6 @@
     },
     "promptInput": {
         "tooLarge": "{count, plural, one {{names} is te groot om bij te voegen.} =2 {{names} zijn te groot om bij te voegen.} other {{names} en nog {more} zijn te groot om bij te voegen.}}",
-        "addFiles": "Foto's of bestanden toevoegen",
-        "takeScreenshot": "Screenshot maken",
         "noMatchingFiles": "Geen bestanden van de toegestane types.",
         "tooManyFiles": "Je kunt maximaal {max} bestanden bijvoegen. {rejected} zijn niet toegevoegd.",
         "uploadFiles": "Bestanden uploaden",

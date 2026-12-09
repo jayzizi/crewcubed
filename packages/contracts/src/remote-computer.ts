@@ -9,7 +9,9 @@ import { z } from 'zod'
 export const REMOTE_WS_PATH = '/remote/ws'
 
 export const REMOTE_PROTOCOL_MIN = 1
-export const REMOTE_PROTOCOL_MAX = 1
+// 2: the `mcp` capability, announced in a `status` event right after the welcome.
+// 3: the `admin` capability, the same way.
+export const REMOTE_PROTOCOL_MAX = 3
 
 export const REMOTE_TICKET_TTL_MS = 60_000
 
@@ -40,12 +42,29 @@ export const REMOTE_COMPUTER_TOKEN_PREFIX = 'rrn_computer_'
 // What one computer runs at the same time in the background, whoever asked.
 export const REMOTE_MAX_JOBS = 4
 
+// The MCP servers one computer keeps running for the engines it is linked to, apart from the jobs.
+export const REMOTE_MAX_MCP_SERVERS = 8
+
+// A piece of an MCP server's output in one `mcp.output` event, well under the frame's limit once escaped.
+export const REMOTE_MCP_OUTPUT_CHUNK_CHARS = 512 * 1024
+
 export const remoteOsSchema = z.enum(['mac', 'win', 'linux'])
 export type RemoteOs = z.infer<typeof remoteOsSchema>
 
-export const REMOTE_CAPABILITIES = ['shell', 'files', 'jobs', 'screen'] as const
+// `admin`: the owner switched on Admin commands on the computer itself, with a sudo password in its
+// keychain, so a command that runs sudo may go to the card (or run, in full access).
+export const REMOTE_CAPABILITIES = ['shell', 'files', 'jobs', 'screen', 'mcp', 'admin'] as const
 export const remoteCapabilitySchema = z.enum(REMOTE_CAPABILITIES)
 export type RemoteCapability = z.infer<typeof remoteCapabilitySchema>
+
+// The protocol version that brought each capability. An engine reads capabilities as a closed list
+// and refuses a hello naming one it does not know, so the hello only names the first version's, and
+// the rest come in a `status` event once the welcome said the engine speaks their version.
+const REMOTE_CAPABILITY_SINCE: Record<RemoteCapability, number> = { shell: 1, files: 1, jobs: 1, screen: 1, mcp: 2, admin: 3 }
+
+export function remoteCapabilitiesFor(capabilities: readonly RemoteCapability[], protocol: number): RemoteCapability[] {
+    return capabilities.filter(capability => REMOTE_CAPABILITY_SINCE[capability] <= protocol)
+}
 
 // `#studio-pc` in a message: lower case, digits and dashes, starting and ending on a letter or digit.
 export const REMOTE_HANDLE_PATTERN = /^[a-z0-9](?:[a-z0-9-]{0,30}[a-z0-9])?$/
@@ -93,10 +112,8 @@ export const remoteHelloSchema = z.object({
     paused: z.boolean().default(false),
     runningJobs: z.number().int().nonnegative().default(0),
 })
-export type RemoteHello = z.infer<typeof remoteHelloSchema>
 
 export const remoteWelcomeSchema = z.object({ type: z.literal('welcome'), protocol: z.number().int().positive(), computerId: z.string() })
-export type RemoteWelcome = z.infer<typeof remoteWelcomeSchema>
 
 // The highest version both ends speak, null when their ranges do not meet.
 export function negotiateRemoteProtocol(peer: { min: number; max: number }, own: { min: number; max: number } = { min: REMOTE_PROTOCOL_MIN, max: REMOTE_PROTOCOL_MAX }): number | null {
@@ -135,7 +152,6 @@ export const remoteErrorCodeSchema = z.enum(REMOTE_ERROR_CODES)
 export type RemoteErrorCode = z.infer<typeof remoteErrorCodeSchema>
 
 export const remoteErrorSchema = z.object({ code: remoteErrorCodeSchema.catch('internal'), message: z.string().max(4000) })
-export type RemoteError = z.infer<typeof remoteErrorSchema>
 
 export const remoteJobStateSchema = z.enum(['running', 'succeeded', 'failed', 'stopped', 'lost'])
 export type RemoteJobState = z.infer<typeof remoteJobStateSchema>
@@ -358,13 +374,29 @@ export const REMOTE_METHODS = {
         result: z.object({ jpegBase64: z.string(), width: z.number().int().positive(), height: z.number().int().positive(), scale: z.number().positive() }),
     },
     'screen.act': { params: z.object({ session: z.string().max(64), action: remoteScreenActionSchema, author }), result: z.object({ done: z.boolean() }) },
+    // An MCP server spoken to over its stdin and stdout, for as long as the engine keeps it: the
+    // program starts with its arguments as they are (no shell), the engine writes JSON-RPC lines to it
+    // (`mcp.send`, written in the order they come), and the computer sends back what it prints
+    // (`mcp.output`) and that it ended (`mcp.exited`). It stops when the engine says so, when the
+    // link drops, or when the person pauses the computer.
+    'mcp.start': {
+        params: z.object({
+            procId: z.string().min(1).max(64),
+            command: z.string().min(1).max(4096),
+            args: z.array(z.string().max(20_000)).max(200).default([]),
+            env: z.record(z.string().max(200), z.string().max(20_000)).default({}),
+            cwd: path.optional(),
+            author,
+        }),
+        result: z.object({ pid: z.number().int().nonnegative() }),
+    },
+    'mcp.send': { params: z.object({ procId: z.string().min(1).max(64), data: z.string().max(4_000_000) }), result: z.object({ written: z.boolean() }) },
+    'mcp.stop': { params: z.object({ procId: z.string().min(1).max(64) }), result: z.object({ stopped: z.boolean() }) },
 } as const
 
 export type RemoteMethod = keyof typeof REMOTE_METHODS
 export type RemoteParams<M extends RemoteMethod> = z.input<(typeof REMOTE_METHODS)[M]['params']>
 export type RemoteResult<M extends RemoteMethod> = z.infer<(typeof REMOTE_METHODS)[M]['result']>
-
-export const REMOTE_METHOD_NAMES = Object.keys(REMOTE_METHODS) as RemoteMethod[]
 
 // The capability each method needs on the computer's side.
 export const REMOTE_METHOD_CAPABILITY: Record<RemoteMethod, RemoteCapability | null> = {
@@ -387,6 +419,9 @@ export const REMOTE_METHOD_CAPABILITY: Record<RemoteMethod, RemoteCapability | n
     'screen.end': 'screen',
     'screen.capture': 'screen',
     'screen.act': 'screen',
+    'mcp.start': 'mcp',
+    'mcp.send': 'mcp',
+    'mcp.stop': 'mcp',
 }
 
 export const remoteRequestFrameSchema = z.object({ type: z.literal('req'), id: z.string().max(64), method: z.string().max(64), params: z.unknown() })
@@ -396,22 +431,22 @@ export const remoteResponseFrameSchema = z.discriminatedUnion('ok', [
     z.object({ type: z.literal('res'), id: z.string().max(64), ok: z.literal(true), result: z.unknown() }),
     z.object({ type: z.literal('res'), id: z.string().max(64), ok: z.literal(false), error: remoteErrorSchema }),
 ])
-export type RemoteResponseFrame = z.infer<typeof remoteResponseFrameSchema>
 
 // What the computer tells on its own: a job ended (sent again until the engine acknowledges it), the
 // person paused or resumed the computer, a screen session ended on the computer's side. An engine
-// only gets `screen.ended` for a session it began, so an older one never reads it.
+// only gets `screen.ended` for a session it began, so an older one never reads it; the same goes for
+// `mcp.output` and `mcp.exited`, sent only for an MCP server it started.
 export const remoteEventFrameSchema = z.discriminatedUnion('event', [
     z.object({ type: z.literal('event'), event: z.literal('job.finished'), job: remoteJobSchema }),
     z.object({ type: z.literal('event'), event: z.literal('screen.ended'), session: z.string().max(64), reason: remoteScreenEndReasonSchema }),
+    z.object({ type: z.literal('event'), event: z.literal('mcp.output'), procId: z.string().max(64), seq: z.number().int().nonnegative(), data: z.string() }),
+    z.object({ type: z.literal('event'), event: z.literal('mcp.exited'), procId: z.string().max(64), code: z.number().int().nullable(), signal: z.string().max(32).nullable(), stderr: z.string().max(4000) }),
     z.object({ type: z.literal('event'), event: z.literal('status'), paused: z.boolean(), capabilities: z.array(remoteCapabilitySchema).max(REMOTE_CAPABILITIES.length).optional(), runningJobs: z.number().int().nonnegative().optional() }),
 ])
 export type RemoteEventFrame = z.infer<typeof remoteEventFrameSchema>
 
 export const remoteAckFrameSchema = z.object({ type: z.literal('ack'), event: z.literal('job.finished'), jobId: z.string().max(64) })
-export type RemoteAckFrame = z.infer<typeof remoteAckFrameSchema>
 
-export const remoteComputerFrameSchema = z.union([remoteHelloSchema, remoteResponseFrameSchema, remoteEventFrameSchema])
 export const remoteEngineFrameSchema = z.union([remoteWelcomeSchema, remoteRequestFrameSchema, remoteAckFrameSchema])
 
 // A text frame read off the socket: null when it is too big, not JSON, or not one of `schema`.

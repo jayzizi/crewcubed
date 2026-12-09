@@ -20,7 +20,11 @@
         "customizeMe": "¡Personalízame!",
         "customizeName": "Personalizar a {name}",
         "lookTitle": "Apariencia de {name}",
-        "lookDescription": "Su color, material y cara"
+        "lookDescription": "Su color, material y cara",
+        "presets": {
+            "readOnly": "Solo lectura",
+            "chatOnly": "Solo chat"
+        }
     },
     "agentChatsList": {
         "title": "Hilos",
@@ -171,7 +175,8 @@
         "emptyTitle": "Aún no hay servidores MCP",
         "emptyDescription": "Los servidores MCP dan a tu coworker herramientas extra además de las apps integradas. Añade uno para ampliar lo que puede hacer.",
         "appBadge": "App",
-        "count": "{count, plural, one {# servidor MCP} other {# servidores MCP}}"
+        "count": "{count, plural, one {# servidor MCP} other {# servidores MCP}}",
+        "summaryOnComputer": "{command} · en {computer}"
     },
     "mcpOAuthAuthorize": {
         "discoveryFailed": "Falló el descubrimiento",
@@ -222,7 +227,8 @@
         "transportGuessed": "Deducido de la dirección",
         "incomplete": "Dale a cada servidor un nombre y un comando o una dirección",
         "duplicateName": "Dos servidores se llaman \"{name}\"",
-        "addServers": "Añadir {count} servidores"
+        "addServers": "Añadir {count} servidores",
+        "runsOnHelper": "Se inicia en ese ordenador mientras la app de {brand} esté abierta en él, si su configuración permite el programa."
     },
     "mcpVariableToken": {
         "editVariable": "Editar la variable {name}",
@@ -295,6 +301,11 @@
                 "blurb": "Buscar y leer páginas web",
                 "help": "Permite al coworker buscar en internet y leer páginas web para encontrar información."
             },
+            "browser": {
+                "label": "Usar un navegador",
+                "blurb": "Abrir sitios en un navegador real",
+                "help": "Permite al coworker abrir páginas en un navegador Chromium real, incluidos sitios que necesitan JavaScript o inicio de sesión, hacer capturas de pantalla y pasarte el navegador para un inicio de sesión o un captcha."
+            },
             "memory": {
                 "label": "Recordar cosas",
                 "blurb": "Guardar y recuperar información",
@@ -345,6 +356,11 @@
                 "blurb": "Leer sus rutinas y runs",
                 "help": "Permite al coworker consultar a los demás coworkers del workspace: su estado, tareas programadas, triggers y runs recientes, con las herramientas que llamó cada run cuando necesita entender un fallo. No puede cambiar nada. Un run puede contener datos de las apps conectadas del otro coworker."
             },
+            "createAgent": {
+                "label": "Crear otros coworkers",
+                "blurb": "Añadir coworkers a una Box",
+                "help": "Permite al coworker crear nuevos coworkers en cualquier Box del workspace, con un nombre, un rol e instrucciones. Reciben las capacidades de este coworker, salvo esta. Salvo que tú lo hayas pedido, primero te pide aprobación. Desactivado por defecto."
+            },
             "aiProviders": {
                 "label": "Ver sus proveedores de IA",
                 "blurb": "Modelo en uso, crédito y cuotas",
@@ -389,11 +405,56 @@
                 "label": "Pedir una credencial",
                 "blurb": "Esperar una clave, introducida de forma segura",
                 "help": "Permite al coworker pausar y pedirte una clave API o un token en un campo oculto. El valor se guarda como variable del coworker y nunca entra en la conversación."
+            },
+            "shared": {
+                "label": "Archivos compartidos",
+                "blurb": "Trabajar con los archivos que todos los coworkers comparten",
+                "help": "Permite al coworker abrir, crear y editar los archivos de la carpeta que comparten todos los coworkers del workspace."
             }
         },
         "paidDataAlwaysAllow": {
             "label": "Gastar sin preguntar",
             "description": "Omite la aprobación del costo, para que las tareas programadas y delegadas usen datos de pago mientras no estás."
+        },
+        "keepConsentBanners": {
+            "label": "Mantener los avisos de cookies",
+            "description": "Deja los avisos de consentimiento en la página sin aceptar nada, para ver un sitio como lo ve un primer visitante."
+        },
+        "freshSession": {
+            "label": "Empezar cada visita sin cookies",
+            "description": "Abre cada página sin las cookies ni las sesiones que guarda el navegador, que se quedan como están."
+        },
+        "allowedSites": {
+            "title": "Sitios permitidos",
+            "subdomains": "Los subdominios están incluidos. Pulsa Intro para añadir.",
+            "inputLabel": "Sitio que permitir",
+            "placeholderEnter": "Añade un sitio, p. ej. yorby.ai",
+            "remove": "Quitar {site}",
+            "modeAny": "Cualquier sitio",
+            "modeOnly": "Solo estos sitios",
+            "invalid": "Introduce un sitio como yorby.ai."
+        },
+        "presets": {
+            "label": "Preajuste",
+            "full": {
+                "label": "Acceso total",
+                "description": "Todas las capacidades activadas: lee, escribe, ejecuta y actúa por ti."
+            },
+            "readOnly": {
+                "label": "Solo lectura",
+                "description": "Lee archivos, la web y sus apps. No escribe, envía ni ejecuta nada.",
+                "needsUpdate": "La máquina de tu workspace podrá ofrecerlo con su próxima actualización.",
+                "notForKind": "El Chief of Staff conserva sus herramientas: gestiona el espacio de trabajo por ti."
+            },
+            "chatOnly": {
+                "label": "Solo chat",
+                "description": "Responde en la conversación con su memoria y sus skills. Sin archivos, web ni comandos."
+            },
+            "custom": {
+                "label": "Personalizado",
+                "description": "Capacidades ajustadas una por una abajo."
+            },
+            "readsOnly": "Solo lectura"
         }
     },
     "agentPanelTriggers": {
@@ -520,10 +581,6 @@
         "script": {
             "runInstead": "Ejecutar un comando en su lugar, sin modelo",
             "instructionInstead": "Escribir una instrucción en su lugar",
-            "runsOn": "Se ejecuta en",
-            "workspaceMachine": "Máquina del espacio de trabajo",
-            "linkedComputer": "{name} (ordenador vinculado)",
-            "unlinkedComputer": "Un ordenador que ya no está vinculado",
             "onlineOnly": "Solo se ejecuta mientras este ordenador está en línea.",
             "command": "Comando",
             "folder": "Carpeta",
@@ -1241,7 +1298,6 @@
         "add": "Añadir a mi tablero"
     },
     "schedule": {
-        "once": "una vez · {date}",
         "onceOn": "Una vez, {date}",
         "everyMinutes": "Cada {count} minutos",
         "everyDay": "Todos los días a las {time}",
@@ -1285,5 +1341,27 @@
         "helper": "Cómo debe dirigirse a ti el Chief of Staff y trabajar contigo. Solo tú las ves, y las sigue en cada una de tus conversaciones. Hasta {max, number} caracteres.",
         "dialogTitle": "Tus instrucciones al Chief of Staff",
         "placeholder": "Nunca me llames por mi nombre. Respuestas cortas."
+    },
+    "coworkerBackups": {
+        "workspaceChain": "Cadena del workspace",
+        "ownChain": "Cadena propia",
+        "editWorkspace": "Editar la cadena del workspace",
+        "path": {
+            "title": "Cuando {model} llega a su límite",
+            "main": "Modelo principal",
+            "via": "vía {source}",
+            "notReady": "{source} no está listo, omitido",
+            "noBackup": "Sin respaldo: la ejecución espera a que se restablezca el límite",
+            "credit": "Crédito de {brand}",
+            "creditNote": "Último recurso, definido para el workspace",
+            "customize": "Personalizar",
+            "reset": "Usar la cadena del workspace",
+            "add": "Añadir respaldo",
+            "full": "Hasta {max} respaldos",
+            "noneLeft": "No hay otro modelo listo. Añade primero un plan o una clave de API.",
+            "moveUp": "Subir {model}",
+            "moveDown": "Bajar {model}",
+            "remove": "Quitar {model}"
+        }
     }
 }

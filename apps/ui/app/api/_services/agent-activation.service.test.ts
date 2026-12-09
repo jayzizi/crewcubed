@@ -2,14 +2,14 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { cancelRun, listRuns, patchAgent } from '@/lib/engine/client'
 import { requestAgentActivationSync } from '@/trigger/sync-agent-activation'
-import { createServiceRoleClient } from '@/supabase/serviceRole'
 import { fakeSupabase, writeMethodOf, type FakeSupabase, type SupabaseCall } from '@/test/supabase-fake'
+import { withServiceRole } from '@/test/service-role'
 import { activateAgent, deactivateAgent, NO_FREE_SLOT_ERROR, reactivateAgentsAfterRestore, reconcileAgentActivation, stopAgentsOnEngine, wakePlanLimitedAgents } from './agent-activation.service'
 import { pauseAgentSchedules, resumeAgentSchedules } from './agent.service'
 import { getWorkspaceConnection } from './workspace-engine.service'
 vi.mock('@rerun/cloud/billing', async importOriginal => ({ ...(await importOriginal<object>()), ...(await import('@/test/cloud-fakes')).CLOUD_ENTITLEMENTS }))
 
-vi.mock('@/supabase/serviceRole', () => ({ createServiceRoleClient: vi.fn() }))
+vi.mock('@/supabase/serviceRole', () => import('@/test/service-role'))
 vi.mock('@/lib/engine/client', () => ({ patchAgent: vi.fn(), listRuns: vi.fn(), cancelRun: vi.fn() }))
 vi.mock('@/trigger/sync-agent-activation', () => ({ requestAgentActivationSync: vi.fn() }))
 vi.mock('./agent.service', () => ({ pauseAgentSchedules: vi.fn(), resumeAgentSchedules: vi.fn() }))
@@ -21,6 +21,7 @@ let workspace: { max_agents: number | null; subscription_status: string | null }
 let purchase: { status: string } | null
 let agents: Agent[]
 let db: FakeSupabase
+let agentsWriteError: { message: string } | null
 
 function selectedColumns(calls: readonly SupabaseCall[]): string {
     return String(calls.find(call => call.method === 'select')?.args[0] ?? '')
@@ -40,10 +41,12 @@ beforeEach(() => {
     workspace = { max_agents: 2, subscription_status: 'active' }
     agents = []
     purchase = null
+    agentsWriteError = null
     db = fakeSupabase((table, calls) => {
         if (table === 'workspaces') return { data: workspace }
         if (table === 'template_purchases') return { data: purchase }
-        if (table !== 'agents' || writeMethodOf(calls)) return undefined
+        if (table === 'agents' && writeMethodOf(calls)) return { error: agentsWriteError }
+        if (table !== 'agents') return undefined
         const onlyCoworkers = calls.some(call => call.method === 'eq' && call.args[0] === 'kind' && call.args[1] === 'coworker')
         const active = agents.filter(row => !row.disabled_at && (!onlyCoworkers || row.kind === 'coworker'))
         if (selectedColumns(calls) === '*') return { count: active.length }
@@ -51,7 +54,7 @@ beforeEach(() => {
         if (byId) return { data: agents.find(row => row.id === byId) ?? null }
         return { data: active }
     })
-    vi.mocked(createServiceRoleClient).mockReturnValue(db.client)
+    withServiceRole(db)
     vi.mocked(getWorkspaceConnection).mockResolvedValue({ url: 'http://box' } as never)
 })
 
@@ -66,6 +69,15 @@ describe('reconcileAgentActivation', () => {
         const [update] = db.writes('agents')
         expect(update.payload).toEqual({ disabled_at: expect.any(String), disabled_reason: 'plan_limit' })
         expect(update.filters.map(call => call.args)).toEqual([['id', ['a3', 'a4']]])
+    })
+
+    // The webhook that called it answers 500 and Stripe retries, instead of a plan that no longer
+    // pays for them leaving the coworkers running.
+    it('throws when the coworkers cannot be switched off, and announces nothing', async () => {
+        agents = [agent('a1'), agent('a2'), agent('a3')]
+        agentsWriteError = { message: 'db down' }
+
+        await expect(reconcileAgentActivation(1)).rejects.toThrow('could not switch off 1 coworkers of workspace 1: db down')
     })
 
     it('never counts nor switches off the Chief of Staff', async () => {
@@ -145,6 +157,15 @@ describe('activateAgent', () => {
         await expect(activateAgent('a3')).resolves.toBeUndefined()
         expect(db.writes('agents')).toHaveLength(1)
     })
+
+    it('says it failed when the switch cannot be written, and leaves the engine alone', async () => {
+        agents = [agent('a3', { disabled_at: '2026-09-01T00:00:00Z', disabled_reason: 'plan_limit' })]
+        agentsWriteError = { message: 'db down' }
+
+        await expect(activateAgent('a3')).rejects.toMatchObject({ code: 'generic' })
+        expect(patchAgent).not.toHaveBeenCalled()
+        expect(resumeAgentSchedules).not.toHaveBeenCalled()
+    })
 })
 
 describe('switching a coworker off by hand', () => {
@@ -163,6 +184,15 @@ describe('switching a coworker off by hand', () => {
         expect(pauseAgentSchedules).toHaveBeenCalledWith('a1')
         expect(patchAgent).toHaveBeenCalledWith({ url: 'http://box' }, 'eng_a1', { enabled: false })
         expect(requestAgentActivationSync).not.toHaveBeenCalled()
+    })
+
+    it('says it failed when the switch cannot be written, and stops nothing', async () => {
+        agents = [agent('a1')]
+        agentsWriteError = { message: 'db down' }
+
+        await expect(deactivateAgent('a1')).rejects.toMatchObject({ code: 'generic' })
+        expect(listRuns).not.toHaveBeenCalled()
+        expect(pauseAgentSchedules).not.toHaveBeenCalled()
     })
 
     it('hands the engine half to the retried task when its box does not answer', async () => {
@@ -261,7 +291,7 @@ describe('wakePlanLimitedAgents and reactivateAgentsAfterRestore', () => {
             const byReason = calls.some(call => call.method === 'eq' && call.args[0] === 'disabled_reason')
             return { data: byReason ? agents.filter(row => row.disabled_reason === 'plan_limit') : agents.filter(row => !row.disabled_at) }
         })
-        vi.mocked(createServiceRoleClient).mockReturnValue(db.client)
+        withServiceRole(db)
     })
 
     it('wakes the oldest switched-off agents the plan has room for, on the engine too', async () => {

@@ -2,7 +2,7 @@ import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it, vi } from 'vitest'
 
-import type { SubscriptionState } from '@/ee/services/billing.service'
+import type { SubscriptionState } from '@/ee/services/billing'
 
 import { PlanPanel } from './PlanPanel'
 import type { TilesData } from './views'
@@ -38,7 +38,7 @@ const ACTIVE: SubscriptionState = {
 const DATA: TilesData = {
     credit: { status: 'loading' } as unknown as TilesData['credit'],
     invoices: [],
-    referrals: { overview: null, failed: false },
+    referrals: { overview: null, error: null, retry: () => {} },
     apps: [],
     appSlots: {},
     trialEndsAt: null,

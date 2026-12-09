@@ -1,16 +1,18 @@
 import 'server-only'
+import { RERUN_BUDGET_ERROR_CODE } from '@rerun/contracts'
 import { selectWorkspaceMembers } from '@/app/api/_auth/workspace-members'
 import type { Database } from '@/app/api/database.types'
 import { brandAppUrl } from '@/lib/brand/urls'
 import { workspaceBrand } from '@/lib/brand/workspace'
 import { alertBanner, BANNER_WARM_BACKGROUND_MS } from '@/lib/email/board-banner'
 import { emailDateLabel } from '@/lib/email/date-labels'
-import { BUDGET_EXHAUSTED_EVENT, BUDGET_NOTICE_WINDOW_MS, RERUN_BUDGET_ERROR_CODE, decideBudgetNotice } from '@/lib/notifications/budget-notice'
+import { BUDGET_EXHAUSTED_EVENT, BUDGET_NOTICE_WINDOW_MS, decideBudgetNotice } from '@/lib/notifications/budget-notice'
 import type { NotificationReason } from '@/lib/notifications/routing'
 import { causeAlertBoard } from '@/lib/og/alert-crew'
 import { WORKSPACE_PARAM } from '@/lib/workspace/workspace-header'
 import { createServiceRoleClient } from '@/supabase/serviceRole'
 import { selectCount, selectMany, selectMaybeSingle } from '@/supabase/supabase-helpers'
+import { toJson } from '@rerun/db/json'
 import { adminsToAlert, sendAlert } from '@/app/api/_services/admin-alert.service'
 import { alertOrganizationOutOfCredit } from '@/ee/services/organization-credit-alert.service'
 import { creditResetsAt, getWorkspaceBudget, type WorkspaceBudget } from '@/ee/services/rerunBudget.service'
@@ -98,7 +100,7 @@ export async function notifyBudgetExhausted(workspaceId: number): Promise<void> 
             event: BUDGET_EXHAUSTED_EVENT,
             kind: 'error',
             message: notice.message,
-            metadata: { errorCode: RERUN_BUDGET_ERROR_CODE, notice: notice.copy } as unknown as NotificationInsert['metadata'],
+            metadata: toJson({ errorCode: RERUN_BUDGET_ERROR_CODE, notice: notice.copy }),
             recipients,
             notified_at: new Date().toISOString(),
         })

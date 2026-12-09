@@ -8,7 +8,7 @@ import { Shot, Loop } from '/snippets/media.jsx'
 
 The Vault is where your workspace keeps the accounts and keys its coworkers share: the apps you signed in to, the secrets you added and the MCP servers you registered. You sign in to an app once, then switch it on for the coworkers that need it, or for every coworker.
 
-Values never leave your workspace's machine and are never shown again once saved, in the Vault or anywhere else. See [Where credentials live](/agents/apps#where-credentials-live).
+Values never leave your workspace's machine and are never shown again once saved, in the Vault or anywhere else. A coworker with the shell can still read them on the machine: see [What members share](/teams#what-members-share) and [Where credentials live](/agents/apps#where-credentials-live).
 
 ## Open the Vault
 
@@ -104,7 +104,7 @@ Any app with an account can be added several times, one entry per account, and a
 
 Click **Add secret**.
 
-A coworker the secret is lent to sees the variable's name and the entry it comes from, never its value. It uses that variable in its commands and scripts before it asks you for a key. An MCP server the coworker registers itself cannot read it: to give a server the key, add that server to the Vault with the key as its **Header** value.
+A coworker the secret is lent to is told the variable's name and the entry it comes from, not its value. It uses that variable in its commands and scripts before it asks you for a key. An MCP server the coworker registers itself cannot read it: to give a server the key, add that server to the Vault with the key as its **Header** value.
 
 ### Add an MCP server
 
@@ -112,11 +112,18 @@ A coworker the secret is lent to sees the variable's name and the entry it comes
 | --- | --- |
 | **Name** | What people read, like `Company docs` |
 | **Address or command** | An `https` address, or the command the machine starts |
+| **Runs on** | For a command, once a computer is linked: the workspace machine, or a [linked computer](/computers#an-mcp-server-on-the-computer) the server starts on |
 | **Header** and **Value** | Optional: a header the server needs, like `Authorization`, and its value. The value is kept as a variable of the entry |
 
 Click **Add server**. A remote server added with a header is tested at once, with the same [steps as an app](/agents/apps#the-connection-test): Rerun calls it with your header and lists its tools. When nothing answers at its address (no such host, a refused connection, a 404), the address is outlined with **Server unreachable** and the entry is not added; when it refuses the header (401 or 403), the header's value is outlined. A server that is down or slow is added all the same, marked **No answer**: **Close** opens its entry. A remote server with no key offers to sign in from its entry. One that turns away a call without a sign-in opens on **Sign-in required**: click **Connect**. One that answers without it shows **Connected**, and you can still sign in with **Reconnect** at the top right, then **Connect**. A coworker that needs the sign-in sends you there, it cannot start it from the chat. See [what a server of your own needs](/agents/apps#missing-an-app) to sign in by OAuth.
 
 To copy a server's JSON config instead, click **or paste a JSON config** under **Address or command** and paste it, or paste it straight into **Name** or **Address or command**. The fields fill in, with one line per header and per environment variable: check each value and change it before adding, they are kept as variables of the entry. Change the address or the command to another server's and those lines go away. A config with several servers adds one entry per server with **Add N servers**. If one fails, the ones before it are already in the Vault and the form keeps the rest. The formats accepted are the same as [for a coworker](/agents/apps#missing-an-app).
+
+### Edit an MCP server
+
+To fix a wrong address or rename a server, open its entry and click **Edit** in its **Server** group. The fields of the add form come back filled in: the name, the address or command, and one line per header and per environment variable. Their values are never shown again: a value left empty keeps the one stored, and a value you type replaces it. Remove a line to drop a header, or click **Add a header**. A header already stored keeps its name: to rename it, remove its line and add a new one. Click **Save**.
+
+The entry keeps its coworkers, and their tools keep their names. A remote server is tested again, with the same steps as when it was added: if nothing answers at the new address, or the server refuses the header, the address or the header is outlined and the entry stays as it was, except that a server you had signed in to asks for its sign-in again. At a new address, or when you add or remove a header, the old sign-in is forgotten: a server that asks for one opens on **Sign-in required**, and you click **Connect** to sign in again. A change of name alone keeps the sign-in.
 
 ## Share an entry
 

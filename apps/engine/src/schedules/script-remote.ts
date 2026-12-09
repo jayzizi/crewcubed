@@ -1,4 +1,4 @@
-import { SCRIPT_DEFAULT_TIMEOUT_SEC, SCRIPT_TIMEOUT_EXIT_CODE, type RemoteComputerView, type RemoteJob, type ScheduleScript } from '@rerun/contracts'
+import { errorMessage, SCRIPT_DEFAULT_TIMEOUT_SEC, SCRIPT_TIMEOUT_EXIT_CODE, type RemoteComputerView, type RemoteJob, type ScheduleScript } from '@rerun/contracts'
 import { listAgentIdsOnDisk } from '../agents/loader.js'
 import type { LoadedAgent } from '../agents/types.js'
 import { productName } from '../brand/brand.js'
@@ -6,10 +6,9 @@ import { getRun, SCRIPT_RUN_SESSION_ID } from '../db/repos/runs.js'
 import { listOpenScriptJobs, recordRemoteJob } from '../db/repos/remote-jobs.js'
 import { systemDbExists } from '../db/systemDb.js'
 import { logger } from '../lib/logger.js'
-import { refusedCommand } from '../remote/command-policy.js'
 import { RemoteCallError, type RemoteConnection } from '../remote/connection.js'
 import { jobContext, type JobContext } from '../remote/job-wake.js'
-import { commandVerdict } from '../remote/policy.js'
+import { computerRefusal } from '../remote/policy.js'
 import { listComputerViews, liveConnection } from '../remote/registry.js'
 import { getComputer } from '../remote/store.js'
 import { registerRunAbort, setRunCancel, unregisterRunAbort } from '../runtime/run-control.js'
@@ -59,7 +58,7 @@ function stopJob(runId: string, reason: StopReason): void {
     const connection = liveConnection(computerId)
     // Whoever cancels does not wait a minute for a computer that is away: it is stopped when it comes back.
     if (!connection && reason === 'cancel') return settleWatched(runId, cancelledResult())
-    void connection?.call('job.stop', { jobId }).catch(err => logger.warn({ jobId, err: String(err) }, 'script job could not be stopped'))
+    void connection?.call('job.stop', { jobId }).catch(err => logger.warn({ jobId, err }, 'script job could not be stopped'))
     job.timer = setTimeout(() => {
         logger.warn({ jobId, computerId }, 'script job did not end after it was stopped')
         settleWatched(runId, reason === 'cancel' ? cancelledResult() : failure(`#${handle} stopped answering: it went offline, or did not stop the command at its limit of ${timeoutLabel(timeoutSec)}.`))
@@ -74,7 +73,7 @@ function armLimit(runId: string, remainingMs: number): void {
 export function stopOverdueScriptJobs(computerId: string, connection: RemoteConnection): void {
     for (const [runId, job] of overdue) {
         if (job.computerId !== computerId) continue
-        void connection.call('job.stop', { jobId: job.jobId }).catch(err => logger.warn({ runId, jobId: job.jobId, err: String(err) }, 'overdue script job could not be stopped'))
+        void connection.call('job.stop', { jobId: job.jobId }).catch(err => logger.warn({ runId, jobId: job.jobId, err }, 'overdue script job could not be stopped'))
     }
 }
 
@@ -84,30 +83,8 @@ export async function scriptComputer(ref: string): Promise<{ view: RemoteCompute
     return { view: known.find(computer => computer.id === ref.trim()) ?? view, known }
 }
 
-// What the computer's owner has not let through without anyone in a chat, whether it is online or not.
-export function computerSettingsRefusal(view: RemoteComputerView, command: string): string | null {
-    const name = `#${view.handle}`
-    if (!view.settings.unattended) return `${name} only takes work while someone is in a chat: its owner switched off work without anyone there.`
-    const verdict = commandVerdict(view, command)
-    if (verdict.allowed) return null
-    if (verdict.analysis.opaque) return `${name} asks before running this command, since it hides what it runs (a substitution, a shell or a program named by its path). Write the program by its name, or give ${name} full access in its settings.`
-    const programs = verdict.analysis.programs.join(', ')
-    return `${name} asks before running ${programs || 'this command'}: allow ${programs ? 'it' : 'the program'} always in the settings of ${name}, or give it full access.`
-}
-
-// Why the computer cannot take the command now, said to whoever reads the run's output.
-export function computerRefusal(view: RemoteComputerView, command: string): string | null {
-    const name = `#${view.handle}`
-    const refused = refusedCommand(command)
-    if (refused) return `Not run on ${name}: ${refused}.`
-    if (!view.online) return `${name} was offline: the ${productName()} app is not running on it, or it is asleep. Nothing was run.`
-    if (view.paused) return `${name} is paused by its owner. Nothing was run.`
-    const refusal = computerSettingsRefusal(view, command)
-    return refusal ? `${refusal} Nothing was run.` : null
-}
-
 function callFailureText(view: RemoteComputerView, err: unknown): string {
-    if (!(err instanceof RemoteCallError)) return err instanceof Error ? err.message : String(err)
+    if (!(err instanceof RemoteCallError)) return errorMessage(err)
     if (err.code === 'disconnected') return `#${view.handle} went offline before it started the command.`
     return `#${view.handle} refused or failed: ${err.message}`
 }
@@ -189,7 +166,7 @@ export async function resumeScriptJobs(now = Date.now()): Promise<number> {
             const { signal } = registerRunAbort(run.id, agentId, { script: true })
             const settled = new Promise<CommandResult>(settle => watched.set(run.id, { computerId: open.computerId, handle, jobId: open.id, timeoutSec, stoppedBy: null, settle }))
                 .then(result => settleAndAnnounce(agentId, run.id, { slug, name: schedule?.name ?? open.label ?? slug, script: schedule?.script ?? null }, result))
-                .catch(err => logger.error({ agent: agentId, runId: run.id, err: String(err) }, 'resumed script job could not be settled'))
+                .catch(err => logger.error({ agent: agentId, runId: run.id, err }, 'resumed script job could not be settled'))
                 .finally(() => unregisterRunAbort(run.id))
             setRunCancel(run.id, () => settled)
             signal.addEventListener('abort', () => stopJob(run.id, 'cancel'), { once: true })

@@ -95,7 +95,6 @@
         "threadBranch.opener.askedBy": "Stands in for the first message of a thread another coworker asked for. {name} is that coworker's name.",
         "threadBranch.opener.schedule": "Stands in for the first message of a thread a schedule started. {name} is the routine's name.",
         "threadBranch.opener.trigger": "Stands in for the first message of a thread a webhook started. {name} is the trigger's name.",
-        "schedule.once": "Description of a task that runs a single time. {date} is a formatted date and time.",
         "schedule.everyMinutes": "{count} is a number of minutes, such as 15.",
         "schedule.everyWeekday": "{day} is a weekday name such as Monday; {time} a clock time such as 9:00 AM.",
         "schedule.monthly": "{day} is a day of the month, a number such as 1 or 15; {time} a clock time.",
@@ -132,7 +131,11 @@
         "customizeMe": "Customize me!",
         "customizeName": "Customize {name}",
         "lookTitle": "{name}’s look",
-        "lookDescription": "Its color, material and face"
+        "lookDescription": "Its color, material and face",
+        "presets": {
+            "readOnly": "Read only",
+            "chatOnly": "Chat only"
+        }
     },
     "agentChatsList": {
         "title": "Threads",
@@ -283,7 +286,8 @@
         "emptyTitle": "No MCP servers yet",
         "emptyDescription": "MCP servers give your coworker extra tools beyond built-in apps. Add one to extend what it can do.",
         "appBadge": "App",
-        "count": "{count, plural, one {# MCP server} other {# MCP servers}}"
+        "count": "{count, plural, one {# MCP server} other {# MCP servers}}",
+        "summaryOnComputer": "{command} · on {computer}"
     },
     "mcpOAuthAuthorize": {
         "discoveryFailed": "Discovery failed",
@@ -334,7 +338,8 @@
         "transportGuessed": "Guessed from the address",
         "incomplete": "Give each server a name and a command or an address",
         "duplicateName": "Two servers are named \"{name}\"",
-        "addServers": "Add {count} servers"
+        "addServers": "Add {count} servers",
+        "runsOnHelper": "Starts on that computer while the {brand} app runs there, if its settings allow the program."
     },
     "mcpVariableToken": {
         "editVariable": "Edit variable {name}",
@@ -397,6 +402,11 @@
                 "blurb": "Work with files in its workspace",
                 "help": "Lets the coworker open, create and edit files in its own workspace."
             },
+            "shared": {
+                "label": "Shared files",
+                "blurb": "Work with the files every coworker shares",
+                "help": "Lets the coworker open, create and edit the files of the folder every coworker of the workspace shares."
+            },
             "shell": {
                 "label": "Run commands",
                 "blurb": "Execute commands on its machine",
@@ -406,6 +416,11 @@
                 "label": "Browse the web",
                 "blurb": "Search and read web pages",
                 "help": "Lets the coworker search the internet and read web pages to find information."
+            },
+            "browser": {
+                "label": "Use a browser",
+                "blurb": "Open sites in a real browser",
+                "help": "Lets the coworker open pages in a real Chromium browser, including sites that need JavaScript or a sign-in, take screenshots, and hand the browser to you for a sign-in or a captcha."
             },
             "memory": {
                 "label": "Remember things",
@@ -457,6 +472,11 @@
                 "blurb": "Read their routines and runs",
                 "help": "Lets the coworker check the other coworkers of the workspace: their status, scheduled tasks, triggers and recent runs, with the tools each run called when it needs to understand a failure. It cannot change anything. A run can hold data from the other coworker's connected apps."
             },
+            "createAgent": {
+                "label": "Create other coworkers",
+                "blurb": "Add coworkers to a Box",
+                "help": "Lets the coworker create new coworkers in any Box of the workspace, with a name, a role and instructions. They get the capabilities this coworker has, except this one. Unless you asked for it, it asks for your approval first. Off by default."
+            },
             "aiProviders": {
                 "label": "See its AI providers",
                 "blurb": "Model in use, credit and quotas",
@@ -506,6 +526,46 @@
         "paidDataAlwaysAllow": {
             "label": "Spend without asking",
             "description": "Skip the cost approval, so scheduled runs and delegated tasks can use paid data while you are away."
+        },
+        "keepConsentBanners": {
+            "label": "Keep cookie banners",
+            "description": "Leave consent banners on the page and accept nothing, to see a site as a first visitor does."
+        },
+        "freshSession": {
+            "label": "Start each visit without cookies",
+            "description": "Open every page without the cookies and sign-ins the browser keeps, which stay as they are."
+        },
+        "allowedSites": {
+            "title": "Allowed sites",
+            "subdomains": "Subdomains are included. Press Enter to add.",
+            "inputLabel": "Site to allow",
+            "placeholderEnter": "Add a site, e.g. yorby.ai",
+            "remove": "Remove {site}",
+            "modeAny": "Any site",
+            "modeOnly": "Only these sites",
+            "invalid": "Enter a site like yorby.ai."
+        },
+        "presets": {
+            "label": "Preset",
+            "full": {
+                "label": "Full access",
+                "description": "Every capability on: it reads, writes, runs and acts for you."
+            },
+            "readOnly": {
+                "label": "Read only",
+                "description": "Reads files, the web and its apps. Writes, sends and runs nothing.",
+                "needsUpdate": "Your workspace's machine can offer this with its next update.",
+                "notForKind": "The Chief of Staff keeps its tools: it runs the workspace for you."
+            },
+            "chatOnly": {
+                "label": "Chat only",
+                "description": "Answers in the conversation with its memory and skills. No files, web or commands."
+            },
+            "custom": {
+                "label": "Custom",
+                "description": "Capabilities set one by one below."
+            },
+            "readsOnly": "Reads only"
         }
     },
     "agentPanelTriggers": {
@@ -632,10 +692,6 @@
         "script": {
             "runInstead": "Run a command instead, without a model",
             "instructionInstead": "Write an instruction instead",
-            "runsOn": "Runs on",
-            "workspaceMachine": "Workspace machine",
-            "linkedComputer": "{name} (linked computer)",
-            "unlinkedComputer": "A computer no longer linked",
             "onlineOnly": "Runs only while this computer is online.",
             "command": "Command",
             "folder": "Folder",
@@ -1353,7 +1409,6 @@
         "add": "Add to my board"
     },
     "schedule": {
-        "once": "once · {date}",
         "onceOn": "Once, {date}",
         "everyMinutes": "Every {count} minutes",
         "everyDay": "Every day at {time}",
@@ -1397,5 +1452,27 @@
         "helper": "How the Chief of Staff should address you and work with you. Only you see them, and it follows them in every one of your conversations. Up to {max, number} characters.",
         "dialogTitle": "Your instructions to the Chief of Staff",
         "placeholder": "Never call me by my first name. Keep answers short."
+    },
+    "coworkerBackups": {
+        "workspaceChain": "Workspace chain",
+        "ownChain": "Own chain",
+        "editWorkspace": "Edit the workspace chain",
+        "path": {
+            "title": "When {model} runs out",
+            "main": "Main model",
+            "via": "via {source}",
+            "notReady": "{source} is not ready, skipped",
+            "noBackup": "No backup: the run waits for the limit to reset",
+            "credit": "{brand} credit",
+            "creditNote": "Last resort, set for the workspace",
+            "customize": "Customize",
+            "reset": "Use the workspace chain",
+            "add": "Add backup",
+            "full": "Up to {max} backups",
+            "noneLeft": "No other model is ready. Add a plan or an API key first.",
+            "moveUp": "Move {model} up",
+            "moveDown": "Move {model} down",
+            "remove": "Remove {model}"
+        }
     }
 }

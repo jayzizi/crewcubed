@@ -26,10 +26,38 @@ export const machineResourcesSchema = z.object({
 })
 export type MachineResources = z.infer<typeof machineResourcesSchema>
 
+// What the last `rerun update` on a box did, as `/health` reports it. `restarting` is the updater's
+// last word before the service restart kills it: the engine that comes back settles it.
+export const engineLastUpdateSchema = z.object({
+    status: z.enum(['running', 'error', 'restarting', 'success']),
+    commit: z.string().nullable(),
+    error: z.string().optional(),
+    at: z.string(),
+})
+export type EngineLastUpdate = z.infer<typeof engineLastUpdateSchema>
+
+export const ENGINE_LAYOUTS = ['release', 'monorepo', 'image'] as const
+export type EngineLayout = (typeof ENGINE_LAYOUTS)[number]
+
+// `GET /health`, written by the engine and parsed by the hub. Every field but the first two is
+// optional: boxes update on their own schedule, so the hub keeps reading engines that predate any of them.
 export const healthSchema = z.object({
     status: z.string(),
     activeAgents: z.number(),
+    activeRuns: z.number().optional(),
+    // Commands a coworker left running, which hold a restart back like a run. Absent before RER-780.
+    backgroundCommands: z.number().optional(),
+    // Claims and controllers should move together; a gap between them is a leaked conversation.
+    claimedSessions: z.number().optional(),
+    desktopViewers: z.number().optional(),
+    remoteComputers: z.number().optional(),
     capabilities: z.array(z.string()).default([]),
+    commit: z.string().nullable().optional(),
+    startedAt: z.string().nullable().optional(),
+    // One of `ENGINE_LAYOUTS`, read as a plain string so a layout added later never fails the parse.
+    // Absent on an engine that predates artifact updates.
+    layout: z.string().optional(),
+    lastUpdate: engineLastUpdateSchema.nullable().optional(),
     // The data-dir migration ladder: where the folder is, and where this build takes it.
     dataVersion: z.number().optional(),
     dataVersionTarget: z.number().optional(),
@@ -39,6 +67,8 @@ export const healthSchema = z.object({
     secrets: engineSecretsHealthSchema.optional(),
 })
 export type Health = z.infer<typeof healthSchema>
+// What the engine writes, before the hub's parse fills the defaults.
+export type HealthAnswer = z.input<typeof healthSchema>
 
 export const engineDoctorCheckSchema = z.object({ name: z.string(), ok: z.boolean(), detail: z.string().optional() })
 export type EngineDoctorCheck = z.infer<typeof engineDoctorCheckSchema>
@@ -120,6 +150,26 @@ export const ENGINE_CAPABILITY_FOREMAN_VAULT = 'foreman.vault'
 // (`AGENT_KIND_POLICY.foreman`): its activity, its tool switches and its response length included.
 export const ENGINE_CAPABILITY_FOREMAN_AGENT = 'foreman.agent'
 
+// An agent's config keeps `browserAllowedSites`, and its browser holds to them. An older engine drops
+// the field from a PATCH without a word, so the hub only offers the setting to a box that lists this.
+export const ENGINE_CAPABILITY_BROWSER_ALLOWED_SITES = 'browser.allowedSites'
+
+// An agent's config keeps `browserKeepConsentBanners`, and its browser then leaves cookie banners alone.
+// An older engine drops the field from a PATCH without a word and keeps accepting them.
+export const ENGINE_CAPABILITY_BROWSER_KEEP_CONSENT_BANNERS = 'browser.keepConsentBanners'
+
+// An agent's config keeps `browserFreshSession`, and its browser then opens each visit on a throwaway
+// profile. An older engine drops the field from a PATCH without a word and keeps the agent's cookies.
+export const ENGINE_CAPABILITY_BROWSER_FRESH_SESSION = 'browser.freshSession'
+
+// An agent's config keeps its own `backups`, checked like the box's chain, and its runs move along it
+// once their subscription is out. An older engine drops the field from a PATCH without a word.
+export const ENGINE_CAPABILITY_AGENT_BACKUPS = 'agent.backups'
+
+// An agent's config keeps `readOnly`, and its runs hold to it. An older engine drops the field from a
+// PATCH without a word, so the hub only offers the read-only preset to a box that lists this.
+export const ENGINE_CAPABILITY_READ_ONLY = 'agent.readOnly'
+
 // The engine accepts linked computers on `/remote/ws` and answers `/remote/computers`.
 export const ENGINE_CAPABILITY_REMOTE_COMPUTERS = 'remote.computers'
 
@@ -170,18 +220,6 @@ export const ENGINE_CAPABILITY_BRAIN_SKILL_AUDIENCE = 'brain.skills.audience'
 // and refuses one that is not the hub's id of a coworker. An older box drops the field, and the card
 // connects the apps to the Chief of Staff itself.
 export const ENGINE_CAPABILITY_SERVICE_TARGET = 'hitl.service.target'
-
-// What the last `rerun update` on a box did, as `/health` reports it.
-export const engineLastUpdateSchema = z.object({
-    status: z.enum(['running', 'error', 'restarting', 'success']),
-    commit: z.string().nullable(),
-    error: z.string().optional(),
-    at: z.string(),
-})
-export type EngineLastUpdate = z.infer<typeof engineLastUpdateSchema>
-
-export const ENGINE_LAYOUTS = ['release', 'monorepo', 'image'] as const
-export type EngineLayout = (typeof ENGINE_LAYOUTS)[number]
 
 // What the mobile app shows about the machine of the workspace: the hub picks the one alert that stops
 // the coworkers soonest. A shipped build parses `kind` strictly: a new kind goes only to the builds

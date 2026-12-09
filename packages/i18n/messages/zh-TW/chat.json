@@ -147,11 +147,6 @@
         "showLess": "顯示較少",
         "showMore": "顯示更多",
         "openFile": "開啟 {path}",
-        "branch": {
-            "previous": "上一個分支",
-            "next": "下一個分支",
-            "page": "第 {current} 個，共 {total} 個"
-        },
         "goodResponse": "回應良好",
         "badResponse": "回應不佳",
         "regenerate": "重新產生",
@@ -352,6 +347,25 @@
         "promptTitle": "{name} 提示詞",
         "payloadTitle": "{name} 承載資料"
     },
+    "triggerOrigin": {
+        "active": "已啟用",
+        "paused": "已暫停",
+        "url": "URL",
+        "copyUrl": "複製 URL",
+        "calls": "呼叫",
+        "callsValue": "{count, plural, other {# 次呼叫}}，最近一次 {when}",
+        "callsNever": "從未呼叫",
+        "when": "時間",
+        "lastRun": "上次執行",
+        "lastRunNever": "從未執行",
+        "instruction": "指示",
+        "openInTriggers": "在觸發條件中開啟",
+        "openInScheduled": "在排程中開啟",
+        "webhookDeleted": "此 Webhook 已不存在",
+        "routineDeleted": "此排程已不存在",
+        "webhookDeletedDescription": "它在這次執行之後被刪除了。",
+        "routineDeletedDescription": "它在這次執行之後被刪除了。"
+    },
     "question": {
         "tooManyFiles": "最多可附加 {max} 個檔案。有 {rejected} 個未加入。",
         "uploadsFailed": "{count, plural, other {有 # 個附件無法上傳。回答前請重試或移除。}}"
@@ -482,14 +496,14 @@
             "cta": "恢復"
         },
         "preTrial": {
-            "body": "您已用完新帳號附贈的 {credits}。訂閱後即可解鎖其餘功能。",
+            "body": "您已用完新帳號附贈的 {credits, plural, other {# 點數}}。訂閱後即可解鎖其餘功能。",
             "actionDescription": "您的同事會繼續工作，可隨時取消。"
         },
         "subscribe": {
             "title": "立即訂閱",
             "cta": "訂閱",
-            "descriptionTrial": "今天結束您的試用。每月包含 {credits}。",
-            "description": "每月包含 {credits}。"
+            "descriptionTrial": "今天結束您的試用。每月包含 {credits, plural, other {# 點數}}。",
+            "description": "每月包含 {credits, plural, other {# 點數}}。"
         },
         "topUp": {
             "title": "加購您的 {brand} 點數",
@@ -498,7 +512,7 @@
         },
         "usedUp": {
             "noCredit": "這個工作區還沒有 {brand} 點數。",
-            "trial": "您已用完免費試用的 {credits}。",
+            "trial": "您已用完免費試用的 {credits, plural, other {# 點數}}。",
             "period": "您已用完本期的 {brand} 點數。"
         },
         "ownConnection": {
@@ -614,8 +628,6 @@
     },
     "promptInput": {
         "tooLarge": "{count, plural, =1 {{names} 檔案過大，無法附加。} =2 {{names} 檔案過大，無法附加。} other {{names} 和其他 {more} 個檔案過大，無法附加。}}",
-        "addFiles": "新增相片或檔案",
-        "takeScreenshot": "擷取螢幕畫面",
         "noMatchingFiles": "沒有符合可接受類型的檔案。",
         "tooManyFiles": "最多可附加 {max} 個檔案。有 {rejected} 個未加入。",
         "uploadFiles": "上傳檔案",

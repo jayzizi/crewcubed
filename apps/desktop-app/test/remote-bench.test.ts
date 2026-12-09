@@ -6,6 +6,7 @@ import { createServer as createNetServer, type AddressInfo } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
+import { REMOTE_PROTOCOL_MAX } from '@rerun/contracts'
 import type { WorkerLinkState, WorkerToMain } from '../src/shared/remote-worker'
 import { ComputerWorker } from '../src/worker/computer-worker'
 
@@ -88,7 +89,7 @@ const linkState = (): WorkerLinkState | undefined =>
 beforeAll(async () => {
     if (!available) return
     port = await freePort()
-    hub = createServer((req, res) => {
+    hub = createServer((_req, res) => {
         res.writeHead(200, { 'content-type': 'application/json' })
         res.end(JSON.stringify({ socketUrl: `ws://127.0.0.1:${port}/remote/ws?ticket=${encodeURIComponent(ticket())}`, computer }))
     })
@@ -110,7 +111,7 @@ describe.runIf(available)('a linked computer against the real engine', () => {
         worker.setLinks([{ computerId: computer.id, hubOrigin, token: 'rrn_computer_bench' }])
         await vi.waitFor(() => expect(linkState()?.status).toBe('online'), { timeout: 30_000 })
         const view = await engineView()
-        expect(view).toMatchObject({ ...computer, online: true, paused: false, appVersion: '0.9.0', protocol: 1, capabilities: ['shell'], facts: { workDir: join(workerDir, 'Rerun') } })
+        expect(view).toMatchObject({ ...computer, online: true, paused: false, appVersion: '0.9.0', protocol: REMOTE_PROTOCOL_MAX, capabilities: ['shell'], facts: { workDir: join(workerDir, 'Rerun') } })
     }, 60_000)
 
     it('carries the pause the person sets on the computer to the engine', async () => {

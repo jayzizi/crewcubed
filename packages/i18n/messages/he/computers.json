@@ -30,6 +30,17 @@
                 "label": "נגישות",
                 "why": "כדי ללחוץ ולהקליד בו"
             }
+        },
+        "admin": {
+            "label": "פקודות מנהל",
+            "hint": "sudo, הסיסמה במחזיק המפתחות",
+            "password": "סיסמה",
+            "wrong": "סיסמה שגויה",
+            "save": "שמירה",
+            "cancel": "ביטול",
+            "saved": "במחזיק המפתחות",
+            "change": "שינוי",
+            "forget": "הסרה"
         }
     },
     "linked": "מקושר",
@@ -107,5 +118,11 @@
         "cancel": "ביטול",
         "link": "לקשר",
         "linked": "מקושר. העמיתים פונים אליו בתור #{handle}"
+    },
+    "computerSelect": {
+        "label": "רץ על",
+        "workspaceMachine": "מכונת סביבת העבודה",
+        "linkedComputer": "{name} (מחשב מקושר)",
+        "unlinkedComputer": "מחשב שכבר לא מקושר"
     }
 }

@@ -45,7 +45,24 @@ Each computer has an approval mode, set in **Computers**:
 - **Ask every time**: every command waits for your yes.
 - **Full access**: commands run without asking.
 
-Whatever the mode, a coworker never runs a command that asks for administrator rights (`sudo`, `runas`, Windows' User Account Control) or that can wipe a disk or stop the computer.
+Whatever the mode, a coworker never runs a command that can wipe a disk or stop the computer, nor one that asks for administrator rights another way than `sudo` (`su`, `doas`, `pkexec`, `runas`, Windows' User Account Control).
+
+`sudo` is refused too, unless you switch on **Admin commands** on the computer itself (see [Run commands as an administrator](#run-commands-as-an-administrator)).
+
+## Run commands as an administrator
+
+On a Mac or a Linux computer, a coworker can run `sudo` commands once you allow it, on that computer:
+
+1. In your account, **Desktop app** tab, under **This computer**, switch **Admin commands** on.
+2. Type the password `sudo` asks you for, and click **Save**. The app checks it with `sudo` first, then keeps it in your system's keychain. It never leaves the computer: it is not sent to Rerun nor shown in a chat. A wrong password is not kept.
+
+A `sudo` command then follows the approval mode of the computer, like any command that hides what it runs: a card every time in **Ask, then remember** and **Ask every time**, no card in **Full access**, where a schedule can run it too. Like any card, anyone in the workspace who can see the conversation can approve it, and a workspace admin can give the computer **Full access**: with **Admin commands** on, they can all run commands as an administrator there. Switch it on only on a computer where that is fine with you.
+
+**Change** types a new password, **Remove** forgets it. Switching **Admin commands** off refuses `sudo` again at once and forgets the password, and so does unlinking the last workspace from the computer.
+
+Right before the command, the app hands the password to `sudo` itself, through a channel the command cannot read: the command never sees it, and it is never written to disk. `sudo` then runs without asking for the rest of that command, `sudo -n` included. Write `sudo` in the command itself: a script the command starts that calls `sudo` inside gets no password, so run the script with `sudo` (`sudo ./install.sh`) instead.
+
+Admin commands need a keychain: they are not offered on a Linux desktop without one, nor on Windows, which has no `sudo`.
 
 **Without anyone in the chat** lets schedules, triggers, other coworkers and a coworker woken by the end of a job use the computer. When one of them needs your yes, it reaches you as a notification, and the work goes on once you answer. Turn it off and the computer only takes work while someone is in the chat.
 
@@ -61,6 +78,21 @@ A render, a training or a big download runs as a job: the coworker starts it, te
 ### Scripts on a schedule
 
 A [scheduled task that runs a script](/agents/automations#run-a-script-without-a-model) can run on a linked computer, with no model: pick the computer in **Runs on**. It starts as a job, so it may last up to its **Stop after** limit (one hour at most), and its run keeps its exit code and the end of what it printed. It needs **Without anyone in the chat** on, and a program the approval mode lets through without a card: always allow it, or give the computer **Full access**. When the computer is offline, paused, or would ask first, nothing runs and the run fails with the reason. A computer that goes offline while the script runs fails the run a minute after its **Stop after** limit, and the script is stopped when the computer comes back. A restart of the workspace machine does not stop the script: it runs on, with the same limit.
+
+## An MCP server on the computer
+
+Some MCP servers have to run on your own machine, next to the app they drive: the MCP server of DaVinci Resolve, of a local model, of a program installed there. Add it as a command (stdio) MCP server, to a coworker (**Apps**, then **MCP**) or to the [Vault](/vault#add-an-mcp-server), and pick the computer in **Runs on**. The field shows once a computer is linked.
+
+The command starts on that computer, the coworker lists its tools and calls them as with any other server, and the server keeps running between calls. It stops after 10 minutes without a call, when the computer goes offline or is paused, and when the desktop app quits. It starts again at the next call.
+
+- Like a script on a schedule, it needs **Without anyone in the chat** on, and a program the approval mode lets through without a card: always allow it, or give the computer **Full access**. `npx` and `uvx` run another program the card cannot show, so they need **Full access**.
+- It gets only the environment variables you set on the server, on top of your account's own.
+- It starts in the computer's working folder.
+- A computer runs eight MCP servers at once at most, apart from its jobs.
+- A server that reads a secret as a file (`${file:NAME}`) cannot run on a computer: pass the secret as a variable.
+- When the computer is offline, the coworker is told so and goes on without that server's tools. Nothing starts on the workspace machine instead.
+
+It needs a desktop app recent enough to run MCP servers: an older one tells the coworker to update it.
 
 ## Files
 
@@ -114,6 +146,7 @@ In the **Desktop** tab of the app, under **This computer**:
 
 - **Pause** stops everything the coworkers run there and refuses anything new until you resume. The tray icon (menu bar on a Mac) pauses and resumes too.
 - **Screen control** (Mac and Windows) lets a coworker use one window of your screen, with your yes each time. See [Let a coworker use a window](#let-a-coworker-use-a-window).
+- **Admin commands** (Mac and Linux) lets a coworker run `sudo`, with the password kept in your keychain. See [Run commands as an administrator](#run-commands-as-an-administrator).
 - **Working folder** is where commands start and files land, `~/Rerun` unless you change it.
 - **Unlink this computer** removes it from the workspace, from the computer itself.
 

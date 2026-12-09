@@ -11,12 +11,13 @@ import { sendTurn } from '@/lib/chat/send-turn'
 import { supportsMessageEdit } from '@/lib/engine/client'
 import { stripAttachmentsRef } from '@/lib/chat/attachments-marker'
 import { isConversationId } from '@/lib/chat/conversation-id'
+import { agentTargetRefusal, COWORKER_UNAVAILABLE } from '@/lib/chat/agent-target-refusal'
 import { installSessionTitle, parseInstallMessage } from '@/lib/chat/install-marker'
 import { seedSessionTitle } from '@/lib/chat/session-title'
 import { preferredLanguage } from '@/lib/foreman/language'
 import { stripVoiceMarker } from '@/lib/voice/marker'
 import { createServiceRoleClient } from '@/supabase/serviceRole'
-import { FOREMAN_AGENT_ID, MESSAGE_EDIT_ENGINE_OUTDATED, MESSAGE_NOT_FOUND, SESSION_ARCHIVED, SESSION_NOT_FOUND, engineMessageIdOf, parseQuote, reasoningEffortSchema, type MessageAuthor, type SessionKind, type SessionSource } from '@rerun/contracts'
+import { bestEffort, FOREMAN_AGENT_ID, MESSAGE_EDIT_ENGINE_OUTDATED, MESSAGE_NOT_FOUND, SESSION_ARCHIVED, SESSION_NOT_FOUND, engineMessageIdOf, parseQuote, reasoningEffortSchema, type MessageAuthor, type SessionKind, type SessionSource } from '@rerun/contracts'
 import { turnRulesFor } from '@/lib/workspace/features.server'
 
 type ChatRequestBody = {
@@ -113,10 +114,13 @@ export async function POST(request: Request) {
 
     // The Chief of Staff is talked to on its own route, which writes its brief and keeps each
     // member's conversations apart.
-    const target = await resolveAgentTarget(agentId, 'use', actor).catch(() => null)
-    if (!target || target.engineAgentId === FOREMAN_AGENT_ID) {
-        return Response.json({ error: 'Coworker not configured or not found' }, { status: 400 })
+    let target: Awaited<ReturnType<typeof resolveAgentTarget>>
+    try {
+        target = await resolveAgentTarget(agentId, 'use', actor)
+    } catch (err) {
+        return agentTargetRefusal(err)
     }
+    if (target.engineAgentId === FOREMAN_AGENT_ID) return Response.json({ error: COWORKER_UNAVAILABLE }, { status: 400 })
     // An older engine drops `replaceFrom` and only appends: the edit would show, then the old
     // messages would come back with the next reload.
     if (replaceFrom && !(await supportsMessageEdit(target.conn))) {
@@ -199,11 +203,13 @@ export async function POST(request: Request) {
             // General keeps its name; a thread is named after what it opens with, unless someone
             // renamed it while the title was being written.
             if (!install && !general) {
-                generateSessionTitle(sessionTitleSeed)
-                    .then(async title => {
+                bestEffort(
+                    generateSessionTitle(sessionTitleSeed).then(async title => {
                         await createServiceRoleClient().from('sessions').update<Database['public']['Tables']['sessions']['Update']>({ title }).eq('id', rowId).eq('title', seedSessionTitle(sessionTitleSeed))
-                    })
-                    .catch(() => {})
+                    }),
+                    'session title not written',
+                    { sessionId: rowId },
+                )
             }
             return rowId
         },

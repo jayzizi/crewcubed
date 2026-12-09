@@ -64,7 +64,11 @@ A Box is instant and free, and you make as many as the work needs. It arranges c
 
 Because a Box holds nothing of its own, moving a coworker from one to another costs nothing: right-click it on the board and pick **Move to Box**, or ask the Chief of Staff to do it. It keeps its files, its handle, its skills and its whole history.
 
+You can also ask a coworker itself, in its chat: "move to the top corner", "step away from Sam", "go sit in the Marketing Box". It looks at the board, then moves to a free cell of its Box or to the first free cell of the Box you name, and its tile moves on the board at once. It only ever moves itself. It goes to another Box on its own only when that changes nobody's access: everyone reaches it there exactly as before. Otherwise someone who manages both Boxes moves it from the board.
+
 To create a coworker right in a Box, right-click the Box on the board and pick **New coworker**: the window opens on the suggestions of that Box, and the coworker lands in it. Only an admin or a manager of the Box can do it.
+
+A new Box is 8 by 8 cells and a coworker takes 2 by 2, so it seats 16 coworkers. There is no limit beyond that: when a coworker arrives in a full Box, the Box grows by one row of 2 cells on a side where no other Box stands in the way, and the coworker sits in that row. Only a Box with neighbours against all four sides cannot grow: a coworker created in it waits off the board, behind the **unplaced** count of the toolbar, and **Move to Box** refuses it. To make a Box bigger or smaller yourself, drag one of the four points of its diamond on the board.
 
 The [Brain](/brain) stays one for the whole workspace, but it files each page and file under a Box: what a coworker adds goes under its Box, and its coworkers read it first. See [Filed by Box](/brain#filed-by-box).
 
@@ -86,8 +90,8 @@ An AI worker inside a Box. It has:
 | **A handle** | The `@mention` key other coworkers call it by. Renaming the coworker re-derives it and rewrites every `@oldhandle` |
 | **A soul** | Its system prompt: who it is, what it owns, how it works |
 | **A model** | The provider and model it thinks with, picked when you create it, changeable from its chat, for every conversation |
-| **Capabilities** | Which families of tools it may use, from files to shell to browser |
-| **Memory, skills, files, a database** | All private to it |
+| **Capabilities** | Which families of tools it may use, from files to shell to browser, set one by one or with a preset such as **Read only** |
+| **Memory, skills, files, a database** | Its own, apart from the other coworkers' but not locked: see [Its own, not locked](/agents/data#its-own-not-locked) |
 
 ## Coworker panel
 
@@ -142,6 +146,8 @@ The open standard Rerun apps are built on. When the library does not have what y
 
 One execution of a coworker. It starts when you send a message, when a routine fires, when a webhook is called, or when another coworker calls it. It ends when the coworker is done, when it fails, when you cancel it, or when it pauses to ask you something.
 
+A run also stops by itself when the coworker calls the same tool 20 times in a row with the same input and gets the same answer each time: some models, often the smaller ones, can go round in circles like this for hours. The chat says the coworker got stuck in a loop and offers to switch model or try again.
+
 Every run records its steps, its tool calls, its tokens, its cost and who started it. Read them in the **Monitoring** and **Logs** tabs of the coworker's **Activity** screen, for every coworker at once in [Usage](/usage), or with [`get_run`](/api/tools/runs#get_run).
 
 ## Session
@@ -191,7 +197,7 @@ Edit, Regenerate and Delete wait while the coworker is answering. In your conver
 Answer one precise part of a message instead of copying it:
 
 - **Select some text** in a message, the coworker's or yours: a **Reply** button comes up over it. Click it, or press <kbd>R</kbd>, to quote what you selected.
-- **Hover a bubble** and click the round arrow beside it to quote the whole bubble. On a touch screen, **swipe the bubble to the right** until the arrow behind it lights up, then let go.
+- **Hover a bubble** and click the round arrow beside it to quote the whole bubble. On a touch screen, **swipe the bubble to the right** until the arrow behind it lights up, then let go. In the phone app, you can also touch and hold a bubble and pick **Reply**.
 
 The quote sits above the message box with who wrote it; the cross or <kbd>Esc</kbd> drops it, and quoting something else replaces it. One quote at a time. Once sent, it shows at the top of your message: click it to go back to the passage, marked for a moment. The coworker receives the passage, who wrote it and the message it comes from, then your words. Your Chief of Staff's conversations do not offer it.
 

@@ -30,6 +30,17 @@
                 "label": "Accesibilidad",
                 "why": "Para hacer clic y escribir en ella"
             }
+        },
+        "admin": {
+            "label": "Comandos de administrador",
+            "hint": "sudo, contraseña en el llavero",
+            "password": "Contraseña",
+            "wrong": "Contraseña incorrecta",
+            "save": "Guardar",
+            "cancel": "Cancelar",
+            "saved": "En el llavero",
+            "change": "Cambiar",
+            "forget": "Quitar"
         }
     },
     "linked": "Vinculadas",
@@ -107,5 +118,11 @@
         "cancel": "Cancelar",
         "link": "Vincular",
         "linked": "Vinculada. Los coworkers la usan como #{handle}"
+    },
+    "computerSelect": {
+        "label": "Se ejecuta en",
+        "workspaceMachine": "Máquina del espacio de trabajo",
+        "linkedComputer": "{name} (ordenador vinculado)",
+        "unlinkedComputer": "Un ordenador que ya no está vinculado"
     }
 }

@@ -12,7 +12,6 @@
         "retryRecording": "녹음 다시 보내기",
         "send": "보내기",
         "sendRecording": "녹음 보내기",
-        "sendTo": "받는 사람: {name}",
         "skills": "스킬",
         "stop": "중지",
         "tooLargeBody": "{files}: 최대 {megabytes}MB까지 가능해요.",
@@ -198,16 +197,13 @@
         "image": "이미지"
     },
     "messages": {
-        "askRerun": "{named, select, yes {{name}에게 묻기} other {Chief of Staff에게 묻기}}",
         "badResponse": "별로인 응답",
         "compacting": "압축 중",
         "copy": "복사",
         "goodResponse": "좋은 응답",
-        "needsYourAnswer": "답변이 필요해요",
         "open": "{name} 열기",
         "photo": "사진",
         "regenerate": "다시 생성",
-        "replyBelow": "아래에 답하세요.",
         "runningTool": "{tool} 실행 중",
         "scrollToLatest": "최신 메시지로 이동",
         "sentBy": "보낸 사람: {name}",
@@ -253,6 +249,7 @@
         "openBrowser": "브라우저 열기",
         "retry": "다시 시도",
         "stopTaskFailed": "이 작업을 중지하지 못했어요",
+        "stopRunFailed": "이 실행을 멈추지 못했어요",
         "takeControl": "직접 조작"
     },
     "queued": {
@@ -355,6 +352,7 @@
         "showSource": "인용한 메시지로 이동"
     },
     "messageActions": {
+        "reply": "답장",
         "edit": "수정",
         "regenerate": "다시 생성",
         "copy": "복사",
@@ -387,6 +385,16 @@
             "done": "완료"
         },
         "showOlder": "이전 스레드 보기",
-        "title": "스레드"
+        "title": "스레드",
+        "origins": {
+            "all": "모든 스레드",
+            "chat": "채팅",
+            "routine": "루틴",
+            "webhook": "웹훅",
+            "coworker": "동료",
+            "withCount": "{origin} · {count}",
+            "filterLabel": "출처별로 스레드 필터링, {current}",
+            "empty": "이 출처의 스레드가 없어요"
+        }
     }
 }

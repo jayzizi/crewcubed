@@ -10,7 +10,8 @@ const { mkdir, readFile, rm, writeFile } = await import('node:fs/promises')
 const { RERUN_CONNECTION_ID } = await import('@rerun/contracts')
 const { agentDir, agentEnvPath, codexAuthPath, configPath, connectionConfigPath, connectionDir, connectionsDir, connectionsMigratedPath } = await import('../config/paths.js')
 const { readEnvFile, writeEnvFile } = await import('../lib/env-file.js')
-const { foldAgentKeysIntoConnections, reconcileConnections } = await import('./migrate.js')
+const { reconcileConnections } = await import('./migrate.js')
+const { DATA_DIR_MIGRATIONS } = await import('../datadir/migrations.js')
 const { listConnections, unloadConnection } = await import('./registry.js')
 const { toSummary, loadConnectionFromDisk } = await import('./loader.js')
 const { readBoxDefault, writeBoxDefault } = await import('./default.js')
@@ -35,8 +36,11 @@ async function connections() {
     return (await listConnections()).filter(c => c.id !== RERUN_CONNECTION_ID).map(toSummary)
 }
 
+// The fold is step 1 of the data-dir ladder, frozen: what runs on a box is that step.
+const baseline = DATA_DIR_MIGRATIONS.find(step => step.id === 'baseline')!
+
 async function migrateConnections() {
-    await foldAgentKeysIntoConnections()
+    await baseline.up()
     await reconcileConnections()
 }
 
@@ -175,7 +179,7 @@ describe('migrateConnections', () => {
         await mkdir(connectionDir('alpha'), { recursive: true })
         await writeFile(connectionConfigPath('alpha'), JSON.stringify({ name: 'Alpha', extraModels: [], createdAt: '2026-12-04T00:00:00.000Z', ...connection }, null, 4), 'utf8')
         const pin = { connectionId: 'alpha', provider: connection.provider, model: 'gemini-4-argon' }
-        await seedAgent('seo', pin, {})
+        await seedAgent('seo', { ...pin, backups: [{ connectionId: 'alpha', model: 'gemini-4-argon' }] }, {})
         await writeSchedule('seo', { name: 'Weekly ranks', body: 'Check the ranks.', cron: '0 8 * * 1', ...pin })
         await writeTrigger('seo', { name: 'Inbound', body: 'Answer them.', ...pin })
         await writeBoxBackups({ backups: [{ connectionId: 'alpha', model: 'gemini-4-argon' }], rerunCreditLastResort: false })
@@ -187,17 +191,18 @@ describe('migrateConnections', () => {
             schedule: (await listSchedules('seo'))[0].model,
             trigger: (await listTriggers('seo'))[0].model,
             backup: (await readBoxBackups()).backups[0].model,
+            ownBackup: ((await readConfig('seo')).backups as Array<{ model: string }>)[0].model,
         }
     }
 
     // A pin is run as written: left on Argon, every run of that coworker or automation still fails.
-    it('moves the coworkers, automations and backups pinned on Gemini 4 Argon', async () => {
+    it("moves the coworkers, automations, backups and a coworker's own backups pinned on Gemini 4 Argon", async () => {
         await seedPinnedOn({ provider: 'google', models: ['gemini-4-argon'] })
 
         await reconcileConnections()
 
         const carbon = 'gemini-4-carbon'
-        expect(await pinnedModels()).toEqual({ agent: carbon, schedule: carbon, trigger: carbon, backup: carbon })
+        expect(await pinnedModels()).toEqual({ agent: carbon, schedule: carbon, trigger: carbon, backup: carbon, ownBackup: carbon })
     })
 
     it('leaves the same id alone on a connection that is not Google', async () => {
@@ -207,7 +212,7 @@ describe('migrateConnections', () => {
 
         const argon = 'gemini-4-argon'
         expect((await loadConnectionFromDisk('alpha')).config.models).toEqual([argon])
-        expect(await pinnedModels()).toEqual({ agent: argon, schedule: argon, trigger: argon, backup: argon })
+        expect(await pinnedModels()).toEqual({ agent: argon, schedule: argon, trigger: argon, backup: argon, ownBackup: argon })
     })
 
     it('provisions the keyless Rerun connection', async () => {

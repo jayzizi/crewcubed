@@ -1,6 +1,6 @@
 import { actorFromContext, assertAgentAccess, assertSessionInWorkspace, keepVisible, visibleSpaceIds, type Actor } from '@/app/api/_auth/access'
 import { AuthorizationError, type WorkspaceContext } from '@/app/api/_auth/ownership'
-import { createSessionRow, getSessionEngineContext, lastRunError, listSessionRuns, readUsageSeed, resolveAgentTarget, type SessionUsageSeed, updateSessionStatus } from '@/app/api/_services/chat.service'
+import { createSessionRow, getSessionEngineContext, lastRunError, listSessionRuns, readUsageSeed, resolveAgentTarget, updateSessionStatus } from '@/app/api/_services/chat.service'
 import { type HistoryMessage, transformEngineMessages } from '@/lib/chat/engine-history'
 import { readTranscriptTail, transcriptPageOf } from '@/lib/chat/transcript-page'
 import { EMPTY_SESSION_SNAPSHOT, type SessionSnapshot, type TranscriptPage, type TranscriptTail } from '@/lib/chat/session-snapshot'
@@ -15,10 +15,10 @@ import { sanitizeIlike } from '@/lib/search/ilike'
 import { cancelRun, deleteSession as deleteEngineSession, deleteSessionMessage, EngineRequestError, getSession, getSessionMessagePage, getSessionMessages, listRuns, listSessions, listSkillProposals, setSessionArchived as setEngineSessionArchived, supportsMessageEdit, supportsSessionArchive } from '@/lib/engine/client'
 import { ApiError } from '@/lib/api-error'
 import { refusal } from '@/lib/i18n/action-error'
-import type { EngineConnection, EngineSession, EngineSkillProposal, SessionSource } from '@/lib/engine/types'
+import type { EngineConnection, EngineSession, SessionSource } from '@/lib/engine/types'
 import { EMPTY_MESSAGE_PAGE, type MessagePageQuery } from '@/lib/engine/message-page'
 import { sourcesOf, type SessionHistoryFilter } from '@/lib/chat/history-filter'
-import { ATTENTION_STATUSES, CONVERSATION_TITLE_MAX, FOREMAN_AGENT_ID, agentKindPolicy, engineMessageIdOf, MESSAGE_PAGE_TURNS, type AgentKind, needsHuman, sessionStatusSchema, type AgentConversationsOverview, type Conversation, type ConversationHit, type GeneralThreadPage, type SessionKind, type SessionOutcome, type SessionStatus, type ToHandleList } from '@rerun/contracts'
+import { ATTENTION_STATUSES, CONVERSATION_TITLE_MAX, FOREMAN_AGENT_ID, agentKindPolicy, engineMessageIdOf, MESSAGE_PAGE_TURNS, type AgentKind, needsHuman, sessionStatusSchema, type AgentConversationsOverview, type Conversation, type ConversationHit, type GeneralThreadPage, type SessionKind, type SessionOutcome, type SessionStatus, sourcesOfThreadOrigin, type ThreadOrigin, type ToHandleList, reportBestEffortFailure } from '@rerun/contracts'
 import type { Database, Json } from '@/app/api/database.types'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { createClient } from '@/supabase/server'
@@ -244,11 +244,11 @@ export type ThreadPage = { threads: ThreadRow[]; before: string | null }
 // The threads General hangs under its messages, newest first. Read from Supabase alone: the engine
 // mirrors every conversation it opens on its own (`agent.session.created`), and the live state
 // comes from the board store, so there is nothing to ask the Box for here.
-export async function listAgentThreads(agentId: string, actor?: Actor, before?: string): Promise<ThreadPage> {
+export async function listAgentThreads(agentId: string, actor?: Actor, before?: string, origin?: ThreadOrigin): Promise<ThreadPage> {
     const { actor: caller, agent } = await assertAgentAccess(agentId, 'use', actor)
     const owner = ownerFilterOf(agent, caller)
     if (!owner) return { threads: [], before: null }
-    const { data, error } = await selectMany(createServiceRoleClient(), 'sessions', THREAD_COLUMNS, { agent_id: agent.id, kind: 'thread', ...NOT_ARCHIVED, ...owner.filter, created_at: before ? { lte: before } : undefined }, { column: 'created_at', ascending: false }, THREAD_PAGE_SIZE)
+    const { data, error } = await selectMany(createServiceRoleClient(), 'sessions', THREAD_COLUMNS, { agent_id: agent.id, kind: 'thread', ...NOT_ARCHIVED, ...owner.filter, source: origin ? sourcesOfThreadOrigin(origin) : undefined, created_at: before ? { lte: before } : undefined }, { column: 'created_at', ascending: false }, THREAD_PAGE_SIZE)
     if (error) throw error
     const rows = data ?? []
     const threads = rows.map(row => ({
@@ -268,8 +268,8 @@ export async function listAgentThreads(agentId: string, actor?: Actor, before?: 
 
 // The threads of General as the app reads them, a page at a time, each with the name of the
 // coworker that opened it.
-export async function listGeneralThreads(ctx: WorkspaceContext, agentId: string, before?: string): Promise<GeneralThreadPage> {
-    const page = await listAgentThreads(agentId, actorFromContext(ctx), before)
+export async function listGeneralThreads(ctx: WorkspaceContext, agentId: string, before?: string, origin?: ThreadOrigin): Promise<GeneralThreadPage> {
+    const page = await listAgentThreads(agentId, actorFromContext(ctx), before, origin)
     const namesById = await originNames(createServiceRoleClient(), [...new Set(page.threads.map(thread => thread.originAgentId).filter((id): id is string => !!id))])
     return { threads: page.threads.map(thread => ({ ...thread, originAgentName: thread.originAgentId ? (namesById.get(thread.originAgentId) ?? null) : null })), before: page.before }
 }
@@ -786,7 +786,7 @@ export async function cancelSessionRuns(sessionId: string, actor?: Actor): Promi
     if (!ctx || !ctx.engineSessionId) return
     const runs = await listRuns(ctx.conn, ctx.engineAgentId, { sessionId: ctx.engineSessionId, status: 'running', limit: 200 })
     const running = runs.filter(r => r.sessionId === ctx.engineSessionId && r.status === 'running')
-    await Promise.all(running.map(r => cancelRun(ctx.conn, ctx.engineAgentId, r.id).catch(() => {})))
+    await Promise.all(running.map(r => cancelRun(ctx.conn, ctx.engineAgentId, r.id).catch(err => reportBestEffortFailure(err, 'run not cancelled', { run: r.id }))))
 }
 
 // `onlyWhileWorking` is the reconnection's safety net: the engine's notification already settles a run's

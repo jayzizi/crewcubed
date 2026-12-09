@@ -153,10 +153,14 @@ async function readConfig(staging: string, id: string, name: string, displayName
     // ten times what this owner picked, or not be offered here at all. All three fields go, with the effort picked for that model, which is
     // what `followBoxDefault` writes when someone asks for the box default by hand, and it leaves a
     // copy exactly where an agent created from scratch starts.
-    // Spending credit without asking is the source owner's choice for their own workspace: the
-    // copy asks its new owner first, whatever an archive made before the scrub says. A pinned
-    // display names a screen of the author's machine.
-    return rebindAgentId({ ...parsed, kind: 'user', name, displayName: displayName || parsed.displayName, setup, connectionId: null, provider: null, model: null, effort: null, paidDataAlwaysAllow: false, pinnedDisplay: null }, id)
+    // Spending credit without asking and creating coworkers are the source owner's choices for their
+    // own workspace: the copy waits for its new owner, whatever an archive made before the scrub
+    // says. A pinned display names a screen of the author's machine, and its own backups connections
+    // of the author's box.
+    return rebindAgentId(
+        { ...parsed, kind: 'user', name, displayName: displayName || parsed.displayName, setup, connectionId: null, provider: null, model: null, effort: null, paidDataAlwaysAllow: false, pinnedDisplay: null, backups: null, tools: { ...parsed.tools, createAgent: false } },
+        id,
+    )
 }
 
 async function readManifestMcpAuth(id: string): Promise<AgentArchiveMcpAuth[] | null> {
@@ -191,7 +195,7 @@ export async function reindexMemories(id: string): Promise<number> {
                 await indexMemory({ id: file.id, agentId: id, path: file.path, content: file.content, kind: file.kind, createdAt: file.createdAt, lastAccessedAt: file.createdAt, accessCount: 0 }, embeddings[offset])
                 indexed += 1
             } catch (err) {
-                logger.warn({ agentId: id, memoryId: file.id, err: String(err) }, 'memory reindex failed')
+                logger.warn({ agentId: id, memoryId: file.id, err }, 'memory reindex failed')
             }
         }
     }
@@ -212,12 +216,12 @@ export async function reindexMemories(id: string): Promise<number> {
 export async function rebaselineSchedules(id: string, clearModel: boolean): Promise<string[]> {
     const slugs: string[] = []
     for (const schedule of await listSchedules(id).catch(() => [])) {
-        if (clearModel) await clearScheduleModel(id, schedule.slug).catch(err => logger.warn({ agentId: id, schedule: schedule.slug, err: String(err) }, 'schedule model reset failed'))
+        if (clearModel) await clearScheduleModel(id, schedule.slug).catch(err => logger.warn({ agentId: id, schedule: schedule.slug, err }, 'schedule model reset failed'))
         // A manual schedule has no clock of its own, so it is neither rebaselined nor reported: a
         // copy carrying one starts nothing on its own account.
         if (!schedule.cron && !schedule.runAt) continue
         slugs.push(schedule.slug)
-        await markFired(id, schedule.slug, nowIso()).catch(err => logger.warn({ agentId: id, schedule: schedule.slug, err: String(err) }, 'schedule rebaseline failed'))
+        await markFired(id, schedule.slug, nowIso()).catch(err => logger.warn({ agentId: id, schedule: schedule.slug, err }, 'schedule rebaseline failed'))
     }
     return slugs
 }
@@ -240,7 +244,7 @@ export async function rotateTriggers(id: string, clearModel: boolean): Promise<s
             // Whatever token the archive carried is still on disk, so the trigger goes rather than
             // stays: an unreachable webhook is a nuisance, one answering to a secret somebody else
             // knows is a way in.
-            logger.error({ agentId: id, trigger: trigger.slug, err: String(err) }, 'trigger token remint failed, dropping the trigger')
+            logger.error({ agentId: id, trigger: trigger.slug, err }, 'trigger token remint failed, dropping the trigger')
             await deleteTrigger(id, trigger.slug).catch(() => {})
         }
     }

@@ -20,7 +20,11 @@
         "customizeMe": "来装扮我吧！",
         "customizeName": "自定义 {name}",
         "lookTitle": "{name} 的外观",
-        "lookDescription": "颜色、材质和面部"
+        "lookDescription": "颜色、材质和面部",
+        "presets": {
+            "readOnly": "只读",
+            "chatOnly": "仅聊天"
+        }
     },
     "agentChatsList": {
         "title": "对话",
@@ -171,7 +175,8 @@
         "emptyTitle": "还没有 MCP 服务器",
         "emptyDescription": "MCP 服务器能在内置应用之外为同事提供更多工具。添加一个，扩展它的能力。",
         "appBadge": "应用",
-        "count": "{count, plural, other {# 个 MCP 服务器}}"
+        "count": "{count, plural, other {# 个 MCP 服务器}}",
+        "summaryOnComputer": "{command} · 在 {computer} 上"
     },
     "mcpOAuthAuthorize": {
         "discoveryFailed": "发现失败",
@@ -222,7 +227,8 @@
         "transportGuessed": "根据地址推断",
         "incomplete": "请为每个服务器填写名称以及命令或地址",
         "duplicateName": "有两个服务器都名为“{name}”",
-        "addServers": "添加 {count} 个服务器"
+        "addServers": "添加 {count} 个服务器",
+        "runsOnHelper": "在该电脑上运行 {brand} 应用时启动，前提是其设置允许该程序。"
     },
     "mcpVariableToken": {
         "editVariable": "编辑变量 {name}",
@@ -295,6 +301,11 @@
                 "blurb": "搜索并阅读网页",
                 "help": "允许同事搜索互联网并阅读网页来查找信息。"
             },
+            "browser": {
+                "label": "使用浏览器",
+                "blurb": "在真实浏览器中打开网站",
+                "help": "允许同事在真实的 Chromium 浏览器中打开网页，包括需要 JavaScript 或登录的网站，截取屏幕截图，并在需要登录或验证码时把浏览器交给您。"
+            },
             "memory": {
                 "label": "记住信息",
                 "blurb": "保存和回忆信息",
@@ -345,6 +356,11 @@
                 "blurb": "读取他们的例行任务和运行",
                 "help": "允许同事查看工作区的其他同事：他们的状态、定时任务、触发器和最近的运行，需要了解失败原因时还可查看每次运行调用的工具。它无法更改任何内容。一次运行可能包含其他同事已连接应用中的数据。"
             },
+            "createAgent": {
+                "label": "创建其他同事",
+                "blurb": "向 Box 添加同事",
+                "help": "允许该同事在工作区的任意 Box 中创建新同事，并设置名称、职位和指令。新同事获得该同事的能力，但不包括这一项。除非是你要求的，否则它会先请求你的批准。默认关闭。"
+            },
             "aiProviders": {
                 "label": "查看其 AI 提供商",
                 "blurb": "使用中的模型、积分和配额",
@@ -389,11 +405,56 @@
                 "label": "索取凭据",
                 "blurb": "暂停等待安全输入密钥",
                 "help": "允许同事暂停，并通过隐藏输入的表单向您索取 API 密钥或令牌。该值会保存为同事变量，绝不会进入对话。"
+            },
+            "shared": {
+                "label": "共享文件",
+                "blurb": "处理所有同事共享的文件",
+                "help": "允许同事打开、创建和编辑工作区中所有同事共享的文件夹里的文件。"
             }
         },
         "paidDataAlwaysAllow": {
             "label": "无需询问即可消费",
             "description": "跳过费用审批，让定时运行和委派任务在您不在时也能使用付费数据。"
+        },
+        "keepConsentBanners": {
+            "label": "保留 Cookie 横幅",
+            "description": "将同意横幅留在页面上，不接受任何内容，以首次访问者的视角查看网站。"
+        },
+        "freshSession": {
+            "label": "每次访问都不带 Cookie",
+            "description": "打开每个页面时不使用浏览器保存的 Cookie 和登录信息，它们保持不变。"
+        },
+        "allowedSites": {
+            "title": "允许的网站",
+            "subdomains": "子域名也包含在内。按 Enter 键添加。",
+            "inputLabel": "要允许的网站",
+            "placeholderEnter": "添加网站，例如 yorby.ai",
+            "remove": "移除 {site}",
+            "modeAny": "任何网站",
+            "modeOnly": "仅限这些网站",
+            "invalid": "请输入类似 yorby.ai 的网站。"
+        },
+        "presets": {
+            "label": "预设",
+            "full": {
+                "label": "完全访问",
+                "description": "所有能力均已开启，可以读取、写入、运行并替您执行操作。"
+            },
+            "readOnly": {
+                "label": "只读",
+                "description": "可读取文件、网页和其应用，不写入、不发送、不运行任何内容。",
+                "needsUpdate": "您工作区的机器下次更新后即可提供此选项。",
+                "notForKind": "Chief of Staff 会保留它的工具：它为你运营整个工作区。"
+            },
+            "chatOnly": {
+                "label": "仅聊天",
+                "description": "凭借记忆和技能在对话中回答，不使用文件、网页或命令。"
+            },
+            "custom": {
+                "label": "自定义",
+                "description": "在下方逐项设置能力。"
+            },
+            "readsOnly": "只读"
         }
     },
     "agentPanelTriggers": {
@@ -520,10 +581,6 @@
         "script": {
             "runInstead": "改为运行命令，不使用模型",
             "instructionInstead": "改为编写指令",
-            "runsOn": "运行位置",
-            "workspaceMachine": "工作区机器",
-            "linkedComputer": "{name}（已关联的电脑）",
-            "unlinkedComputer": "已不再关联的电脑",
             "onlineOnly": "仅在这台电脑在线时运行。",
             "command": "命令",
             "folder": "文件夹",
@@ -1241,7 +1298,6 @@
         "add": "添加到我的看板"
     },
     "schedule": {
-        "once": "一次 · {date}",
         "onceOn": "一次，{date}",
         "everyMinutes": "每 {count} 分钟",
         "everyDay": "每天 {time}",
@@ -1285,5 +1341,27 @@
         "helper": "Chief of Staff 应如何称呼您、如何与您合作。只有您能看到，它会在您的每一次对话中遵循。最多 {max, number} 个字符。",
         "dialogTitle": "您给 Chief of Staff 的指示",
         "placeholder": "不要用我的名字称呼我。回答要简短。"
+    },
+    "coworkerBackups": {
+        "workspaceChain": "工作区链",
+        "ownChain": "专属链",
+        "editWorkspace": "编辑工作区链",
+        "path": {
+            "title": "{model} 用完时",
+            "main": "主模型",
+            "via": "通过 {source}",
+            "notReady": "{source} 未就绪，已跳过",
+            "noBackup": "没有备用：运行将等待额度重置",
+            "credit": "{brand} 积分",
+            "creditNote": "最后备选，按工作区设置",
+            "customize": "自定义",
+            "reset": "使用工作区链",
+            "add": "添加备用模型",
+            "full": "最多 {max} 个备用模型",
+            "noneLeft": "没有其他就绪的模型。请先添加订阅方案或 API 密钥。",
+            "moveUp": "上移 {model}",
+            "moveDown": "下移 {model}",
+            "remove": "移除 {model}"
+        }
     }
 }

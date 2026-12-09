@@ -30,6 +30,17 @@
                 "label": "Bedienungshilfen",
                 "why": "Um darin zu klicken und zu tippen"
             }
+        },
+        "admin": {
+            "label": "Admin-Befehle",
+            "hint": "sudo, Passwort im Schlüsselbund",
+            "password": "Passwort",
+            "wrong": "Falsches Passwort",
+            "save": "Speichern",
+            "cancel": "Abbrechen",
+            "saved": "Im Schlüsselbund",
+            "change": "Ändern",
+            "forget": "Entfernen"
         }
     },
     "linked": "Verknüpft",
@@ -107,5 +118,11 @@
         "cancel": "Abbrechen",
         "link": "Verknüpfen",
         "linked": "Verknüpft. Coworker erreichen ihn als #{handle}"
+    },
+    "computerSelect": {
+        "label": "Läuft auf",
+        "workspaceMachine": "Workspace-Maschine",
+        "linkedComputer": "{name} (verknüpfter Computer)",
+        "unlinkedComputer": "Ein nicht mehr verknüpfter Computer"
     }
 }

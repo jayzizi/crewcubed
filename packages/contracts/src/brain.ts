@@ -12,8 +12,41 @@ export const BRAIN_ENTITY_TYPES = ['customer', 'competitor', 'person', 'product'
 export const brainPageTypeSchema = z.enum([...BRAIN_CARD_TYPES, ...BRAIN_ENTITY_TYPES])
 export type BrainPageType = z.infer<typeof brainPageTypeSchema>
 
-// `seed`, `user:<hub user id>` or `agent:<agent name>`: who the last write came from.
-export const brainAuthorSchema = z.string().min(1).max(120)
+// `seed`, `user:<hub user id>` or `agent:<agent name>`: who the last write came from. A file of the
+// shared folder may also come from `routine:<agent name>:<routine name>`.
+const BRAIN_AUTHOR_MAX_LENGTH = 120
+export const brainAuthorSchema = z.string().min(1).max(BRAIN_AUTHOR_MAX_LENGTH)
+
+export type BrainAuthor =
+    | { kind: 'seed' }
+    | { kind: 'user'; email: string }
+    | { kind: 'agent'; handle: string }
+    | { kind: 'routine'; handle: string; routine: string }
+    | { kind: 'other'; text: string }
+
+// The routine's name as it read when the file was written: a later rename does not follow it.
+export function brainRoutineAuthor(handle: string, routineName: string): string {
+    return `routine:${handle}:${routineName.trim()}`.slice(0, BRAIN_AUTHOR_MAX_LENGTH)
+}
+
+// An agent name is a slug, so the first `:` after `routine:` ends it.
+export function parseBrainAuthor(author: string): BrainAuthor {
+    if (author === 'seed') return { kind: 'seed' }
+    if (author.startsWith('user:')) return { kind: 'user', email: author.slice('user:'.length) }
+    if (author.startsWith('agent:')) return { kind: 'agent', handle: author.slice('agent:'.length) }
+    if (author.startsWith('routine:')) {
+        const rest = author.slice('routine:'.length)
+        const colon = rest.indexOf(':')
+        if (colon > 0 && colon < rest.length - 1) return { kind: 'routine', handle: rest.slice(0, colon), routine: rest.slice(colon + 1) }
+    }
+    return { kind: 'other', text: author }
+}
+
+// The folders a path of the shared folder sits in, the outermost first: `a/b/c.txt` → `a`, `a/b`.
+export function brainFolderAncestors(path: string): string[] {
+    const parts = path.split('/')
+    return parts.slice(0, -1).map((_, index) => parts.slice(0, index + 1).join('/'))
+}
 
 const BRAIN_TAG_MAX_LENGTH = 32
 export const BRAIN_TAGS_MAX = 20
@@ -142,7 +175,6 @@ export const brainProposalInputSchema = z.object({
     // Normalised and capped on arrival rather than here: the schema rides in every coworker's tools.
     tags: z.array(z.string()).nullable(),
 })
-export type BrainProposalInput = z.infer<typeof brainProposalInputSchema>
 
 export const brainProposalStatusSchema = z.enum(['proposed', 'accepted', 'dismissed'])
 export type BrainProposalStatus = z.infer<typeof brainProposalStatusSchema>
@@ -185,7 +217,6 @@ export const brainRevertSchema = z.object({ author: brainAuthorSchema, expectedH
 
 // Null confirms every section of the page.
 export const brainConfirmSectionsSchema = z.object({ headings: z.array(z.string().min(1).max(200)).max(100).nullable() })
-export type BrainConfirmSections = z.infer<typeof brainConfirmSectionsSchema>
 
 export const brainProposalAcceptSchema = z.object({
     decidedBy: brainAuthorSchema,
@@ -277,4 +308,3 @@ export type BrainFilesMetaWrite = z.infer<typeof brainFilesMetaWriteSchema>
 // Which Box each coworker sits in, by engine agent id, as the hub knows it. Sent whole each time:
 // a coworker left out is in no Box.
 export const brainAgentBoxesSchema = z.object({ boxes: z.record(z.string().min(1), z.string().min(1).max(64).nullable()) })
-export type BrainAgentBoxes = z.infer<typeof brainAgentBoxesSchema>

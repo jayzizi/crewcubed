@@ -13,6 +13,7 @@ const state = vi.hoisted(() => ({
     connected: [] as string[],
     mcpTools: {} as Record<string, unknown>,
     mcpServer: 'linear',
+    schemaOnError: [] as boolean[],
     dbClosed: [] as string[],
     desktop: true,
     capture: true,
@@ -27,7 +28,10 @@ vi.mock('./mcp-pool.js', () => ({
         const prefix = `${state.mcpServer}_`
         return [{ agentId: agent.id, name: state.mcpServer, tools: Object.entries(state.mcpTools).map(([name, t]) => ({ name: name.slice(prefix.length), description: (t as { description?: string }).description, inputSchema: { type: 'object' } })), call: async () => ({ content: [] }) }]
     },
-    pooledMcpToolSet: () => state.mcpTools,
+    pooledMcpToolSet: (servers: { name: string; tools: { name: string }[] }[], schemaOnError = false) => {
+        state.schemaOnError.push(schemaOnError)
+        return Object.fromEntries(Object.entries(state.mcpTools).filter(([name]) => servers.some(server => server.tools.some(t => `${server.name}_${t.name}` === name))))
+    },
 }))
 
 vi.mock('../db/agentDb.js', async importOriginal => ({
@@ -80,6 +84,7 @@ beforeEach(() => {
     state.connected.length = 0
     state.mcpTools = {}
     state.mcpServer = 'linear'
+    state.schemaOnError.length = 0
     state.dbClosed.length = 0
     state.desktop = true
     state.capture = true
@@ -103,24 +108,52 @@ describe('tool payload', () => {
 })
 
 describe('buildTools', () => {
-    it('gives a default agent every family except the ones that need a roster or a pending setup', async () => {
+    it('gives a default agent every family except the ones that need a roster, a pending setup or a person to switch them on', async () => {
         const names = await namesOf(ctxWith())
         for (const [family, tools] of Object.entries(familyTools)) {
-            if (family === 'callAgent') continue
+            if (family === 'callAgent' || family === 'createAgent') continue
             expect(names, family).toEqual(expect.arrayContaining(tools))
         }
         expect(names).not.toContain('call_agent')
+        expect(names).not.toContain('create_agent')
         expect(names).not.toContain('install_complete')
         expect(names.some(name => name.startsWith('agent_files_'))).toBe(false)
     })
 
     it('drops a family when its switch is off, and nothing else', async () => {
-        const all = await namesOf(ctxWith({}, { callTargets: [{ id: 'peer', name: 'Peer' }] }))
+        const allOn = Object.fromEntries(TOOL_KEYS.map(key => [key, true]))
+        const all = await namesOf(ctxWith({ tools: allOn }, { callTargets: [{ id: 'peer', name: 'Peer' }] }))
         // A family this build does not ship (paid data, in the open source one) has nothing to drop.
         for (const key of TOOL_KEYS.filter(key => familyTools[key])) {
-            const names = await namesOf(ctxWith({ tools: { [key]: false } }, { callTargets: [{ id: 'peer', name: 'Peer' }] }))
+            const names = await namesOf(ctxWith({ tools: { ...allOn, [key]: false } }, { callTargets: [{ id: 'peer', name: 'Peer' }] }))
             expect(all.filter(name => !names.includes(name)).sort(), key).toEqual([...familyTools[key]].sort())
         }
+    })
+
+    it('lets a coworker switched on create coworkers, never the Chief of Staff through these tools', async () => {
+        expect(await namesOf(ctxWith({ tools: { createAgent: true } }))).toEqual(expect.arrayContaining(['create_agent', 'list_spaces']))
+        const foreman = await namesOf(ctxWith({ kind: 'foreman', tools: { createAgent: true } }))
+        expect(foreman).not.toContain('create_agent')
+        expect(foreman).not.toContain('list_spaces')
+    })
+
+    it('gives a read-only coworker its reading tools and nothing that writes or acts, whatever its switches say', async () => {
+        const names = await namesOf(ctxWith({ readOnly: true }, { callTargets: [{ id: 'peer', name: 'Peer' }] }))
+        expect(names).toEqual(expect.arrayContaining(['fs_read', 'fs_list', 'fs_search', 'shared_read', 'web_fetch', 'memory_recall', 'brain_search', 'brain_propose', 'team_status']))
+        for (const name of ['fs_write', 'fs_edit', 'shared_write', 'shared_edit', 'download', 'brain_write', 'skill_propose']) expect(names, name).not.toContain(name)
+        expect(await namesOf(ctxWith({ readOnly: true, tools: { createAgent: true } }))).not.toContain('create_agent')
+        for (const family of ['shell', 'sharedDb', 'schedule', 'trigger', 'hub', 'computer', 'callAgent', 'delegate', 'self']) for (const name of familyTools[family] ?? []) expect(names, name).not.toContain(name)
+    })
+
+    it('keeps of a read-only coworker\'s apps only the actions that read', async () => {
+        state.mcpServer = 'gmail'
+        state.mcpTools = { gmail_GMAIL_FETCH_EMAILS: { description: 'read' }, gmail_GMAIL_SEND_EMAIL: { description: 'send' }, gmail_list_labels: { description: 'list' }, gmail_frobnicate: { description: 'unknown' } }
+        const servers = [{ name: 'gmail', url: 'https://gmail.example/mcp' }]
+        const names = await namesOf(ctxWith({ readOnly: true, mcpServers: servers }))
+        expect(names).toEqual(expect.arrayContaining(['gmail_GMAIL_FETCH_EMAILS', 'gmail_list_labels']))
+        expect(names).not.toContain('gmail_GMAIL_SEND_EMAIL')
+        expect(names).not.toContain('gmail_frobnicate')
+        expect(await namesOf(ctxWith({ mcpServers: servers }))).toContain('gmail_GMAIL_SEND_EMAIL')
     })
 
     it('offers request_feature only when the hub has a team behind it', async () => {
@@ -237,6 +270,7 @@ describe('buildTools', () => {
             expect(Object.keys(tools)).toEqual(expect.arrayContaining(['linear_tool_0', 'linear_tool_4']))
             expect(tools).not.toHaveProperty(MCP_SEARCH_TOOL)
             expect(tools).not.toHaveProperty(MCP_CALL_TOOL)
+            expect(state.schemaOnError).toEqual([false])
         })
 
         it('holds a heavy set back behind the search and the call, every tool still in the set to run', async () => {
@@ -251,6 +285,8 @@ describe('buildTools', () => {
             expect(sent).toEqual(expect.arrayContaining([MCP_SEARCH_TOOL, MCP_CALL_TOOL, 'fs_read']))
             expect(sent.filter(name => name.startsWith('linear_'))).toEqual([])
             expect(toolPayloadChars(Object.fromEntries(sent.map(name => [name, tools[name]])))).toBeLessThan(toolPayloadChars(tools) - 50_000)
+            // The tools held back answer a refusal with their schema, which the model may not have read.
+            expect(state.schemaOnError).toEqual([false, true])
         })
 
         it('sends the same list after a search as before it', async () => {
@@ -374,7 +410,7 @@ describe('buildTools', () => {
 
         // The brief the hub sends a Chief of Staff (apps/ui/lib/foreman/engine-brief.ts), its schemas cut short.
         describe('the Chief of Staff', () => {
-            const HUB_TOOLS = 'list_spaces list_agents get_team_status get_agent create_agent update_agent delete_agent list_ai_connections set_default_model list_skills get_skill upsert_skill delete_skill list_schedules upsert_schedule run_schedule_now delete_schedule list_runs get_run search_connectors list_agent_connectors attach_connector detach_connector send_message read_skill_file list_triggers upsert_trigger test_trigger rotate_trigger_token delete_trigger list_tables coworker_db_query coworker_db_execute list_space_tables space_db_query space_db_execute list_connectors plan_agent_share create_agent_share list_agent_shares revoke_agent_share create_boxes rename_box delete_box search_docs invite_members save_company_website set_name list_pending_cards answer_card analyze_website list_templates install_template install_shared_agent start_agent_setup list_vault attach_vault_entry detach_vault_entry share_vault_entry rename_vault_entry delete_vault_entry add_vault_entry'.split(' ')
+            const HUB_TOOLS = 'list_spaces list_agents get_team_status get_agent create_agent update_agent delete_agent list_ai_connections set_default_model set_backup_models list_skills get_skill upsert_skill delete_skill list_schedules upsert_schedule run_schedule_now delete_schedule list_runs get_run search_connectors list_agent_connectors attach_connector detach_connector send_message read_skill_file list_triggers upsert_trigger test_trigger rotate_trigger_token delete_trigger list_tables coworker_db_query coworker_db_execute list_space_tables space_db_query space_db_execute list_connectors plan_agent_share create_agent_share list_agent_shares revoke_agent_share create_boxes rename_box delete_box search_docs invite_members save_company_website set_name list_pending_cards answer_card analyze_website list_templates install_template install_shared_agent start_agent_setup list_vault attach_vault_entry detach_vault_entry share_vault_entry rename_vault_entry delete_vault_entry add_vault_entry'.split(' ')
             const BOARD_GESTURES = 'focus_agent show_agents open_settings open_connector_setup open_template_card open_vault recenter_board open_brain_page'.split(' ')
             const GROUPS = [
                 { name: 'coworker_schedules', description: 'The scheduled tasks of any coworker.', tools: ['list_schedules', 'upsert_schedule', 'run_schedule_now', 'delete_schedule'] },

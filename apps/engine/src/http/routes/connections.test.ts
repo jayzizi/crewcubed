@@ -13,11 +13,15 @@ const pendingReads = vi.hoisted(() => new Map<string, Promise<void>>())
 vi.mock('../../connections/codex-plan-limits.js', async () => {
     const { recordCliModels } = await import('../../connections/cli-models.js')
     return {
-        refreshCodexPlanLimits: async (connection: { id: string } | null) => {
-            if (connection) recordCliModels(connection.id, codexCli.models, '0.166.0', false)
+        codexPlanLimits: {
+            refresh: async (connection: { id: string } | null) => {
+                if (connection) recordCliModels(connection.id, codexCli.models, '0.166.0', false)
+            },
+            refreshStale: () => {},
+            pending: (id: string) => pendingReads.get(id),
+            forget: () => {},
+            lastAttemptAt: () => 0,
         },
-        refreshStaleCodexPlanLimits: () => {},
-        pendingCodexPlanLimits: (id: string) => pendingReads.get(id),
     }
 })
 // OpenCode's live catalog, as the test poses it: null until a reading lands, like on a fresh box.
@@ -47,7 +51,7 @@ vi.mock('../../agents/rerun-upstream.js', () => ({
     },
     answeringModel: async (_provider: string, model: string) => model,
 }))
-vi.mock('../../connections/opencode-plan-limits.js', () => ({ refreshOpencodePlanLimits: async () => {}, refreshStaleOpencodePlanLimits: () => {}, forgetOpencodePlanLimitsAttempt: () => {}, pendingOpencodePlanLimits: () => undefined }))
+vi.mock('../../connections/opencode-plan-limits.js', () => ({ opencodePlanLimits: { refresh: async () => {}, refreshStale: () => {}, forget: () => {}, pending: () => undefined, lastAttemptAt: () => 0 } }))
 const { mkdir, readFile, rm, writeFile } = await import('node:fs/promises')
 const { DEFAULT_CONNECTION_MODELS, RERUN_CONNECTION_ID } = await import('@rerun/contracts')
 const { connectionRoutes } = await import('./connections.js')
@@ -79,7 +83,7 @@ async function createClaude(name = 'Claude Clement'): Promise<Summary> {
     return (await res.json()) as Summary
 }
 
-async function writeAgent(id: string, pair: { connectionId: string | null; provider: string | null; model: string | null }): Promise<void> {
+async function writeAgent(id: string, pair: { connectionId: string | null; provider: string | null; model: string | null; backups?: Array<{ connectionId: string; model: string }> | null }): Promise<void> {
     await mkdir(agentDir(id), { recursive: true })
     await writeFile(configPath(id), JSON.stringify({ name: id, description: '', ...pair, tools: {}, mcpServers: [], selfImprovement: {} }), 'utf8')
 }
@@ -414,7 +418,7 @@ describe('plan limits on the list', () => {
     // the next Claude run ended. The list now reads a Claude plan that has not been read for a while.
     it('catches up with Claude usage spent outside Rerun, with no run in between', async () => {
         const { recordPlanLimits } = await import('../../connections/plan-limits.js')
-        const { pendingClaudePlanLimits } = await import('../../connections/claude-plan-limits.js')
+        const { claudePlanLimits } = await import('../../connections/claude-plan-limits.js')
         const res = await post('/', {
             name: 'Claude signed in',
             provider: 'claude',
@@ -431,7 +435,7 @@ describe('plan limits on the list', () => {
             String(input) === 'https://api.anthropic.com/api/oauth/usage' ? new Response(JSON.stringify({ five_hour: { utilization: 66, resets_at: null } })) : realFetch(input, init)) as typeof fetch
         try {
             expect(await planLimitsOf(claude.id)).toMatchObject({ windows: [{ kind: 'session', usedPercent: 40 }] })
-            await pendingClaudePlanLimits(claude.id)
+            await claudePlanLimits.pending(claude.id)
             expect(await planLimitsOf(claude.id)).toMatchObject({ windows: [{ kind: 'session', usedPercent: 66 }] })
         } finally {
             globalThis.fetch = realFetch
@@ -535,5 +539,36 @@ describe('backup models', () => {
         await put('/backups', { backups: [{ connectionId: first.id, model: 'opus' }, { connectionId: second.id, model: 'sonnet' }], rerunCreditLastResort: true })
         expect((await connectionRoutes.request(`/${first.id}`, { method: 'DELETE' })).status).toBe(200)
         expect(await readBoxBackups()).toEqual({ backups: [{ connectionId: second.id, model: 'sonnet' }], rerunCreditLastResort: true })
+    })
+
+    it("drops a deleted connection from each coworker's own chain, and a chain it empties follows the box again", async () => {
+        const first = await createClaude('First')
+        const second = await createClaude('Second')
+        await writeAgent('mixed', { connectionId: null, provider: null, model: null, backups: [{ connectionId: first.id, model: 'opus' }, { connectionId: second.id, model: 'sonnet' }] })
+        await writeAgent('only', { connectionId: null, provider: null, model: null, backups: [{ connectionId: first.id, model: 'opus' }] })
+        await writeAgent('none', { connectionId: null, provider: null, model: null, backups: [] })
+
+        expect((await connectionRoutes.request(`/${first.id}`, { method: 'DELETE' })).status).toBe(200)
+
+        expect((await readAgent('mixed')).backups).toEqual([{ connectionId: second.id, model: 'sonnet' }])
+        expect((await readAgent('only')).backups).toBeNull()
+        expect((await readAgent('none')).backups).toEqual([])
+    })
+
+    it("checks a coworker's own chain with the rules of the box's", async () => {
+        const created = await createClaude()
+        await writeAgent('own', { connectionId: null, provider: null, model: null })
+        const app = createServer()
+        const patchAgent = (backups: unknown) => app.request('/agents/own', { method: 'PATCH', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ backups }) })
+
+        expect((await patchAgent([{ connectionId: RERUN_CONNECTION_ID, model: 'rerun' }])).status).toBe(400)
+        expect((await patchAgent([{ connectionId: created.id, model: 'opus' }, { connectionId: created.id, model: 'opus' }])).status).toBe(400)
+        expect((await patchAgent([{ connectionId: created.id, model: 'haiku' }])).status).toBe(400)
+        expect((await patchAgent([{ connectionId: 'nope', model: 'opus' }])).status).toBe(404)
+        expect((await readAgent('own')).backups).toBeUndefined()
+
+        const saved = (await (await patchAgent([{ connectionId: created.id, model: 'sonnet' }])).json()) as { config: { backups: unknown } }
+        expect(saved.config.backups).toEqual([{ connectionId: created.id, model: 'sonnet' }])
+        expect(((await (await patchAgent(null)).json()) as { config: { backups: unknown } }).config.backups).toBeNull()
     })
 })

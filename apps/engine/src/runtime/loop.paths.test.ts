@@ -90,7 +90,7 @@ vi.mock('../agents/providers.js', async importOriginal => {
                     return {
                         stream: new ReadableStream({
                             start(controller) {
-                                for (const part of parts) controller.enqueue(part)
+                                for (const part of parts) controller.enqueue(part as never)
                                 controller.close()
                             },
                         }),
@@ -303,13 +303,13 @@ describe('run loop paths', () => {
             expect(shown[2].input).toEqual({ tool: 'linear_list_issues', arguments: { teamId: 'abc' } })
         })
 
-        it('gives the model the schema of what a search finds in its result', async () => {
+        it('gives the model the names and one line of what a search by words finds, without their schemas', async () => {
             holdBackLinear()
             stream.turns = searchThenList()
             await run('any new issue?')
-
-            const result = shownCalls(stream.calls[1]).find(part => part.type === 'tool-result')
-            expect(JSON.stringify(result?.output)).toContain('"name":"linear_list_issues","description":"Linear list_issues","inputSchema":{"type":"object"}')
+            const result = JSON.stringify(shownCalls(stream.calls[1]).find(part => part.type === 'tool-result')?.output)
+            expect(result).toContain('"name":"linear_list_issues","description":"Linear list_issues"}')
+            expect(result).not.toContain('inputSchema')
         })
 
         it('runs a held-back tool called by its own name, or by the name a CLI gave it, the list unchanged', async () => {
@@ -381,7 +381,7 @@ describe('run loop paths', () => {
             )
             const signIn = { request_mcp_sign_in: tool({ description: 'A card.', inputSchema: z.record(z.string(), z.unknown()), execute: async () => ({ status: 'delivered' }) }) }
             const heldBackTools = [heldGroup('trigger', 'Webhook triggers.', own), heldGroup('self', 'Self-improvement.', signIn)]
-            prep.mcp = { tools: { ...own, ...signIn, ...toolSearchTool(heldBackTools), ...toolCallTool(heldBackTools, name => name === 'ask_user') }, heldBackTools }
+            prep.mcp = { tools: { ...own, ...signIn, ...toolSearchTool(heldBackTools), ...toolCallTool(heldBackTools, name => name === 'ask_user', () => false) }, heldBackTools }
         }
 
         const searchThenCreate = () => [

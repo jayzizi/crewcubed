@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { RERUN_BUDGET_ERROR_CODE, RUN_ERROR_CODES } from './run-errors.js'
 
 // The composer command that asks the coworker a quick question on the side of its conversation.
 export const SIDE_QUESTION_COMMAND = 'btw'
@@ -18,20 +19,18 @@ export type SideQuestionRequest = z.infer<typeof sideQuestionRequestSchema>
 
 // What a client sends the hub: the conversation is the hub's row, which the hub maps to the engine's.
 export const hubSideQuestionRequestSchema = sideQuestionRequestSchema.extend({ agentId: z.string().min(1) })
-export type HubSideQuestionRequest = z.infer<typeof hubSideQuestionRequestSchema>
 
 // The Chief of Staff of the caller: no coworker to name.
 export const hubForemanSideQuestionRequestSchema = sideQuestionRequestSchema
 
 export const sideQuestionReplySchema = z.object({ answer: z.string() })
-export type SideQuestionReply = z.infer<typeof sideQuestionReplySchema>
 
 // What a side question that got no answer says, for the composer to explain it.
 export const SIDE_QUESTION_ERRORS = {
     // The machine of the workspace predates side questions (ENGINE_CAPABILITY_SIDE_QUESTION).
     engineOutdated: 'engine_outdated',
-    budget: 'rerun_budget_exhausted',
-    planLimit: 'provider_usage_limit',
+    budget: RERUN_BUDGET_ERROR_CODE,
+    planLimit: RUN_ERROR_CODES.usageLimit,
     sessionNotFound: 'session_not_found',
     failed: 'side_question_failed',
 } as const

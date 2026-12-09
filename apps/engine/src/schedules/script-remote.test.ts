@@ -32,7 +32,8 @@ const { agentDir } = await import('../config/paths.js')
 const { failInterruptedRuns, getRun, startScriptRun } = await import('../db/repos/runs.js')
 const { recordRemoteJob } = await import('../db/repos/remote-jobs.js')
 const { abortRun, activeRunCount } = await import('../runtime/run-control.js')
-const { computerRefusal, jobResult, resumeScriptJobs, runOnComputer, settleScriptJob, stopOverdueScriptJobs, SCRIPT_STOP_GRACE_MS } = await import('./script-remote.js')
+const { computerRefusal } = await import('../remote/policy.js')
+const { jobResult, resumeScriptJobs, runOnComputer, settleScriptJob, stopOverdueScriptJobs, SCRIPT_STOP_GRACE_MS } = await import('./script-remote.js')
 const { writeSchedule } = await import('./loader.js')
 
 const agent = { id: 'remote-scripter' } as never
@@ -78,6 +79,12 @@ describe('whether a linked computer takes a script', () => {
         expect(computerRefusal(view({}, { unattended: false }), 'python3 backup.py')).toMatch(/without anyone there/)
         expect(computerRefusal(view(), 'rsync -a a b')).toMatch(/asks before running rsync/)
         expect(computerRefusal(view({}, { mode: 'full' }), 'rsync -a a b')).toBeNull()
+    })
+
+    it('runs sudo only on a computer that lends its administrator rights, without a card on full access', () => {
+        expect(computerRefusal(view({}, { mode: 'full' }), 'sudo apt upgrade -y')).toMatch(/Admin commands in This computer/)
+        expect(computerRefusal(view({ capabilities: ['shell', 'jobs', 'admin'] }, { mode: 'full' }), 'sudo apt upgrade -y')).toBeNull()
+        expect(computerRefusal(view({ capabilities: ['shell', 'jobs', 'admin'] }), 'sudo apt upgrade -y')).toMatch(/asks before running this command, since it hides what it runs/)
     })
 })
 

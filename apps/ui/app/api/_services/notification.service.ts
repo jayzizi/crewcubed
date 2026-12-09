@@ -1,5 +1,5 @@
 import { after } from 'next/server'
-import { agentAddress, agentKindOfEngineId, agentKindPolicy, FOREMAN_AGENT_ID, ORGANIZATION_AUTHOR_ID, parseCoworkerLook, RERUN_CONNECTION_ID, type AgentKind, type Brand, type CoworkerLook } from '@rerun/contracts'
+import { agentAddress, agentKindOfEngineId, agentKindPolicy, FOREMAN_AGENT_ID, ORGANIZATION_AUTHOR_ID, parseCoworkerLook, RERUN_BUDGET_ERROR_CODE, RERUN_CONNECTION_ID, RUN_ERROR_CODES, type AgentKind, type Brand, type CoworkerLook } from '@rerun/contracts'
 
 import { memberActor } from '@/app/api/_auth/access'
 import { membersReachingBox } from '@/app/api/_auth/box-reach'
@@ -11,7 +11,7 @@ import { brandAppUrl, brandNotificationUrl } from '@/lib/brand/urls'
 import { workspaceBrand } from '@/lib/brand/workspace'
 import { seedSessionTitle } from '@/lib/chat/session-title'
 import type { NotificationPayload } from '@/lib/engine/types'
-import { ACCOUNT_REFUSED_ERROR_CODE, RERUN_BUDGET_ERROR_CODE, suppressesErrorEmail } from '@/lib/notifications/budget-notice'
+import { suppressesErrorEmail } from '@/lib/notifications/budget-notice'
 import { recipientLocale } from '@/lib/i18n/recipient-locale'
 import { ALERT_STATE_OF_KIND, awaitedApp, holdsARun, incidentMessage, opensConversation } from '@/lib/notifications/incident-email'
 import { incidentKeyFor, resolvedIncidentKeysFor } from '@/lib/notifications/incidents'
@@ -29,6 +29,7 @@ import { isCheckinAnnouncement, openCheckinThread } from '@/lib/foreman/checkin-
 import { generateRunTitle } from '@/lib/ai/generate-run-title'
 import { createServiceRoleClient } from '@/supabase/serviceRole'
 import { selectMany, selectMaybeSingle } from '@/supabase/supabase-helpers'
+import { toJson } from '@rerun/db/json'
 import { alertSignedOutAccounts, closeReconnectedAccounts } from './ai-account-alert.service'
 import { ensureSessionRow } from './chat.service'
 import { attempted, sendWithinCap } from './email-cap.service'
@@ -107,8 +108,8 @@ export async function recordNotification(token: string, payload: NotificationPay
         kind: notification.kind,
         source: audience.source,
         message: notification.message,
-        metadata: (notification.metadata ?? null) as unknown as NotificationInsert['metadata'],
-        recipients: recipients as unknown as NotificationInsert['recipients'],
+        metadata: toJson(notification.metadata ?? null),
+        recipients: toJson(recipients),
         notified_at: notification.timestamp,
     })
         .select('id')
@@ -136,7 +137,7 @@ export async function recordNotification(token: string, payload: NotificationPay
     if (!engine.isSandbox) await emailIncidents(supabase, { workspaceId: engine.workspaceId, notificationId: stored.id, agentId: address, boardAgentId: agent?.space_id ? agent.id : null, agentName: agent?.name ?? 'your coworker', notification, recipients, members: audience.members })
     const provider = typeof notification.metadata?.provider === 'string' ? notification.metadata.provider : null
     // Both after the response: they ask the machine that is waiting for it.
-    if (!engine.isSandbox && notification.kind === 'error' && notification.metadata?.errorCode === ACCOUNT_REFUSED_ERROR_CODE) after(() => alertSignedOutAccounts(engine.workspaceId, provider))
+    if (!engine.isSandbox && notification.kind === 'error' && notification.metadata?.errorCode === RUN_ERROR_CODES.unauthorized) after(() => alertSignedOutAccounts(engine.workspaceId, provider))
     if (!engine.isSandbox && notification.kind === 'done' && isRunCompletion(notification.event) && provider && provider !== RERUN_CONNECTION_ID) after(() => closeReconnectedAccounts(engine.workspaceId, provider))
     // A conversation started in Slack answers there too, from the coworker's own app.
     const conversationId = audience.conversationId
@@ -341,11 +342,11 @@ async function resolveAudience(supabase: ServiceRoleClient, workspaceId: number,
     const slug = notification.metadata?.scheduleSlug ?? notification.metadata?.triggerSlug
     const event: RoutedEvent = { agentId: agent?.address ?? null, kind: notification.kind, source, authorId, participantIds, taskSlug: typeof slug === 'string' ? slug : null }
     const members = (users ?? []).map(u => ({ id: u.id, prefs: u.email_notification_prefs }))
-    return { event, source, members: await withOwnerFollow(supabase, workspaceId, event, members), conversationId: session?.id ?? null }
+    return { event, source, members: await withOwnerFollow(workspaceId, event, members), conversationId: session?.id ?? null }
 }
 
 // A cron written before authors were recorded reaches the owner, who keeps following it from then on.
-async function withOwnerFollow(supabase: ServiceRoleClient, workspaceId: number, event: RoutedEvent, members: RoutedMember[]): Promise<RoutedMember[]> {
+async function withOwnerFollow(workspaceId: number, event: RoutedEvent, members: RoutedMember[]): Promise<RoutedMember[]> {
     if (!event.agentId || !needsOwnerFollow(event, members)) return members
     try {
         const owner = await resolveWorkspaceOwner(workspaceId)

@@ -15,7 +15,6 @@
         "retryRecording": "Opname opnieuw versturen",
         "send": "Versturen",
         "sendRecording": "Opname versturen",
-        "sendTo": "Versturen naar {name}",
         "skills": "Skills",
         "stop": "Stoppen",
         "tooLargeBody": "{files}: maximaal {megabytes} MB.",
@@ -198,16 +197,13 @@
         "image": "Afbeelding"
     },
     "messages": {
-        "askRerun": "{named, select, yes {Vraag {name}} other {Vraag je Chief of Staff}}",
         "badResponse": "Slecht antwoord",
         "compacting": "Comprimeren",
         "copy": "Kopiëren",
         "goodResponse": "Goed antwoord",
-        "needsYourAnswer": "Wacht op je antwoord",
         "open": "{name} openen",
         "photo": "Foto",
         "regenerate": "Opnieuw genereren",
-        "replyBelow": "Antwoord hieronder.",
         "runningTool": "{tool} uitvoeren",
         "scrollToLatest": "Naar het laatste bericht scrollen",
         "sentBy": "Verstuurd door {name}",
@@ -253,6 +249,7 @@
         "openBrowser": "Browser openen",
         "retry": "Opnieuw proberen",
         "stopTaskFailed": "Kon deze taak niet stoppen",
+        "stopRunFailed": "Kan deze run niet stoppen",
         "takeControl": "Overnemen"
     },
     "queued": {
@@ -355,6 +352,7 @@
         "showSource": "Naar het geciteerde bericht"
     },
     "messageActions": {
+        "reply": "Antwoorden",
         "edit": "Bewerken",
         "regenerate": "Opnieuw genereren",
         "copy": "Kopiëren",
@@ -387,6 +385,16 @@
             "done": "Klaar"
         },
         "showOlder": "Oudere threads tonen",
-        "title": "Threads"
+        "title": "Threads",
+        "origins": {
+            "all": "Alle threads",
+            "chat": "Chats",
+            "routine": "Routines",
+            "webhook": "Webhooks",
+            "coworker": "Coworkers",
+            "withCount": "{origin} · {count}",
+            "filterLabel": "Threads filteren op herkomst, {current}",
+            "empty": "Geen threads van deze herkomst"
+        }
     }
 }

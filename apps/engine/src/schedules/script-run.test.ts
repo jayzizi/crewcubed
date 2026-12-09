@@ -2,6 +2,7 @@ import { mkdtempSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { resolve } from 'node:path'
 import { vi } from 'vitest'
+import type { LoadedAgent } from '../agents/types.js'
 
 process.env.RERUN_DATA_DIR = mkdtempSync(resolve(tmpdir(), 'rerun-script-run-'))
 process.env.RERUN_API_KEY = ''
@@ -26,7 +27,7 @@ const { writeSchedule, readSchedule } = await import('./loader.js')
 const { fireScript, runShellCommand, scriptFolderPath, isValidScriptFolder } = await import('./script-run.js')
 const { SCRIPT_OUTPUT_CUT_MARK, SCRIPT_OUTPUT_MAX_CHARS, failureText } = await import('./script-result.js')
 
-const agent = { id: 'scripter', env: {}, hubAgentId: null, config: { tools: { sharedDb: false }, vault: [], mcpServers: [] } } as never
+const agent = { id: 'scripter', env: {}, hubAgentId: null, config: { tools: { sharedDb: false }, vault: [], mcpServers: [] } } as unknown as LoadedAgent
 const env = { PATH: process.env.PATH ?? '/usr/bin:/bin' }
 
 // What the hub hears of a run, beside the "routine created" every new routine sends.
@@ -114,6 +115,16 @@ describe('firing a script routine', () => {
         expect((await readSchedule(agent.id, 'hello')).lastRunAt).not.toBeNull()
         expect(sent.list).toEqual([expect.objectContaining({ event: 'agent.schedule.completed', kind: 'done', sessionId: null, runId, source: 'schedule', metadata: expect.objectContaining({ scheduleSlug: 'hello', script: true, exitCode: 0, quiet: true }) })])
         expect((await listRunsByAgent(agent.id, { triggerSlug: 'hello' }))[0]).not.toHaveProperty('scriptOutput')
+    })
+
+    it('files what the script wrote in the shared folder under the routine', async () => {
+        const { listFileMeta } = await import('../brain/files.js')
+        const named = { ...agent, config: { ...agent.config, name: 'scripter' } } as LoadedAgent
+        await mkdir(resolve(sharedDir(), 'exports'), { recursive: true })
+        const schedule = await writeSchedule(agent.id, { name: 'Weekly export', body: 'echo "a,b" > weekly.csv', cron: '0 * * * *', kind: 'script', script: { runsOn: null, folder: 'shared/exports', timeoutSec: 60, notify: 'failures' } })
+        const { settled } = await fireScript(named, schedule, { markFired: false })
+        await settled
+        expect(await listFileMeta()).toContainEqual(expect.objectContaining({ path: 'exports/weekly.csv', createdBy: 'routine:scripter:Weekly export' }))
     })
 
     it('tells the hub of a failure, with the exit code and the last line', async () => {

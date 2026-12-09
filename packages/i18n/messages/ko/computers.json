@@ -30,6 +30,17 @@
                 "label": "손쉬운 사용",
                 "why": "창에서 클릭하고 입력하기 위해"
             }
+        },
+        "admin": {
+            "label": "관리자 명령",
+            "hint": "sudo, 비밀번호는 키체인에",
+            "password": "비밀번호",
+            "wrong": "비밀번호가 틀렸습니다",
+            "save": "저장",
+            "cancel": "취소",
+            "saved": "키체인에 저장됨",
+            "change": "변경",
+            "forget": "삭제"
         }
     },
     "linked": "연결됨",
@@ -107,5 +118,11 @@
         "cancel": "취소",
         "link": "연결",
         "linked": "연결했어요. 동료는 #{handle} 이름으로 접근해요"
+    },
+    "computerSelect": {
+        "label": "실행 위치",
+        "workspaceMachine": "워크스페이스 머신",
+        "linkedComputer": "{name} (연결된 컴퓨터)",
+        "unlinkedComputer": "더 이상 연결되지 않은 컴퓨터"
     }
 }

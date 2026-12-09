@@ -12,7 +12,6 @@
         "retryRecording": "Tentar enviar a gravação de novo",
         "send": "Enviar",
         "sendRecording": "Enviar a gravação",
-        "sendTo": "Enviar para {name}",
         "skills": "Skills",
         "stop": "Parar",
         "tooLargeBody": "{files}: no máximo {megabytes} MB.",
@@ -198,16 +197,13 @@
         "image": "Imagem"
     },
     "messages": {
-        "askRerun": "{named, select, yes {Pergunte a {name}} other {Pergunte ao seu Chief of Staff}}",
         "badResponse": "Resposta ruim",
         "compacting": "Compactando",
         "copy": "Copiar",
         "goodResponse": "Boa resposta",
-        "needsYourAnswer": "Precisa da sua resposta",
         "open": "Abrir {name}",
         "photo": "Foto",
         "regenerate": "Gerar de novo",
-        "replyBelow": "Responda abaixo.",
         "runningTool": "Executando {tool}",
         "scrollToLatest": "Ir para a última mensagem",
         "sentBy": "Enviado por {name}",
@@ -253,6 +249,7 @@
         "openBrowser": "Abrir navegador",
         "retry": "Tentar de novo",
         "stopTaskFailed": "Não foi possível parar esta tarefa",
+        "stopRunFailed": "Não foi possível parar esta execução",
         "takeControl": "Assumir o controle"
     },
     "queued": {
@@ -355,6 +352,7 @@
         "showSource": "Ir para a mensagem citada"
     },
     "messageActions": {
+        "reply": "Responder",
         "edit": "Editar",
         "regenerate": "Regenerar",
         "copy": "Copiar",
@@ -387,6 +385,16 @@
             "done": "Concluídos"
         },
         "showOlder": "Mostrar tópicos mais antigos",
-        "title": "Tópicos"
+        "title": "Tópicos",
+        "origins": {
+            "all": "Todos os tópicos",
+            "chat": "Chats",
+            "routine": "Rotinas",
+            "webhook": "Webhooks",
+            "coworker": "Coworkers",
+            "withCount": "{origin} · {count}",
+            "filterLabel": "Filtrar tópicos por origem, {current}",
+            "empty": "Nenhum tópico desta origem"
+        }
     }
 }

@@ -3,9 +3,10 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { ADMIN, CLIENT, EMAILS, HAVRE, NORDLYS, organizationWorld, OWNER, RIVAL, RIVAL_CLIENT, RIVAL_WORKSPACE, STRANGER, type OrganizationWorld } from '@/ee/test/organization-world'
 import { writeMethodOf } from '@/test/supabase-fake'
+import { withServiceRole } from '@/test/service-role'
 
-const mocks = vi.hoisted(() => ({ client: null as unknown, enabled: true, getSessionIdentity: vi.fn(), getAuthUser: vi.fn(), machine: vi.fn(async () => {}) }))
-vi.mock('@/supabase/serviceRole', () => ({ createServiceRoleClient: () => mocks.client }))
+const mocks = vi.hoisted(() => ({ enabled: true, getSessionIdentity: vi.fn(), getAuthUser: vi.fn(), machine: vi.fn(async () => {}) }))
+vi.mock('@/supabase/serviceRole', () => import('@/test/service-role'))
 vi.mock('@/supabase/session/getServerSession', () => ({ getSessionIdentity: mocks.getSessionIdentity, getAuthUser: mocks.getAuthUser, getServerSession: vi.fn(), getSessionWorkspace: vi.fn() }))
 vi.mock('@/lib/brand/server', () => ({ getBrand: async () => RERUN_BRAND }))
 vi.mock('@rerun/cloud/organizations', () => ({ get ORGANIZATIONS_ENABLED() { return mocks.enabled } }))
@@ -52,6 +53,7 @@ function form(): FormData {
 // fails the first test: it must say where it stands before it ships.
 const CONSOLE: Record<string, { args: Call; reads?: true; min: 'admin' | 'owner'; workspace: boolean }> = {
     loadOrganizationOverviewAction: { args: () => [], reads: true, min: 'admin', workspace: false },
+    listOrganizationChangelogAction: { args: () => [], reads: true, min: 'admin', workspace: false },
     loadOrganizationWorkspaceAction: { args: id => [id], reads: true, min: 'admin', workspace: true },
     createOrganizationWorkspaceAction: { args: () => [form()], min: 'admin', workspace: false },
     archiveOrganizationWorkspaceAction: { args: id => [id], min: 'admin', workspace: true },
@@ -80,6 +82,7 @@ const CONSOLE: Record<string, { args: Call; reads?: true; min: 'admin' | 'owner'
     removeOrganizationTeamMemberAction: { args: (_id, person) => [person], min: 'owner', workspace: false },
     loadOrganizationBrandAction: { args: () => [], reads: true, min: 'admin', workspace: false },
     updateOrganizationBrandAction: { args: () => [form()], min: 'owner', workspace: false },
+    saveOrganizationThemeAction: { args: () => [form()], min: 'owner', workspace: false },
     listOrganizationDomainsAction: { args: () => [], reads: true, min: 'admin', workspace: false },
     addOrganizationDomainAction: { args: () => ['app.acme.com'], min: 'owner', workspace: false },
     checkOrganizationDomainAction: { args: (_id, _person, invitation) => [invitation], min: 'owner', workspace: false },
@@ -104,7 +107,7 @@ const BY_INVITATION = ['loadOrganizationInvitationAction', 'acceptOrganizationIn
 
 const names = Object.keys(CONSOLE)
 // Act on the caller's own organization, whatever they are given.
-const ON_ITSELF = ['inviteOrganizationTeamMemberAction', 'updateOrganizationBrandAction', 'addOrganizationDomainAction', 'setOrganizationEmailDomainAction', 'checkOrganizationEmailDomainAction', 'removeOrganizationEmailDomainAction', 'createOrganizationApiKeyAction', 'saveOrganizationModelsAction', 'saveWorkspaceModelsAction']
+const ON_ITSELF = ['inviteOrganizationTeamMemberAction', 'updateOrganizationBrandAction', 'saveOrganizationThemeAction', 'addOrganizationDomainAction', 'setOrganizationEmailDomainAction', 'checkOrganizationEmailDomainAction', 'removeOrganizationEmailDomainAction', 'createOrganizationApiKeyAction', 'saveOrganizationModelsAction', 'saveWorkspaceModelsAction']
 const writes = names.filter(name => !CONSOLE[name].reads)
 const onWorkspaces = names.filter(name => CONSOLE[name].workspace)
 const ownerOnly = names.filter(name => CONSOLE[name].min === 'owner')
@@ -130,7 +133,7 @@ beforeEach(() => {
         organization_invitations: [{ id: TEAM_INVITE, organization_id: HAVRE, email: 'x@havre.test', status: 'pending', role: 'admin', token: 'team-tok', expires_at: new Date(Date.now() + 3_600_000).toISOString(), created_at: '1' }],
     })
     Object.assign(world.rows('workspaces').find(row => row.id === RIVAL_WORKSPACE)!, { rerun_topup_micros: 5_000_000 })
-    mocks.client = world.client
+    withServiceRole(world)
     signedIn(OWNER)
     process.env.STRIPE_PRICE_CREDIT_ONCE = 'price_credit'
     vi.mocked(stripe.prices.retrieve).mockResolvedValue({ product: 'prod_credit' } as never)
@@ -279,7 +282,7 @@ describe('what the browser sends', () => {
 
     it('is answered one of our own words, never a database’s', async () => {
         world = organizationWorld({}, table => (table === 'workspaces' ? { error: { message: 'relation "workspaces" is on fire' } } : undefined))
-        mocks.client = world.client
+        withServiceRole(world)
         const answer = await run('archiveOrganizationWorkspaceAction', [CLIENT])
         expect(answer).toMatchObject({ ok: false, code: 'generic' })
         expect(JSON.stringify(answer)).not.toContain('fire')
@@ -319,5 +322,30 @@ describe('an invitation to the team', () => {
         await expect(actions.acceptOrganizationInvitationAction('team-tok')).resolves.toMatchObject({ ok: false, code: 'invitationForEmail' })
         mocks.getAuthUser.mockResolvedValue({ id: STRANGER, email: 'x@havre.test', identities: [] })
         await expect(actions.acceptOrganizationInvitationAction('team-tok')).resolves.toEqual({ ok: true, organizationId: HAVRE })
+    })
+})
+
+describe("the console's What's new", () => {
+    const entry = (slug: string, audience: string, published_at: string | null) => ({ id: slug, slug, title: slug, body_md: 'Body.', image_url: null, image_dark_url: null, dialog_image_url: null, dialog_image_dark_url: null, image_alt: null, audience, published_at })
+
+    it('reads the entries meant for organizations, never the app’s nor a draft, with the console’s own cursor', async () => {
+        const seen = '2026-12-01T00:00:00.000Z'
+        // Read in the app after every entry here: the console keeps its own cursor.
+        Object.assign(world.rows('users').find(row => row.id === ADMIN)!, { signed_up_at: seen, changelog_seen_at: '2026-12-10T00:00:00.000Z', organization_changelog_seen_at: seen })
+        world.rows('changelog_entries').push(
+            entry('for-the-app', 'rerun', '2026-12-04T00:00:00.000Z'),
+            entry('for-agencies', 'white_label', '2026-12-03T00:00:00.000Z'),
+            entry('for-everyone', 'both', '2026-12-02T00:00:00.000Z'),
+            entry('a-draft', 'white_label', null),
+        )
+        signedIn(ADMIN)
+
+        const answer = await run('listOrganizationChangelogAction', [])
+
+        expect(answer).toMatchObject({ ok: true, seenAt: seen, side: 'console' })
+        expect((answer as unknown as { entries: { slug: string; unread: boolean }[] }).entries.map(({ slug, unread }) => [slug, unread])).toEqual([
+            ['for-agencies', true],
+            ['for-everyone', true],
+        ])
     })
 })

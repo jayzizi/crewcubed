@@ -42,12 +42,13 @@ You do not have to write it yourself. A coworker created from a description writ
 - **Name**: what you see on the board. See [Name and handle](#name-and-handle).
 - **Soul (system prompt)**: see [The soul](#the-soul).
 - **Verbosity**: how long its replies are, not how much work it does. Pick **Minimal**, **Concise**, **Normal** or **Detailed**. **Normal** is the default and adds no instruction to the prompt.
+- **Backups**, titled after its model (**When Opus 5.5 runs out**): the path its runs take when the plan they run on hits its limit, from its model through each backup to the Rerun credit. See [Its own backups](#its-own-backups).
 - **Variables**: the keys the coworker keeps on its machine, by name only, with the apps or servers that read each one. See [Its variables](/agents/apps#its-variables).
 - **Share links**: the links you created to [share the coworker](#share-a-coworker), with how many times each was used. Shown once there is one.
 - **Access**: who can use and manage the coworker, through its Box. **Manage access** changes it.
 - **Notifications**: **Choose what reaches you** opens your notification settings for this coworker. See [Human in the loop](/agents/human-in-the-loop#notifications).
 
-Click **Save changes** to save the name, the soul and the verbosity. **Delete coworker** removes it for good, after you type its name (click the name to copy it, then paste it); **Delete** in its right-click menu, on the board or in the list of the classic view, does the same. Deleting a coworker first stops its running conversations, and those its calls started on other coworkers, so nothing it set off keeps running after it is gone.
+Click **Save changes** to save the name, the soul and the verbosity; the backups are saved as you change them. **Delete coworker** removes it for good, after you type its name (click the name to copy it, then paste it); **Delete** in its right-click menu, on the board or in the list of the classic view, does the same. Deleting a coworker first stops its running conversations, and those its calls started on other coworkers, so nothing it set off keeps running after it is gone.
 
 <Shot src="/images/agents/configure/settings" alt="The General settings of Lead Scout: its name, the Switched on switch, its soul, the verbosity, its access and Save changes" />
 
@@ -159,23 +160,35 @@ A plan that includes no Rerun credit shows **Rerun** as **Not included**: its mo
 When the Claude, ChatGPT or Grok plan a coworker runs on hits its usage limit (the 5-hour or the weekly limit), or its ChatGPT workspace runs out of credits or reaches its spend cap, the coworker carries on with the first backup in the list, in the same conversation, without losing what it already did. A line in the chat says which model took over, and until when if the plan already gave its reset time, for example **Claude limit reached · GPT-6 Sol until 4:40 PM** or **Claude limit reached · GPT-6 Sol**. Once the plan resets, the next message runs on it again and the chat says **Claude reset. Back on Opus 5.5.**
 
 - Backups are tried in their order. One on the plan that ran out, one at its own limit, one that is not connected or one whose provider turned its key or sign-in away is skipped.
-- They apply to every coworker, whether it follows the default model or has one of its own, and to scheduled runs: a schedule fires on a backup instead of waiting for the reset.
+- They apply to every coworker that has no backups of its own, whether it follows the default model or has one of its own, and to automated runs: a scheduled task, a webhook trigger or a check-in of the Chief of Staff starts on a backup instead of waiting for the reset. With no backup free, a scheduled task or a check-in does not start and waits for the reset, while the run of a webhook call starts and pauses until then, so the call is not lost.
 - They also write a skill you accepted with **Remember** when the plan the conversation ran on is out, unless you moved the coworker to another model since: that model writes it. A coworker that follows a **Rerun** workspace default does not spend the credit for it.
-- You can add up to 5 backups.
-- **Rerun credit as last resort** is off by default. Switched on, the coworker moves to Rerun only once every plan in the list is out, and the credit is never spent otherwise.
+- You can add up to 5 backups, for the workspace and for each coworker.
+- **Rerun credit as last resort** is off by default. It is set for the whole workspace, and a coworker with backups of its own falls back on it too. Switched on, the coworker moves to Rerun only once every plan in the list is out, and the credit is never spent otherwise.
 - With no backup free, the run pauses instead of failing, and carries on by itself from where it stopped as soon as its plan or one of its backups resets, without you sending anything. A line in the chat says until when, for example **ChatGPT usage limit reached · resumes at 4:40 PM · Switch model**. When the plan gave no reset time, the coworker tries again after 30 minutes, and waits again if the plan is still out. The same goes for scheduled runs and webhooks that hit the limit midway. A run that waited a week in all stops on the limit after all.
 - Sending a message during the pause, or clicking **Switch model**, takes its place: pick a model and the coworker carries on from where it stopped right away. **Switch model** is greyed for someone who cannot change the coworker's model: an admin or a manager of its Box picks one. A ChatGPT workspace out of credits or at its spend cap does not refill with the plan's window: there, the run stops and the chat offers **Switch**.
+
+#### Its own backups
+
+A coworker can have backups of its own instead of the workspace's: your developer can move from Claude Opus to GPT, then to Grok, while simpler coworkers fall back on cheaper models. Open the coworker, then **Settings** > **General**: the section titled after its model, for example **When Opus 5.5 runs out**, shows the whole path its runs take, with a **Workspace chain** or **Own chain** badge.
+
+- **Customize** starts its own chain from the workspace's, without its own model. Move a backup up or down, remove it, or add one with **Add backup**, up to 5. Each change is saved at once.
+- **Use the workspace chain** drops its own chain and follows the workspace's again. An own chain left empty means no backup: the run waits for its plan to reset, or moves to the Rerun credit if the workspace switched it on.
+- A backup that is not connected shows **not ready, skipped** and is passed over.
+- **Edit the workspace chain** opens the AI providers dialog, for an admin.
+- An admin or a manager of its Box changes it; everyone else sees it greyed. You can also ask the Chief of Staff, which reads and sets the backups of any coworker and the workspace's.
+- Removing a connection takes it out of every chain, and a chain it leaves empty follows the workspace again. A coworker copied into another workspace or imported starts on the workspace chain.
+- The mobile app shows its backups under **Model**, without changing them.
 
 On a ChatGPT plan, a coworker also generates and edits images with the image tool built into Codex. On a self-hosted install, the models and providers are set up as described in [AI models](/self-host/models).
 
 ## Capabilities
 
-**Settings** > **Capabilities** lists the families of tools the coworker can use, all switched on by default. Turn off what it has no business doing. Changes apply on the next run. Hover the info icon of a card to see the tools it includes.
+**Settings** > **Capabilities** lists the families of tools the coworker can use, all switched on by default except **Create other coworkers**. Turn off what it has no business doing, one by one or with a [preset](#presets). Changes apply on the next run. Hover the info icon of a card to see the tools it includes.
 
 | On screen | Key | What it allows |
 | --- | --- | --- |
-| **Read & write files** | `filesystem` | Read, write, edit and search files in its own folder |
-| **Shared** | `shared` | The same, on the folder every coworker of the workspace shares |
+| **Read & write files** | `filesystem` | Read, write, edit and search files in its own folder. An image it opens (PNG, JPEG, GIF, WebP) reaches its model as the image itself, when that model sees images |
+| **Shared files** | `shared` | The same, on the folder every coworker of the workspace shares |
 | **Run commands** | `shell` | Run shell commands in its folder, behind a denylist of destructive commands |
 | **Browse the web** | `web` | Search the web, fetch pages, download files |
 | **Remember things** | `memory` | Write durable facts and recall them later |
@@ -188,9 +201,10 @@ On a ChatGPT plan, a coworker also generates and edits images with the image too
 | **Delegate** | `delegate` | Hand self-contained subtasks to throwaway sub-coworkers, up to four running at a time. They work in its folder, on its own files |
 | **Work with other coworkers** | `callAgent` | Message another coworker of the workspace by its handle. It is told who is calling. A chain of calls stops at 5 coworkers, the first caller included, and a coworker called may answer the one that called it once but never call back a coworker already in the chain, so two coworkers cannot keep calling each other |
 | **See other coworkers** | `team` | Read the other coworkers' status, scheduled tasks, triggers and recent runs. It cannot change anything |
+| **Create other coworkers** | `createAgent` | Create new coworkers in any Box of the workspace, with a name, a role and instructions; in its own Box when it names none. A coworker it creates gets the capabilities it has, except this one, and runs on the workspace default model. Unless you asked for the coworker in the conversation, it asks for your approval first; with **Request approval** off, it only creates the coworkers you ask for. Off by default, and off on a copy installed from a template or a share link. The Chief of Staff always has it |
 | **See its AI providers** | `aiProviders` | See the provider and model it runs on, the other connections of the workspace, and what is left on each. It cannot change anything |
-| **Browser** | `browser` | Drive a real browser for JavaScript-heavy or bot-protected pages, take screenshots, and hand the browser to you for a sign-in or a captcha |
-| **Vision** | `vision` | Analyse images in its folder |
+| **Use a browser** | `browser` | Drive a real browser for JavaScript-heavy or bot-protected pages, take screenshots, and hand the browser to you for a sign-in or a captcha. See [Allowed sites](#allowed-sites) |
+| **Vision** | `vision` | Ask a separate model to describe an image in its folder. For a model that cannot see images itself |
 | **Use its computer** | `computer` | See and drive its own screen: click, type and scroll in its browser, its files and its terminal. See [Its computer](#its-computer) |
 | **Use linked computers** | `remoteComputers` | Run commands, use files and start long jobs on the computers people linked from the desktop app, with their yes. On by default. See [Computers](/computers) |
 | **Notify** | `notify` | Ask you to look at something without pausing |
@@ -206,7 +220,49 @@ On a ChatGPT plan, a coworker also generates and edits images with the image too
 
 See [Human in the loop](/agents/human-in-the-loop) for the families that pause the run.
 
+### Presets
+
+**Preset**, at the top of **Capabilities**, sets every switch at once. The switches stay yours: change one by hand and the preset reads **Custom**.
+
+| Preset | What the coworker does |
+| --- | --- |
+| **Full access** | Every capability on: it reads, writes, runs and acts for you. **Create other coworkers** stays as you set it |
+| **Read only** | Reads files, the web and its apps. Writes, sends and runs nothing |
+| **Chat only** | Answers in the conversation with its memory, skills and the Brain. No files, web or commands |
+
+**Read only** is held by the coworker's machine, not by its instructions:
+
+- **Run commands**, **Use its computer**, **Use linked computers**, **Access shared data**, **Schedule tasks**, **React to webhooks**, **Work with other coworkers**, **Create other coworkers**, **Delegate**, **Leads, data & media**, **Hub** and **Improve itself** are off, and stay off even if a switch says otherwise.
+- **Read & write files** and **Shared files** stay on but only read: they show **Reads only**. It cannot download a file into its folder, and it proposes changes to the Brain rather than writing them, and cannot share a skill to the Brain.
+- Of its apps, it only gets the actions that read: listing commits or fetching emails, never sending, creating or deleting. An app's own description of an action decides when it gives one, its name otherwise. An app that the machine cannot sort is left out.
+- Turning on one of the capabilities it turns off leaves **Read only**.
+
+The Chief of Staff has no **Read only**: it runs the workspace, so it keeps its tools.
+
+A coworker in **Read only** or **Chat only** shows it on its card. **Chat only** leaves its apps as they are: manage them in its **Apps** tab. **Read only** needs a machine up to date: an older one offers it with its next update.
+
+When a coworker or the Chief of Staff looks at an image (with **Vision**, a screenshot of its **Browser** once taken, or an image file it reads), its step in the chat shows a small thumbnail of that image in place of the tool's icon, on the web, the desktop app and the mobile app. Click or tap it to open the image full screen. If the file is gone or cannot be read, the step shows the tool's icon instead. The thumbnail shows the file as it is now: if the coworker writes another image at the same path later, the earlier steps show the newer one.
+
 A coworker that calls the same tool in a loop is held back for the rest of the minute. Each minute, a workspace makes at most 300 web searches, and each coworker at most 600 calls to the hub's tools, 1,200 for the whole workspace: past them, the call fails and says how many seconds to wait. A workspace also gets at most 120 page reads a minute through the hub, the second try for a site that refused the machine itself: past them, the page keeps the answer the site gave the machine.
+
+### Allowed sites
+
+Under **Use a browser**, **Allowed sites** keeps the coworker's browser on the sites you name. **Any site**, the default, changes nothing. Pick **Only these sites** and add each site, `yorby.ai` for example: a link you paste is kept as its site, and each site includes its subdomains (`yorby.ai` opens `app.yorby.ai`, never `evilyorby.ai`).
+
+Any other site is refused, whether the coworker asks for it, follows a link, is redirected there or a page opens it in a new tab. The coworker is told which sites it may open, and a refused page says why, to the coworker and on its screen when you are watching. What an allowed site loads from elsewhere (scripts, images, an embedded video) still loads, and the apps the coworker runs on its own machine (`127.0.0.1`, `localhost`) still open.
+
+- A site that signs you in through another one, Google or a company login for example, needs that site in the list too (`accounts.google.com`).
+- The list holds the browser only: **Browse the web** (reading pages and downloading files) and **Run commands** are not held to it. Turn them off as well to keep the coworker on its sites.
+- A browser already open on its screen keeps the list it opened with until it closes.
+
+### Cookie banners
+
+By default, the coworker's browser accepts a cookie banner for you before it reads the page, and keeps its cookies and sign-ins from one visit to the next. Two switches under **Use a browser** change that, for a privacy audit or to see a site as a first visitor does:
+
+- **Keep cookie banners** leaves a consent banner on the page and accepts nothing: the banner shows on the coworker's screenshots, and no consent cookie is set unless someone clicks it.
+- **Start each visit without cookies** opens every page without the cookies and sign-ins the browser keeps. The coworker's own cookies and sign-ins stay as they are for the visits that do not start this way. Such a visit opens in a browser of its own, never in the one already on the coworker's screen.
+
+The coworker can also ask for either one on a single visit, whatever the switches say, when your request calls for it ("open this site as a first visitor would").
 
 ### Paid data
 
@@ -248,6 +304,8 @@ To paste on its screen what you copied on your own computer, press Ctrl+V (Cmd+V
 When the coworker stops to ask you something (a question, a code, an approval), the browser it was using stays open for 15 minutes, with its tabs and its sessions: answer within that time and it carries on where it was.
 
 A web app the coworker runs on its computer, such as a small tool listening on `http://127.0.0.1:8765`, opens in its browser. The coworker opens it to check it works, and can open it for you on its desktop. You can also click **Take control** and type the address. Only you and the coworker reach it, on that desktop: an app that needs its server running cannot be shared with a link. A file or a static site can: ask the coworker to [publish it](/agents/data#publishing-a-file). The one address the browser never opens is the engine's own port (`RERUN_PORT`, `3000` by default): the engine is not a web app, and the coworker is told so instead.
+
+An HTML file the coworker wrote in its workspace, such as a preview before you publish it, opens privately in its browser at `http://workspace.localhost/<path>`, with the styles, fonts and images next to it. The coworker opens it by its path, to read it and take a screenshot. You can type the same address after clicking **Take control**. Nothing is published and nothing listens on the network: the address only works in that coworker's browser, a page from the internet cannot read it, and it serves no file outside that coworker's workspace, no hidden file or folder (whose name starts with a dot) and no file over 50 MB. To share the file with a link, ask the coworker to [publish it](/agents/data#publishing-a-file).
 
 Its browser is Chromium, and takes extensions from the [Chrome Web Store](https://chromewebstore.google.com). Open its computer, click the browser in the dock at the bottom of its screen, then open the extension's page on the store and click **Add to Chrome**, then **Add extension**. Ignore the store's banner asking you to switch to Chrome. Sign in to the extension from the puzzle menu of the toolbar, where you can also pin it or remove it. The extension stays in that coworker's browser, also runs when the coworker browses on its own, and uses memory on the [machine](#what-is-its-own-what-is-shared) every coworker of the workspace shares. It does not update on its own: to get its latest version, remove it, add it again from the store, then sign in again.
 
@@ -340,7 +398,7 @@ Click **Share** on the coworker card, or in its menu on the board, to send a cop
 
 Its soul, settings, skills, scheduled tasks and triggers always travel. API keys, connected accounts and chat history never leave your workspace, whatever you pick. Files that look like they hold a credential are dropped, and apps arrive disconnected, for whoever opens the link to sign in with their own accounts. The shared database and the shared folder stay behind too: the copy starts with empty ones.
 
-Click **Create link** and send it. Anyone holding the link can add a copy of the coworker to their own board, even before they have an account, and each trigger of their copy gets a URL of its own. The link carries a snapshot taken when you created it. Revoke it from **Settings** > **General** > **Share links**: the copy it carries is deleted, and whoever already added the coworker keeps theirs.
+Click **Create link** and send it. Anyone holding the link can add a copy of the coworker to their own board, even before they have an account, and each trigger of their copy gets a URL of its own. The link carries a snapshot taken when you created it. Sharing the same coworker again with the same choices gives back that link, unless what the link shows has changed since (an app added, a skill, a scheduled task, a trigger): then you get a new link that shows it as it is now, and the older one keeps its snapshot. An edit the link does not show, such as new instructions or the body of a skill, gives back the same link: revoke it first to send a fresh copy. Revoke it from **Settings** > **General** > **Share links**: the copy it carries is deleted, and whoever already added the coworker keeps theirs.
 
 ## Doing it from the API
 

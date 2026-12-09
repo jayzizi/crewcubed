@@ -30,6 +30,17 @@
                 "label": "Acessibilidade",
                 "why": "Para clicar e digitar nela"
             }
+        },
+        "admin": {
+            "label": "Comandos de administrador",
+            "hint": "sudo, senha no chaveiro",
+            "password": "Senha",
+            "wrong": "Senha incorreta",
+            "save": "Salvar",
+            "cancel": "Cancelar",
+            "saved": "No chaveiro",
+            "change": "Alterar",
+            "forget": "Remover"
         }
     },
     "linked": "Vinculados",
@@ -107,5 +118,11 @@
         "cancel": "Cancelar",
         "link": "Vincular",
         "linked": "Vinculado. Os coworkers o acessam como #{handle}"
+    },
+    "computerSelect": {
+        "label": "Executa em",
+        "workspaceMachine": "Máquina do workspace",
+        "linkedComputer": "{name} (computador vinculado)",
+        "unlinkedComputer": "Um computador que não está mais vinculado"
     }
 }

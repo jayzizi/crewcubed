@@ -3,6 +3,7 @@
 import { useErrorText } from '@/hooks/useErrorText'
 import { activateAgentAction, deactivateAgentAction, getAgentDetailAction, listAgentVariablesAction, updateAgentConfigAction, updateAgentKeysAction } from '@/app/api/_actions/agent.actions'
 import { AgentVariables } from '@/components/agent/AgentVariables'
+import { CoworkerBackupsSection } from '@/components/agent/backups/CoworkerBackupsSection'
 import type { AgentVariableItem } from '@/lib/services/agent-variables'
 import { PanelDeleteButton, PanelEditorBody, PanelEditorFooter, PanelEditorShell } from '@/components/ui/panel-editor'
 import { AgentAccessRow } from '@/components/agent/AgentAccessRow'
@@ -26,12 +27,12 @@ import { MEMBER_INSTRUCTIONS_MAX, VERBOSITY_LEVELS, agentKindPolicy } from '@rer
 import { renameForemanAction } from '@/app/api/_actions/foreman-name.actions'
 import { useForemanStore } from '@/stores/foreman.store'
 import { canSwitchBackOnReason, type IsoAgent } from '@/lib/board/types'
-import type { EngineVerbosity } from '@/lib/engine/types'
+import type { EngineAgentDetail, EngineVerbosity } from '@/lib/engine/types'
 import { useBoardStore } from '@/stores/board.store'
 import { useNotificationsStore } from '@/stores/notifications.store'
 import { BellIcon, CheckIcon } from '@/lib/icons'
 import { useTranslations } from 'next-intl'
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useEffectEvent, useMemo, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { toast } from 'sonner'
 
@@ -41,7 +42,7 @@ type AgentPanelSettingsProps = {
 
 type ConfigValues = { soul: string; verbosity: EngineVerbosity; instructions: string }
 
-// Le bouton de sauvegarde vit dans le footer sticky, hors du <form> : il le vise par son id.
+// The save button lives in the sticky footer, outside the <form>: it targets it by its id.
 const SETTINGS_FORM_ID = 'agent-settings-form'
 
 // `undefined` while the engine answers, `null` when it cannot: an empty state before the answer would
@@ -103,6 +104,7 @@ export function AgentPanelSettings({ agent }: AgentPanelSettingsProps) {
     const [error, setError] = useState<string | null>(null)
     // The person's own instructions to the Chief of Staff, shown once its machine has read them.
     const [ownInstructions, setOwnInstructions] = useState(false)
+    const [detail, setDetail] = useState<EngineAgentDetail | null>(null)
 
     const form = useForm<ConfigValues>({ defaultValues: { soul: '', verbosity: 'normal', instructions: '' } })
     const {
@@ -134,25 +136,40 @@ export function AgentPanelSettings({ agent }: AgentPanelSettingsProps) {
         renameAgent(agent.id, trimmed)
     }, [name, agent.id, agent.name, agent.kind, renameAgent, errorText])
 
+    const showConfig = useEffectEvent((detail: Awaited<ReturnType<typeof getAgentDetailAction>>, instructions: Awaited<ReturnType<typeof loadMemberInstructionsAction>> | null) => {
+        if (!detail) {
+            setError(t('unreachable'))
+            return
+        }
+        setOwnInstructions(instructions !== null)
+        setDetail(detail)
+        form.reset({
+            soul: detail.soul,
+            verbosity: detail.config.verbosity,
+            instructions: instructions?.instructions ?? '',
+        })
+    })
+    const showUnreachable = useEffectEvent(() => setError(t('unreachable')))
+
+    // What a coworker read before the panel moved to another one never lands in this form: saved, it
+    // would write the first one's soul onto the second.
     useEffect(() => {
+        let current = true
         setLoading(true)
         Promise.all([getAgentDetailAction(agent.id), agent.kind === 'foreman' ? loadMemberInstructionsAction() : null])
             .then(([detail, instructions]) => {
-                if (!detail) {
-                    setError(t('unreachable'))
-                    return
-                }
-                setOwnInstructions(instructions !== null)
-                form.reset({
-                    soul: detail.soul,
-                    verbosity: detail.config.verbosity,
-                    instructions: instructions?.instructions ?? '',
-                })
+                if (current) showConfig(detail, instructions)
             })
-            .catch(() => setError(t('unreachable')))
-            .finally(() => setLoading(false))
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [agent.id, switchedOff])
+            .catch(() => {
+                if (current) showUnreachable()
+            })
+            .finally(() => {
+                if (current) setLoading(false)
+            })
+        return () => {
+            current = false
+        }
+    }, [agent.id, agent.kind, switchedOff])
 
     const handleSave = form.handleSubmit(async ({ soul, verbosity, instructions }) => {
         setError(null)
@@ -210,8 +227,9 @@ export function AgentPanelSettings({ agent }: AgentPanelSettingsProps) {
 
                 {policy.onBoard && canSwitchBackOnReason(agent.disabledReason) && <AgentActiveRow agent={agent} manageReason={manageReason} />}
 
-                {/* Un agent éteint ne répond plus : son détail engine est inatteignable par construction,
-                    pas par panne. Seuls l'interrupteur, le renommage et la suppression restent utiles ici. */}
+                {/* A switched-off agent no longer answers: its engine detail is unreachable by
+                    construction, not by failure. Only the switch, renaming and deletion remain
+                    useful here. */}
                 {agent.disabledAt ? <p className="text-xs text-muted-foreground">{t('inactive')}</p> : error && <p className="text-xs text-destructive">{error}</p>}
 
                 <Separator />
@@ -265,6 +283,8 @@ export function AgentPanelSettings({ agent }: AgentPanelSettingsProps) {
                         )}
                     </form>
                 </Form>
+
+                {!agent.disabledAt && detail && <CoworkerBackupsSection key={agent.id} agentId={agent.id} detail={detail} manageReason={manageReason} />}
 
                 {!agent.disabledAt && <AgentVariablesSection agentId={agent.id} disabledReason={manageReason} />}
 

@@ -5,22 +5,20 @@ import { findConnection, getConnection, listConnections } from '../../connection
 import { assertConnectionDeletable, createConnection, deleteConnection, patchConnection, updateConnectionKeys } from '../../connections/store.js'
 import { connectionUsage, releaseConnection } from '../../connections/release.js'
 import { clearBoxDefault, readBoxDefault, writeBoxDefault } from '../../connections/default.js'
-import { dropConnectionBackups, readBoxBackups, writeBoxBackups } from '../../connections/backups.js'
+import { dropConnectionBackups, readBoxBackups, refuseBackupChain, writeBoxBackups } from '../../connections/backups.js'
 import { servesModel } from '../../connections/resolve.js'
 import { defaultModelOf, repairBoxDefault } from '../../agents/availability.js'
 import { refreshRerunCatalog, rerunCatalog } from '../../agents/rerun-upstream.js'
-import { refreshStaleClaudePlanLimits } from '../../connections/claude-plan-limits.js'
-import { refreshCodexPlanLimits, refreshStaleCodexPlanLimits } from '../../connections/codex-plan-limits.js'
+import { codexPlanLimits } from '../../connections/codex-plan-limits.js'
 import { refreshOpencodeCatalog, refreshStaleOpencodeCatalog } from '../../connections/opencode-catalog.js'
-import { refreshOpencodePlanLimits, refreshStaleOpencodePlanLimits } from '../../connections/opencode-plan-limits.js'
-import { refreshGrokPlanLimits, refreshStaleGrokPlanLimits } from '../../connections/grok-plan-limits.js'
+import { opencodePlanLimits } from '../../connections/opencode-plan-limits.js'
+import { grokPlanLimits } from '../../connections/grok-plan-limits.js'
 import { refreshGrokModels, refreshStaleGrokModels } from '../../connections/grok-models.js'
-import { awaitPendingPlanLimits } from '../../connections/plan-limits-pending.js'
+import { awaitPendingPlanLimits, refreshStalePlanLimits } from '../../connections/plan-limit-readers.js'
 import { probeConnectionBaseUrl, probeCustomEndpoint, refreshCustomCatalog, refreshStaleCustomCatalogs, trimBaseUrl } from '../../connections/custom-catalog.js'
 import type { LoadedConnection } from '../../connections/types.js'
 import { sendNotification } from '../../runtime/notify.js'
 import { logger } from '../../lib/logger.js'
-import { productText } from '../../brand/brand.js'
 
 export const connectionRoutes = new Hono()
 
@@ -36,16 +34,13 @@ connectionRoutes.get('/', async c => {
     // Off the reading already held, so the star the list returns is one the subscription serves. A
     // repair that fails (two lists writing the star at once) leaves the stored one for the next list.
     for (const connection of connections) {
-        await repairBoxDefault(connection).catch(err => logger.warn({ err: String(err), connection: connection.id }, 'box default repair failed'))
+        await repairBoxDefault(connection).catch(err => logger.warn({ err, connection: connection.id }, 'box default repair failed'))
     }
     // `fresh` is the AI providers panel opening: it waits (capped) for the readings it starts, so the
     // usage it shows is today's. A model picker never asks for it, and only waits on a run's read.
     const fresh = c.req.query('fresh') === '1'
     if (!fresh) await awaitPendingPlanLimits(connections)
-    refreshStaleClaudePlanLimits(connections)
-    refreshStaleCodexPlanLimits(connections)
-    refreshStaleOpencodePlanLimits(connections)
-    refreshStaleGrokPlanLimits(connections)
+    refreshStalePlanLimits(connections)
     if (fresh) await awaitPendingPlanLimits(connections)
     if (connections.some(connection => connection.config.provider === 'opencode')) refreshStaleOpencodeCatalog()
     refreshStaleCustomCatalogs(connections)
@@ -74,16 +69,8 @@ connectionRoutes.delete('/default', async c => {
 // The whole list at once: the order is the setting, so a reorder is a write of the list.
 connectionRoutes.put('/backups', async c => {
     const next = boxBackupsSchema.parse(await c.req.json())
-    const seen = new Set<string>()
-    for (const { connectionId, model } of next.backups) {
-        if (connectionId === RERUN_CONNECTION_ID) return c.json({ error: productText('The Rerun credit is its own switch, not a backup') }, 400)
-        const key = `${connectionId}\n${model}`
-        if (seen.has(key)) return c.json({ error: `${model} is already a backup` }, 400)
-        seen.add(key)
-        const connection = await findConnection(connectionId)
-        if (!connection) return c.json({ error: 'connection not found' }, 404)
-        if (!servesModel(connection, model)) return c.json({ error: `This connection does not offer ${model}` }, 400)
-    }
+    const refused = await refuseBackupChain(next.backups)
+    if (refused) return c.json({ error: refused.error }, refused.status)
     return c.json(await writeBoxBackups(next))
 })
 
@@ -160,10 +147,10 @@ connectionRoutes.delete('/:id', async c => {
 // OpenCode's live catalog says the same of a model it stopped publishing, Grok Build's list of the
 // models the account is served. Nothing to read for the other providers: Claude refuses nothing, a key has no CLI.
 async function readCliModelsBeforeAdopting(connection: LoadedConnection): Promise<void> {
-    if (connection.config.provider === 'codex') await refreshCodexPlanLimits(connection)
-    if (connection.config.provider === 'opencode') await Promise.all([refreshOpencodeCatalog(), refreshOpencodePlanLimits(connection)])
+    if (connection.config.provider === 'codex') await codexPlanLimits.refresh(connection)
+    if (connection.config.provider === 'opencode') await Promise.all([refreshOpencodeCatalog(), opencodePlanLimits.refresh(connection)])
     if (connection.config.provider === 'custom') await refreshCustomCatalog(connection)
-    if (connection.config.provider === 'grok') await Promise.all([refreshGrokModels(connection), refreshGrokPlanLimits(connection)])
+    if (connection.config.provider === 'grok') await Promise.all([refreshGrokModels(connection), grokPlanLimits.refresh(connection)])
 }
 
 // Plugging the first credential into a box is the whole setup, and on its own it changes nothing:

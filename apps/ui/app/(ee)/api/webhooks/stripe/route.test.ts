@@ -7,7 +7,7 @@ import {
     markSubscriptionCanceled,
     markSubscriptionPastDue,
     stampFirstPlanPayment,
-} from '@/ee/services/billing.service'
+} from '@/ee/services/billing'
 import { reportPlanInvoicePaid, reportSubscriptionCancelRequested } from '@/ee/services/billing-analytics.service'
 import { markPaymentMethodAdded } from '@/app/api/_services/getting-started.service'
 import { enforceTrialCardClaim } from '@/ee/services/trial-card.service'
@@ -15,6 +15,7 @@ import { applyTemplateSubscription, recordTemplatePurchase, recordTemplateRenewa
 import { recordCreditCheckoutSession, recordCreditInvoice, refundCreditPurchase } from '@/ee/services/credit-purchase.service'
 import { recordOrganizationCreditCheckoutSession, refundOrganizationCreditPurchase } from '@/ee/services/organization-credit-purchase.service'
 import { deliverLifetimeCheckout, refundLifetimePurchase } from '@/ee/services/lifetime-deal.service'
+import { deliverPartnerOfferCheckout } from '@/ee/services/partner-offer.service'
 import { applyLifetimeAddonsSubscription, finishPendingLifetimeMachineChange } from '@/ee/services/lifetime-addons.service'
 import { rewardReferral } from '@/ee/services/referral.service'
 import { stripe, subscriptionOfInvoice } from '@/ee/lib/billing/stripe'
@@ -27,7 +28,7 @@ vi.mock('@/ee/lib/billing/stripe', async importOriginal => ({
     stripe: (await import('@/ee/test/stripe-fake')).fakeStripe(),
     subscriptionOfInvoice: vi.fn(),
 }))
-vi.mock('@/ee/services/billing.service', () => ({
+vi.mock('@/ee/services/billing', () => ({
     PLAN_CARD_SETUP_KIND: 'plan_card_setup',
     adoptCheckoutPaymentMethodAsDefault: vi.fn(),
     applyCardSetupSession: vi.fn(),
@@ -62,6 +63,10 @@ vi.mock('@/ee/services/lifetime-deal.service', async importOriginal => ({
     isLifetimeCheckoutSession: (await importOriginal<typeof import('@/ee/services/lifetime-deal.service')>()).isLifetimeCheckoutSession,
     deliverLifetimeCheckout: vi.fn(),
     refundLifetimePurchase: vi.fn(),
+}))
+vi.mock('@/ee/services/partner-offer.service', async importOriginal => ({
+    isPartnerOfferCheckoutSession: (await importOriginal<typeof import('@/ee/services/partner-offer.service')>()).isPartnerOfferCheckoutSession,
+    deliverPartnerOfferCheckout: vi.fn(),
 }))
 vi.mock('@/ee/services/lifetime-addons.service', () => ({ applyLifetimeAddonsSubscription: vi.fn(), finishPendingLifetimeMachineChange: vi.fn() }))
 vi.mock('@/ee/services/referral.service', () => ({ rewardReferral: vi.fn() }))
@@ -153,6 +158,15 @@ describe('checkout.session.completed', () => {
         expect(deliverLifetimeCheckout).toHaveBeenCalledWith(expect.objectContaining({ id: 'cs_1' }))
         expect(recordTemplatePurchase).not.toHaveBeenCalled()
         expect(recordCreditCheckoutSession).not.toHaveBeenCalled()
+        expect(applySubscriptionToWorkspace).not.toHaveBeenCalled()
+    })
+
+    it('sends a paid partner offer its claim link, and leaves its subscription to the claim', async () => {
+        const session = { id: 'cs_1', mode: 'subscription', payment_status: 'paid', subscription: 'sub_offer', metadata: { kind: 'partner_offer', partner: 'joinsecret' } }
+        const res = await deliver('checkout.session.completed', session)
+        expect(res.status).toBe(200)
+        expect(deliverPartnerOfferCheckout).toHaveBeenCalledWith(expect.objectContaining({ id: 'cs_1' }))
+        expect(enforceTrialCardClaim).not.toHaveBeenCalled()
         expect(applySubscriptionToWorkspace).not.toHaveBeenCalled()
     })
 
@@ -298,6 +312,11 @@ describe('customer.subscription.*', () => {
         await deliver('customer.subscription.updated', planSubscription)
         expect(applySubscriptionToWorkspace).toHaveBeenCalledWith(expect.objectContaining({ id: 'sub_plan' }), { adopt: false })
         expect(reportSubscriptionCancelRequested).not.toHaveBeenCalled()
+    })
+
+    it('hands the sync the status the event left behind, so a delivery sent again still knows a trial just ended', async () => {
+        await deliver('customer.subscription.updated', planSubscription, { previous_attributes: { status: 'trialing' } })
+        expect(applySubscriptionToWorkspace).toHaveBeenCalledWith(expect.objectContaining({ id: 'sub_plan' }), { adopt: false, statusBeforeEvent: 'trialing' })
     })
 
     it('reports a cancellation requested from the portal', async () => {
