@@ -226,6 +226,7 @@ export function registerCrewBlocks(): void {
     registerBlocksIpc(() => live()?.webContents ?? null, {
         snapshot: () => forWindow(snapshot),
         locale: () => shellLocale(),
+        showMain: () => showMainWindow(),
         openAgent: (agentId) => {
             showMainWindow()
             getMainWindow()?.webContents.send(IPC_EVENTS.coworkerDockOpen, agentId)

@@ -93,6 +93,9 @@ class Atlas {
     async draw(tiles: readonly Tile[]): Promise<Map<string, AtlasCell>> {
         const byKey = new Map(tiles.map((tile) => [tileKey(tile), tile]))
         const { cells, fresh } = this.layout.place([...byKey.keys()])
+        // `cells` is the layout's own map, which a newer draw may change while pictures decode.
+        const byAgent = new Map([...byKey].map(([key, tile]) => [tile.agentId, cells.get(key)!]))
+        const freshCells = fresh.map((key) => [byKey.get(key)!, cells.get(key)!] as const)
         while (this.canvases.length < this.layout.pages()) {
             const canvas = document.createElement('canvas')
             canvas.width = PAGE
@@ -104,9 +107,7 @@ class Atlas {
         }
         const touched = new Set<number>()
         await Promise.all(
-            fresh.map(async (key) => {
-                const tile = byKey.get(key)!
-                const cell = cells.get(key)!
+            freshCells.map(async ([tile, cell]) => {
                 const image = new Image()
                 image.src = tile.dataUrl
                 try {
@@ -136,8 +137,6 @@ class Atlas {
             }),
         )
         for (const page of touched) this.textures[page].needsUpdate = true
-        const byAgent = new Map<string, AtlasCell>()
-        for (const [key, cell] of cells) byAgent.set(byKey.get(key)!.agentId, cell)
         return byAgent
     }
 

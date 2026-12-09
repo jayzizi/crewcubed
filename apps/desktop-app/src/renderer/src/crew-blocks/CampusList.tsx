@@ -5,7 +5,7 @@
 
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { fill, type BlocksStrings } from '../../../shared/crew-blocks/strings'
-import type { Handoff } from '../../../shared/crew-blocks/types'
+import { HQ_KEY, type Handoff } from '../../../shared/crew-blocks/types'
 import { needsYou, type ListAgent, type ListBuilding } from './campus/model'
 
 type Props = {
@@ -16,7 +16,11 @@ type Props = {
     handoffs: readonly Handoff[]
     pending: number
     reveal: { key: string; at: number } | null
+    newBoxLabel: string
+    boxMoreLabel: string
     onSelect(agentId: string): void
+    onBuildingMenu(key: string): void
+    onNewBox(): void
 }
 
 function Row({ agent, strings, selected, onSelect }: { agent: ListAgent; strings: BlocksStrings; selected: boolean; onSelect(id: string): void }) {
@@ -31,7 +35,7 @@ function Row({ agent, strings, selected, onSelect }: { agent: ListAgent; strings
     )
 }
 
-export function CampusList({ buildings, agents, strings, selectedId, handoffs, pending, reveal, onSelect }: Props) {
+export function CampusList({ buildings, agents, strings, selectedId, handoffs, pending, reveal, newBoxLabel, boxMoreLabel, onSelect, onBuildingMenu, onNewBox }: Props) {
     const [query, setQuery] = useState('')
     const listRef = useRef<HTMLDivElement>(null)
     const q = query.trim().toLowerCase()
@@ -79,7 +83,12 @@ export function CampusList({ buildings, agents, strings, selectedId, handoffs, p
 
     return (
         <div className="campus-list" ref={listRef} onKeyDown={onKeyDown}>
-            <input type="search" className="campus-search" placeholder={strings.search} aria-label={strings.search} value={query} onChange={(event) => setQuery(event.target.value)} />
+            <div className="campus-list-top">
+                <input type="search" className="campus-search" placeholder={strings.search} aria-label={strings.search} value={query} onChange={(event) => setQuery(event.target.value)} />
+                <button type="button" className="campus-button campus-button-small" onClick={onNewBox}>
+                    {newBoxLabel}
+                </button>
+            </div>
             <div className="campus-list-scroll">
                 {(urgentShown.length > 0 || (pending > 0 && !q)) && (
                     <section aria-labelledby="campus-needs-you">
@@ -96,9 +105,16 @@ export function CampusList({ buildings, agents, strings, selectedId, handoffs, p
                 )}
                 {shown.map((building) => (
                     <section key={building.key} aria-labelledby={`campus-b-${building.key}`}>
-                        <h2 id={`campus-b-${building.key}`} className="campus-heading">
-                            {building.label}
-                        </h2>
+                        <div className="campus-heading-row">
+                            <h2 id={`campus-b-${building.key}`} className="campus-heading">
+                                {building.label}
+                            </h2>
+                            {building.key !== HQ_KEY && (
+                                <button type="button" className="campus-menu-button" aria-label={fill(boxMoreLabel, { name: building.label })} onClick={() => onBuildingMenu(building.key)}>
+                                    ⋯
+                                </button>
+                            )}
+                        </div>
                         {building.floors.map((floor) => (
                             <div key={floor.label}>
                                 <h3 className="campus-floor">{floor.label}</h3>

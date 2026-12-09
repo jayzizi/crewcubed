@@ -8,6 +8,7 @@ export const CREW_BLOCKS_IPC = {
     snapshot: 'crew-blocks:snapshot',
     openAgent: 'crew-blocks:open-agent',
     locale: 'crew-blocks:locale',
+    takeMeThere: 'crew-blocks:take-me-there',
 } as const
 
 export const CREW_BLOCKS_EVENTS = {

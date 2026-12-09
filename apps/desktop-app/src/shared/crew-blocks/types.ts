@@ -4,6 +4,7 @@
 // on screen and statuses: nothing here is written to the hub.
 
 import type { CoworkerLook } from '@rerun/contracts'
+import type { TakeMeThere } from './actions'
 import type { WindowState } from './motion'
 
 export type { WindowState }
@@ -68,5 +69,6 @@ export type CrewBlocksApi = {
     onHandoffs(callback: (handoffs: Handoff[]) => void): () => void
     onWindowStatus(callback: (status: WindowStatus) => void): () => void
     openAgent(agentId: string): void
+    takeMeThere(destination: TakeMeThere): void
     locale(): Promise<string>
 }
