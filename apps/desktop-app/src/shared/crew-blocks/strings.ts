@@ -28,6 +28,8 @@ const en = {
     showList: 'Show the list',
     hideList: 'Hide the list',
     handoff: '{from} → {to}',
+    waitingMore: '+{n} waiting',
+    pending: 'Requests waiting on you: {n}',
     someone: 'Someone',
     noWebgl: '3D view is off on this computer.',
     hint: 'Drag to turn, scroll or pinch to zoom.',

@@ -4,12 +4,14 @@
 // pictures. It draws only when something changed or moves, at the rate motion.ts allows.
 
 import { useEffect, useRef, useState } from 'react'
-import { frameRate } from '../../../shared/crew-blocks/motion'
-import { cameraFit } from '../../../shared/crew-blocks/scene'
+import { cappedTier, frameRate, HeliClock, TrafficTier, type Tier } from '../../../shared/crew-blocks/motion'
+import { cameraFit, FLOOR_H, type Point } from '../../../shared/crew-blocks/scene'
 import { fnv1a } from '../../../shared/crew-blocks/themes'
-import type { WindowStatus } from '../../../shared/crew-blocks/types'
+import type { Handoff, WindowStatus } from '../../../shared/crew-blocks/types'
 import { AtlasLayout, PAGE, PER_PAGE, PER_ROW, TILE, type AtlasCell } from './campus/atlas'
 import { buildCampus, type CampusModel, type CampusScene, type LabelMaker, type LabelStyle, type Picked } from './campus/build'
+import { Couriers, Flashes, Helicopter, helipad, lobbyCouriers, statusMotion, Traffic } from './campus/life'
+import { buildLife } from './campus/lifeView'
 import type { Tile } from './campus/model'
 import * as THREE from './vendor/three.module.min.js'
 import { OrbitControls } from './vendor/OrbitControls.js'
@@ -21,6 +23,7 @@ type Props = {
     reducedMotion: boolean
     dark: boolean
     focus: { agentId: string; at: number } | null
+    handoffs: readonly Handoff[]
     onPick(picked: Picked): void
     // 'none' when WebGL can't start; 'lost' when the GPU dropped the context, which may come back.
     onUnavailable(reason: 'none' | 'lost'): void
@@ -50,6 +53,7 @@ const LABEL: Record<LabelStyle, { bg: string; fg: string; w: number; h: number; 
     error: { bg: '#e5484d', fg: '#ffffff', w: 64, h: 64, size: 48, round: 32 },
     offline: { bg: '#3b4260', fg: '#ffffff', w: 64, h: 64, size: 30, round: 32 },
     helipad: { bg: '#2d3142', fg: '#ffffff', w: 64, h: 64, size: 44, round: 32 },
+    count: { bg: '#14172b', fg: '#ffffff', w: 128, h: 64, size: 38, round: 20 },
 }
 
 const makeLabel: LabelMaker = (text, style) => {
@@ -150,12 +154,13 @@ type Engine = {
     setStatus(status: WindowStatus, reducedMotion: boolean): void
     setDark(dark: boolean): void
     focus(agentId: string): void
+    addHandoffs(handoffs: readonly Handoff[]): void
     dispose(): void
 }
 
 declare global {
     interface Window {
-        crewCampusDebug?: { memory(): { geometries: number; textures: number }; stats(): ReturnType<CampusScene['stats']> }
+        crewCampusDebug?: { memory(): { geometries: number; textures: number }; stats(): ReturnType<CampusScene['stats']>; life(): { couriers: number; vehicles: number; tier: Tier } }
     }
 }
 
@@ -176,6 +181,8 @@ function createEngine(host: HTMLDivElement, canvas: HTMLCanvasElement, onPick: (
 
     const campus = buildCampus(makeLabel)
     scene.add(campus.root)
+    const life = buildLife(makeLabel)
+    scene.add(life.group)
     const atlas = new Atlas()
     const controls = new OrbitControls(camera, canvas)
     controls.enableDamping = true
@@ -190,13 +197,80 @@ function createEngine(host: HTMLDivElement, canvas: HTMLCanvasElement, onPick: (
     let moving = false
     let lost = false
     let frame = 0
+    let timer = 0
     let lastDraw = 0
     let flight: { fromTarget: THREE.Vector3; toTarget: THREE.Vector3; fromPos: THREE.Vector3; toPos: THREE.Vector3; t: number } | null = null
     let tileVersion = 0
 
-    window.crewCampusDebug = { memory: () => renderer.info.memory, stats: () => campus.stats() }
+    let town: CampusModel | null = null
+    let couriers: Couriers | null = null
+    let traffic: Traffic | null = null
+    const heli = new Helicopter()
+    const heliClock = new HeliClock(Math.random)
+    const flashes = new Flashes()
+    const trafficTier = new TrafficTier()
+    let tier: Tier = 2
+    let lifeT = 0
+    let lastTick = 0
+    let drawnSince = 0
+    let measureFrom = 0
+    let lobby: Point[] = []
+    let smokeFrom: Point[] = []
+    let pad: Point | null = null
+    let animated = false
+    let wasAnimated = false
+    const phases = new Map<string, number>()
+    const phaseOf = (agentId: string) => {
+        let phase = phases.get(agentId)
+        if (phase === undefined) phases.set(agentId, (phase = Math.random() * Math.PI * 2))
+        return phase
+    }
 
-    const fps = () => frameRate({ windowState: status.state, reducedMotion: reduced, onBattery: status.onBattery, moving: moving || !!flight, cityLife: false })
+    window.crewCampusDebug = { memory: () => renderer.info.memory, stats: () => campus.stats(), life: () => ({ couriers: couriers?.views().length ?? 0, vehicles: traffic?.count ?? 0, tier }) }
+
+    const busy = () => !!couriers?.busy || heli.flying
+    const ambient = () => !reduced && ((traffic?.count ?? 0) > 0 || animated || smokeFrom.length > 0 || busy() || flashes.busy)
+    const fps = () => frameRate({ windowState: status.state, reducedMotion: reduced, onBattery: status.onBattery, moving: moving || !!flight || !!couriers?.walking, cityLife: ambient() })
+
+    function tickLife(dt: number, now: number): void {
+        if (!town || !couriers || !traffic) return
+        if (!reduced) lifeT += dt
+        if (status.state === 'front') {
+            heliClock.addFrontTime(dt * 1000)
+            if (heliClock.takeVisit() && !reduced) heli.arrive()
+            if (!measureFrom) measureFrom = now
+            if (now - measureFrom >= 1000) {
+                const measured = (drawnSince * 1000) / (now - measureFrom)
+                tier = cappedTier(trafficTier.step(measured, fps() * 0.85, now), { onBattery: status.onBattery, lowPower: false, reducedMotion: reduced })
+                drawnSince = 0
+                measureFrom = now
+            }
+        }
+        if (reduced) tier = 0
+        traffic.setTier(tier)
+        heli.step(dt)
+        flashes.step(dt)
+        if (!reduced) {
+            flashes.add(couriers.step(dt, lifeT))
+            traffic.step(dt, lifeT, couriers.crossing())
+        }
+        if (animated && !reduced) campus.animate((agentId, look) => statusMotion(look, lifeT, phaseOf(agentId)))
+        else if (wasAnimated) campus.animate(null)
+        wasAnimated = animated && !reduced
+        campus.flicker(!reduced && status.state === 'front' ? (Math.sin(Math.floor(lifeT * 2) * 2.3) + 1) / 2 : 0)
+        life.draw({
+            t: lifeT,
+            couriers: couriers.views(),
+            lobby,
+            vehicles: traffic.views(),
+            heli: pad ? heli.view(pad) : null,
+            flashes: flashes.views().flatMap(({ agentId, strength }) => {
+                const point = campus.agentPoint(agentId)
+                return point ? [{ at: point, strength }] : []
+            }),
+            smokeFrom: reduced ? [] : smokeFrom,
+        })
+    }
 
     function loop(now: number): void {
         frame = 0
@@ -211,17 +285,34 @@ function createEngine(host: HTMLDivElement, canvas: HTMLCanvasElement, onPick: (
         }
         if (controls.update()) dirty = true
         const rate = fps()
-        if (dirty && (rate === 0 || now - lastDraw >= 1000 / rate - 2)) {
+        const living = rate > 0 && ambient()
+        if ((dirty || living) && (rate === 0 || now - lastDraw >= 1000 / rate - 2)) {
+            tickLife(lastTick ? Math.min(0.25, (now - lastTick) / 1000) : 0, now)
+            lastTick = now
             campus.faceCamera(camera)
             renderer.render(scene, camera)
             lastDraw = now
+            drawnSince++
             dirty = false
         }
         if (dirty || moving || flight) frame = requestAnimationFrame(loop)
+        else if (living) {
+            // Below 60 fps, sleep until the next frame is due instead of waking on every display refresh.
+            const wait = 1000 / rate - (performance.now() - lastDraw) - 4
+            if (rate < 60 && wait > 8) timer = window.setTimeout(() => {
+                timer = 0
+                frame = requestAnimationFrame(loop)
+            }, wait)
+            else frame = requestAnimationFrame(loop)
+        } else lastTick = 0
     }
 
     function request(): void {
         dirty = true
+        if (timer) {
+            clearTimeout(timer)
+            timer = 0
+        }
         if (!frame) frame = requestAnimationFrame(loop)
     }
 
@@ -314,8 +405,25 @@ function createEngine(host: HTMLDivElement, canvas: HTMLCanvasElement, onPick: (
             if (!model) return
             const first = edge === 0
             if (campus.update(model)) renderer.shadowMap.needsUpdate = true
-            if (first || model.scene.bounds.max[0] !== edge) frameCampus(model)
+            if (first || model.scene.bounds.max[0] !== edge) {
+                frameCampus(model)
+                life.setScene(model.scene)
+            }
             edge = model.scene.bounds.max[0]
+            town = model
+            if (couriers) couriers.setScene(model.scene)
+            else couriers = new Couriers(model.scene)
+            if (traffic) traffic.setScene(model.scene)
+            else traffic = new Traffic(model.scene, Math.random)
+            lobby = lobbyCouriers(model.scene, model.pending)
+            pad = helipad(model.scene)
+            smokeFrom = model.scene.buildings.filter((building) => model.buildings.get(building.key)?.worst === 'error').map((building) => [building.centre[0], building.levels * FLOOR_H + 0.9, building.centre[2]] as Point)
+            const seated = new Set(model.scene.buildings.flatMap((building) => building.seats.map((seat) => seat.agentId)))
+            animated = [...seated].some((agentId) => {
+                const look = model.agents.get(agentId)?.status
+                return look === 'waiting' || look === 'error'
+            })
+            tickLife(0, performance.now())
             request()
         },
         setTiles(tiles) {
@@ -328,11 +436,28 @@ function createEngine(host: HTMLDivElement, canvas: HTMLCanvasElement, onPick: (
         },
         setStatus(next, nextReduced) {
             status = next
+            if (nextReduced && !reduced) {
+                couriers?.deliverAll()
+                heli.leaveNow()
+                flashes.clear()
+            }
             reduced = nextReduced
             request()
         },
         setDark(dark) {
             scene.background = new THREE.Color(dark ? 0x0b1226 : 0xbfd6f2)
+            request()
+        },
+        addHandoffs(handoffs) {
+            if (!town || !couriers) return
+            for (const handoff of handoffs) {
+                const toBuilding = town.buildingOf.get(handoff.toAgentId)
+                if (!toBuilding) continue
+                const fromBuilding = handoff.fromAgentId ? town.buildingOf.get(handoff.fromAgentId) : undefined
+                const from = handoff.fromAgentId && fromBuilding ? { agentId: handoff.fromAgentId, buildingKey: fromBuilding } : { hq: 'mail' as const }
+                const reached = couriers.add({ from, to: { agentId: handoff.toAgentId, buildingKey: toBuilding }, toAgentId: handoff.toAgentId }, reduced)
+                if (!reduced) flashes.add(reached)
+            }
             request()
         },
         focus(agentId) {
@@ -341,6 +466,7 @@ function createEngine(host: HTMLDivElement, canvas: HTMLCanvasElement, onPick: (
         },
         dispose() {
             if (frame) cancelAnimationFrame(frame)
+            if (timer) clearTimeout(timer)
             resize.disconnect()
             canvas.removeEventListener('pointerdown', onDown)
             canvas.removeEventListener('pointerup', onUp)
@@ -348,6 +474,7 @@ function createEngine(host: HTMLDivElement, canvas: HTMLCanvasElement, onPick: (
             canvas.removeEventListener('webglcontextrestored', onRestored)
             controls.dispose()
             campus.dispose()
+            life.dispose()
             atlas.dispose()
             renderer.dispose()
             delete window.crewCampusDebug
@@ -355,7 +482,7 @@ function createEngine(host: HTMLDivElement, canvas: HTMLCanvasElement, onPick: (
     }
 }
 
-export function CampusCanvas({ model, tiles, status, reducedMotion, dark, focus, onPick, onUnavailable, onAvailable }: Props) {
+export function CampusCanvas({ model, tiles, status, reducedMotion, dark, focus, handoffs, onPick, onUnavailable, onAvailable }: Props) {
     const host = useRef<HTMLDivElement>(null)
     const canvas = useRef<HTMLCanvasElement>(null)
     const engine = useRef<Engine | null>(null)
@@ -389,6 +516,7 @@ export function CampusCanvas({ model, tiles, status, reducedMotion, dark, focus,
     useEffect(() => engine.current?.setStatus(status, reducedMotion), [status, reducedMotion, generation])
     useEffect(() => engine.current?.setDark(dark), [dark, generation])
     useEffect(() => void (focus && engine.current?.focus(focus.agentId)), [focus])
+    useEffect(() => engine.current?.addHandoffs(handoffs), [handoffs])
 
     return (
         <div ref={host} className="campus-canvas">
