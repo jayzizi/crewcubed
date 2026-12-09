@@ -13,14 +13,14 @@ export const LOWER_FLOORS = 3
 export const BUILDING_SEATS = 1 + LOWER_FLOORS * FLOOR_SEATS
 const MAX_RINGS = 20
 
-export type HqFloor = 'lobby' | 'mail' | 'lounge' | 'four' | 'chief'
+type HqFloor = 'lobby' | 'mail' | 'lounge' | 'four' | 'chief'
 
 // `floor` 0 is the top floor (one seat), 1..3 the floors under it; `index` is the seat on its floor.
 export type Seat = { agentId: string; floor: number; index: number }
 
-export type BuildingCounts = { waiting: number; error: number; working: number; total: number }
+type BuildingCounts = { waiting: number; error: number; working: number; total: number }
 
-export type CampusBuilding = {
+type CampusBuilding = {
     key: string
     boxId: string
     label: string
@@ -34,7 +34,7 @@ export type CampusBuilding = {
     inHq: string[]
 }
 
-export type HqBuilding = {
+type HqBuilding = {
     key: typeof HQ_KEY
     // Bottom to top. 'four' only when at least one of the four is hired.
     floors: HqFloor[]
@@ -46,7 +46,7 @@ export type HqBuilding = {
 
 export type Campus = { hq: HqBuilding; buildings: CampusBuilding[]; ringCount: number }
 
-export type CampusLabels = { untitledBox: string }
+type CampusLabels = { untitledBox: string }
 
 type CampusAgent = Pick<SnapshotAgent, 'id' | 'name' | 'boxId' | 'createdOrder' | 'status'> & { templateId?: string | null }
 
