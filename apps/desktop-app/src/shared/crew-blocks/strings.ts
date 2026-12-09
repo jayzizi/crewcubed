@@ -1,0 +1,34 @@
+// [CREW-CUBED] Blocks. Added by Crew Cubed to its fork of Rerun (AGPL-3.0-only); not part of Rerun.
+//
+// Blocks' own words, kept apart from Rerun's language packs so a Rerun sync never touches them.
+// English first; a language without its own words falls back to English.
+
+const en = {
+    menu: 'Blocks',
+    title: 'Blocks',
+    hq: 'Crew HQ',
+    chief: 'Chief of Staff',
+    unnamedBox: 'Box {n}',
+    more: '+{n} more',
+    signedOut: 'Signed out',
+    noWorkspace: 'Open a workspace in the main window to see its Blocks',
+    unreachable: 'Can’t reach Crew Cubed right now. Showing the last town we saw.',
+    readOnly: 'Update Crew Cubed to arrange Blocks',
+    loading: 'Loading your team…',
+    from: 'from {box}',
+    look: { working: 'Working', waiting: 'Waiting for you', error: 'Needs help', idle: 'Idle', offline: 'Offline' },
+    open: 'Open {name}',
+}
+
+export type BlocksStrings = typeof en
+
+const BY_LOCALE: Record<string, BlocksStrings> = { en }
+
+export function blocksStrings(locale: string | null | undefined): BlocksStrings {
+    const language = (locale ?? 'en').toLowerCase().split(/[-_]/)[0]
+    return BY_LOCALE[language] ?? en
+}
+
+export function fill(text: string, values: Record<string, string | number>): string {
+    return text.replace(/\{(\w+)\}/g, (match, key: string) => (key in values ? String(values[key]) : match))
+}
