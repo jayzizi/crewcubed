@@ -90,12 +90,12 @@ class Atlas {
     private canvases: HTMLCanvasElement[] = []
     textures: THREE.CanvasTexture[] = []
 
-    async draw(tiles: readonly Tile[]): Promise<Map<string, AtlasCell>> {
+    async draw(tiles: readonly Tile[], disposed: () => boolean): Promise<Map<string, AtlasCell>> {
         const byKey = new Map(tiles.map((tile) => [tileKey(tile), tile]))
         const { cells, fresh } = this.layout.place([...byKey.keys()])
         // `cells` is the layout's own map, which a newer draw may change while pictures decode.
         const byAgent = new Map([...byKey].map(([key, tile]) => [tile.agentId, cells.get(key)!]))
-        const freshCells = fresh.map((key) => [byKey.get(key)!, cells.get(key)!] as const)
+        const freshCells = fresh.map((key) => [key, byKey.get(key)!, cells.get(key)!] as const)
         while (this.canvases.length < this.layout.pages()) {
             const canvas = document.createElement('canvas')
             canvas.width = PAGE
@@ -107,7 +107,7 @@ class Atlas {
         }
         const touched = new Set<number>()
         await Promise.all(
-            freshCells.map(async ([tile, cell]) => {
+            freshCells.map(async ([key, tile, cell]) => {
                 const image = new Image()
                 image.src = tile.dataUrl
                 try {
@@ -115,6 +115,8 @@ class Atlas {
                 } catch {
                     return
                 }
+                // A newer draw may have given this cell to another picture while this one decoded.
+                if (disposed() || cells.get(key) !== cell) return
                 const context = this.canvases[cell.page].getContext('2d')!
                 const x = (cell.index % PER_ROW) * TILE
                 const y = Math.floor((cell.index % PER_PAGE) / PER_ROW) * TILE
@@ -200,6 +202,8 @@ function createEngine(host: HTMLDivElement, canvas: HTMLCanvasElement, onPick: (
     let lastDraw = 0
     let flight: { fromTarget: THREE.Vector3; toTarget: THREE.Vector3; fromPos: THREE.Vector3; toPos: THREE.Vector3; t: number } | null = null
     let tileVersion = 0
+    let tileSignature = ''
+    let disposed = false
 
     let town: CampusModel | null = null
     let couriers: Couriers | null = null
@@ -307,6 +311,7 @@ function createEngine(host: HTMLDivElement, canvas: HTMLCanvasElement, onPick: (
     }
 
     function request(): void {
+        if (disposed) return
         dirty = true
         if (timer) {
             clearTimeout(timer)
@@ -426,9 +431,13 @@ function createEngine(host: HTMLDivElement, canvas: HTMLCanvasElement, onPick: (
             request()
         },
         setTiles(tiles) {
+            // Every snapshot builds a new array; only a change of agent or picture is worth repainting.
+            const signature = tiles.map(tileKey).join('|')
+            if (signature === tileSignature) return
+            tileSignature = signature
             const version = ++tileVersion
-            void atlas.draw(tiles).then((cells) => {
-                if (version !== tileVersion) return
+            void atlas.draw(tiles, () => disposed).then((cells) => {
+                if (disposed || version !== tileVersion) return
                 campus.setPictures(atlas.textures, cells)
                 request()
             })
@@ -464,6 +473,7 @@ function createEngine(host: HTMLDivElement, canvas: HTMLCanvasElement, onPick: (
             if (point) flyTo(point)
         },
         dispose() {
+            disposed = true
             if (frame) cancelAnimationFrame(frame)
             if (timer) clearTimeout(timer)
             resize.disconnect()

@@ -132,9 +132,23 @@ export function withMoods(snapshot: Snapshot, agents: ListedAgent[], dock: Cowor
 let dockState: CoworkerDockState = null
 const dockListeners = new Set<(state: CoworkerDockState) => void>()
 
+// Runs inside Rerun's publish(): it only stores the state, and Crew Campus reacts on a later tick, so
+// its work (or a throw) never delays or breaks the dock.
+let notifying = false
 export function crewBlocksDockState(state: CoworkerDockState): void {
     dockState = state
-    for (const listener of dockListeners) listener(state)
+    if (notifying || dockListeners.size === 0) return
+    notifying = true
+    setImmediate(() => {
+        notifying = false
+        for (const listener of dockListeners) {
+            try {
+                listener(dockState)
+            } catch {
+                // A Crew Campus failure stays in Crew Campus.
+            }
+        }
+    })
 }
 
 export function latestDockState(): CoworkerDockState {

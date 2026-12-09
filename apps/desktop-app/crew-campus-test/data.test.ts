@@ -83,6 +83,8 @@ describe('pictures', () => {
         expect(pictureAddress('/coworker-images/a.png', 'https://app.crewcubed.com')).toBe('https://app.crewcubed.com/coworker-images/a.png')
         expect(pictureAddress('javascript:alert(1)', 'https://h')).toBeNull()
         expect(pictureAddress('file:///etc/passwd', 'https://h')).toBeNull()
+        expect(pictureAddress('http://other/a.png', 'https://h')).toBeNull()
+        expect(pictureAddress('http://localhost:3000/a.png', 'http://localhost:3000')).toBe('http://localhost:3000/a.png')
     })
     it('fetches only addresses in the latest agent list', async () => {
         forgetPictures()
@@ -94,9 +96,14 @@ describe('pictures', () => {
     })
     it('refuses what is not a picture or is too big', async () => {
         forgetPictures()
-        allowPictures(['https://cdn/html', 'https://cdn/big'])
+        allowPictures(['https://cdn/html', 'https://cdn/big', 'https://cdn/endless'])
         expect(await loadPicture('https://cdn/html', async () => new Response('<html>', { headers: { 'content-type': 'text/html' } }), sizeTag)).toBeNull()
         expect(await loadPicture('https://cdn/big', async () => new Response(new Uint8Array(MAX_PICTURE_BYTES + 1), { headers: { 'content-type': 'image/png' } }), sizeTag)).toBeNull()
+        // No content-length: the body is cut off at the cap instead of read whole.
+        let pulled = 0
+        const endless = new ReadableStream<Uint8Array>({ pull: (controller) => { pulled += 1; controller.enqueue(new Uint8Array(512 * 1024)) } })
+        expect(await loadPicture('https://cdn/endless', async () => new Response(endless, { headers: { 'content-type': 'image/png' } }), sizeTag)).toBeNull()
+        expect(pulled).toBeLessThan(10)
     })
     it('gives up on a picture that cannot be decoded, so the agent is drawn as its buddy', async () => {
         forgetPictures()

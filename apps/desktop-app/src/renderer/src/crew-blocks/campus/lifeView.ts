@@ -50,7 +50,7 @@ export function buildLife(label: LabelMaker): LifeView {
     const up = new THREE.Vector3(0, 1, 0)
 
     const instanced = (geometry: THREE.BufferGeometry, material: THREE.Material, capacity: number, coloured = false) => {
-        const many = new THREE.InstancedMesh(owned.geometry(geometry), owned.material(material), capacity)
+        const many = owned.mesh(new THREE.InstancedMesh(owned.geometry(geometry), owned.material(material), capacity))
         many.count = 0
         many.frustumCulled = false
         if (coloured) for (let i = 0; i < capacity; i++) many.setColorAt(i, colour.setHex(0xffffff))
@@ -106,11 +106,13 @@ export function buildLife(label: LabelMaker): LifeView {
         if (lamps) {
             group.remove(lamps)
             owned.geometries.delete(lamps.geometry)
+            owned.meshes.delete(lamps)
             lamps.geometry.dispose()
+            lamps.dispose()
         }
         const places: [number, number, 'ns' | 'ew'][] = []
         for (const x of scene.streets.x) for (const z of scene.streets.z) places.push([x - 1.6, z - 1.6, 'ns'], [x + 1.6, z + 1.6, 'ew'])
-        lamps = new THREE.InstancedMesh(owned.geometry(new THREE.SphereGeometry(0.16, 8, 6)), signalMaterial, Math.max(1, places.length))
+        lamps = owned.mesh(new THREE.InstancedMesh(owned.geometry(new THREE.SphereGeometry(0.16, 8, 6)), signalMaterial, Math.max(1, places.length)))
         lamps.count = places.length
         lampAxes = places.map((place) => place[2])
         places.forEach(([x, z], i) => {
