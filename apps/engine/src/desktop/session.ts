@@ -3,7 +3,7 @@ import { existsSync, mkdirSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { delimiter, resolve } from 'node:path'
 import { connect } from 'node:net'
-import type { EngineBrand } from '@rerun/contracts'
+import { sleep, type EngineBrand } from '@rerun/contracts'
 import { readAgentConfig } from '../agents/loader.js'
 import { boxBrand, onBrandChange, refreshBrand } from '../brand/brand.js'
 import { desktopEnabled, env } from '../config/env.js'
@@ -97,7 +97,7 @@ function vncAnswers(port: number): Promise<boolean> {
 async function settles(condition: () => Promise<boolean>, timeoutMs: number): Promise<boolean> {
     for (let waited = 0; waited <= timeoutMs; waited += VNC_READY_POLL_MS) {
         if (await condition()) return true
-        await new Promise(next => setTimeout(next, VNC_READY_POLL_MS))
+        await sleep(VNC_READY_POLL_MS)
     }
     return false
 }
@@ -170,7 +170,7 @@ async function wearBrand(brand: EngineBrand): Promise<void> {
 function followBrand(): void {
     if (followingBrand) return
     followingBrand = true
-    onBrandChange(brand => void wearBrand(brand).catch(err => logger.warn({ err: String(err) }, 'the screen could not take the new brand on')))
+    onBrandChange(brand => void wearBrand(brand).catch(err => logger.warn({ err }, 'the screen could not take the new brand on')))
 }
 
 // The dock asks this engine to open what is clicked, so each panel is told whose screen it sits on.
@@ -217,7 +217,7 @@ async function start(agentId: string, { timeZone }: DesktopOptions): Promise<Run
         spawn('x11vnc', ['-display', display, '-localhost', '-rfbport', String(vncPort), '-forever', '-shared', '-nopw', '-quiet', '-noprimary', '-skip_lockkeys'], options),
     ]
     for (const child of children) {
-        child.once('error', err => logger.warn({ err: String(err), agentId }, 'desktop process failed'))
+        child.once('error', err => logger.warn({ err, agentId }, 'desktop process failed'))
         // A stop of our own removes the child from liveChildren before its exit arrives.
         child.once('exit', () => {
             if (liveChildren.has(child)) void stopDesktop(agentId)
@@ -226,7 +226,7 @@ async function start(agentId: string, { timeZone }: DesktopOptions): Promise<Run
     }
     const panels = dressed && PANEL_BINARIES.every(onPath) ? await startPanels(agentId, display, look, timeZone) : []
     for (const panel of panels) {
-        panel.once('error', err => logger.warn({ err: String(err), agentId }, 'desktop panel failed'))
+        panel.once('error', err => logger.warn({ err, agentId }, 'desktop panel failed'))
         // A screen that lost its dock stays up: the app goes back to drawing the launcher.
         panel.once('exit', () => {
             if (!liveChildren.has(panel)) return

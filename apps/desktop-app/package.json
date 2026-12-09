@@ -3,7 +3,7 @@
     "productName": "Crew Cubed",
     "description": "Crew Cubed for macOS, Windows and Linux",
     "license": "AGPL-3.0-only",
-    "version": "0.10.1",
+    "version": "0.10.2",
     "private": true,
     "type": "module",
     "author": {
@@ -16,6 +16,7 @@
         "dev": "node scripts/build-native.mjs && electron-vite dev",
         "build": "node scripts/build-native.mjs && electron-vite build",
         "ts-check": "tsc --noEmit -p tsconfig.node.json && tsc --noEmit -p tsconfig.web.json",
+        "lint": "eslint .",
         "test": "vitest run",
         "icons": "node scripts/make-icons.mjs",
         "package": "node scripts/build-native.mjs && electron-vite build && electron-builder --config electron-builder.config.ts --publish never",

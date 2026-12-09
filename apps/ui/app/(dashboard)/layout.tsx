@@ -4,6 +4,7 @@ import { CrispChat } from '@rerun/cloud/support'
 import { CoworkerLooks } from '@/components/agent/CoworkerLooks'
 import { BoardChatSplit } from '@/components/layout/BoardChatSplit'
 import { FeatureFlagsProvider } from '@/components/layout/FeatureFlagsProvider'
+import { WorkspaceMenuReadsProvider, type WorkspaceMenuReads } from '@/components/layout/WorkspaceMenuReads'
 import { WorkspaceSwitchLoader } from '@/components/layout/WorkspaceSwitchLoader'
 import { QuickAskReceiver } from '@/components/desktop-shell/QuickAskReceiver'
 import { paidAppFlags } from '@rerun/cloud/apps.server'
@@ -15,6 +16,9 @@ import { parseWorkspaceView, WORKSPACE_VIEW_COOKIE } from '@/lib/workspace-view'
 import { isTeamSession, TEAM_SESSION_COOKIE } from '@/lib/auth/team-session'
 import { getServerSession } from '@/supabase/session/getServerSession'
 import { supportChatTokenOf } from '@/app/api/_services/support-token.service'
+import { vaultSignedOutCount } from '@/app/api/_services/vault.service'
+import { readAppAccountCounts } from '@/lib/apps/account-counts'
+import { APP_SLUGS } from '@/lib/apps/types'
 import { createServiceRoleClient } from '@/supabase/serviceRole'
 import { SessionProvider, type InitialSession } from '@/supabase/session/SessionProvider'
 import { getBrand } from '@/lib/brand/server'
@@ -54,26 +58,38 @@ export default async function DashboardLayout({ children }: { children: React.Re
     const initialFeatures: InitialWorkspaceFeatures = managedWorkspace && features ? { workspaceId: managedWorkspace.id, features, modelsOnOrganizationKey } : null
     // The session this request already verified, so the browser does not read it again before the board.
     const initialSession: InitialSession | null = session.user && session.workspace && session.membership ? { user: session.user, workspace: session.workspace, role: session.membership.role, boxScope: session.membership.box_scope, organizationStaff: session.membership.organization_staff } : null
-    // Les miroirs des préférences de la colonne, ouverture et placement, pour la rendre déjà à sa place.
+    // The mirrors of the column's preferences, open state and placement, to render it already in place.
     const foremanOpen = parseForemanOpen(cookieStore.get(FOREMAN_OPEN_COOKIE)?.value)
     const foremanPlacement = parseForemanPlacement(cookieStore.get(FOREMAN_PLACEMENT_COOKIE)?.value)
     const workspaceView = parseWorkspaceView(cookieStore.get(WORKSPACE_VIEW_COOKIE)?.value)
+    // Started here and left running: the page streams on, and the workspace menu reads them when it opens.
+    const menuWorkspace = session.user ? session.workspace : null
+    const menuReads: WorkspaceMenuReads = {
+        workspaceId: menuWorkspace?.id ?? null,
+        vaultSignedOut: menuWorkspace ? vaultSignedOutCount() : Promise.resolve(0),
+        appAccounts:
+            menuWorkspace && !menuWorkspace.is_sandbox && !managedWorkspace
+                ? readAppAccountCounts(createServiceRoleClient(), menuWorkspace.id, APP_SLUGS.filter(slug => apps[slug])).catch(() => ({}))
+                : Promise.resolve({}),
+    }
 
     return (
         <SessionProvider initial={initialSession} hostScope={hostScope}>
             <WorkspaceBrandProvider initial={brand}>
                 <WorkspaceFeaturesProvider initial={initialFeatures}>
                     <FeatureFlagsProvider apps={apps}>
-                        <WorkspaceViewProvider initialView={workspaceView}>
-                            <CoworkerLooks>
-                                <BoardChatSplit initialOpen={foremanOpen} initialPlacement={foremanPlacement}>{children}</BoardChatSplit>
-                            </CoworkerLooks>
-                            <RerunOnly>
-                                <CrispChat tokenId={supportChatToken} hideLauncher position="left" />
-                            </RerunOnly>
-                            <WorkspaceSwitchLoader />
-                            <QuickAskReceiver />
-                        </WorkspaceViewProvider>
+                        <WorkspaceMenuReadsProvider reads={menuReads}>
+                            <WorkspaceViewProvider initialView={workspaceView}>
+                                <CoworkerLooks>
+                                    <BoardChatSplit initialOpen={foremanOpen} initialPlacement={foremanPlacement}>{children}</BoardChatSplit>
+                                </CoworkerLooks>
+                                <RerunOnly>
+                                    <CrispChat tokenId={supportChatToken} hideLauncher position="left" />
+                                </RerunOnly>
+                                <WorkspaceSwitchLoader />
+                                <QuickAskReceiver />
+                            </WorkspaceViewProvider>
+                        </WorkspaceMenuReadsProvider>
                     </FeatureFlagsProvider>
                 </WorkspaceFeaturesProvider>
             </WorkspaceBrandProvider>

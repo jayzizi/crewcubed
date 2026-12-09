@@ -147,11 +147,6 @@
         "showLess": "عرض أقل",
         "showMore": "عرض المزيد",
         "openFile": "فتح {path}",
-        "branch": {
-            "previous": "الفرع السابق",
-            "next": "الفرع التالي",
-            "page": "{current} من {total}"
-        },
         "goodResponse": "رد جيد",
         "badResponse": "رد سيئ",
         "regenerate": "إعادة الإنشاء",
@@ -482,14 +477,14 @@
             "cta": "استئناف"
         },
         "preTrial": {
-            "body": "لقد استهلكت {credits} المقدَّم مع الحساب الجديد. الاشتراك هو ما يفتح الباقي.",
+            "body": "لقد استهلكت {credits, plural, zero {لا أرصدة} one {رصيد واحد} two {رصيدان} few {# أرصدة} many {# رصيدًا} other {# رصيد}} المقدَّم مع الحساب الجديد. الاشتراك هو ما يفتح الباقي.",
             "actionDescription": "يواصل زملاؤك العمل، ويمكنك الإلغاء في أي وقت."
         },
         "subscribe": {
             "title": "اشترك الآن",
             "cta": "اشتراك",
-            "descriptionTrial": "ينهي فترتك التجريبية اليوم. {credits} مشمول كل شهر.",
-            "description": "{credits} مشمول كل شهر."
+            "descriptionTrial": "ينهي فترتك التجريبية اليوم. {credits, plural, zero {لا أرصدة} one {رصيد واحد} two {رصيدان} few {# أرصدة} many {# رصيدًا} other {# رصيد}} مشمول كل شهر.",
+            "description": "{credits, plural, zero {لا أرصدة} one {رصيد واحد} two {رصيدان} few {# أرصدة} many {# رصيدًا} other {# رصيد}} مشمول كل شهر."
         },
         "topUp": {
             "title": "اشحن رصيد {brand}",
@@ -498,7 +493,7 @@
         },
         "usedUp": {
             "noCredit": "لا تملك مساحة العمل هذه رصيد {brand} بعد.",
-            "trial": "لقد استهلكت {credits} الخاص بفترتك التجريبية المجانية.",
+            "trial": "لقد استهلكت {credits, plural, zero {لا أرصدة} one {رصيد واحد} two {رصيدان} few {# أرصدة} many {# رصيدًا} other {# رصيد}} الخاص بفترتك التجريبية المجانية.",
             "period": "لقد استهلكت رصيد {brand} لهذه الفترة."
         },
         "ownConnection": {
@@ -614,8 +609,6 @@
     },
     "promptInput": {
         "tooLarge": "{count, plural, =2 {{names} كبيران جدًا للإرفاق.} zero {الملفات كبيرة جدًا للإرفاق.} one {{names} كبير جدًا للإرفاق.} two {{names} كبيران جدًا للإرفاق.} few {{names} و{more} ملفات أخرى كبيرة جدًا للإرفاق.} many {{names} و{more} ملفًا آخر كبيرة جدًا للإرفاق.} other {{names} و{more} ملف آخر كبيرة جدًا للإرفاق.}}",
-        "addFiles": "إضافة صور أو ملفات",
-        "takeScreenshot": "التقاط لقطة شاشة",
         "noMatchingFiles": "لا توجد ملفات تطابق الأنواع المقبولة.",
         "tooManyFiles": "يمكنك إرفاق {max} ملفات كحد أقصى. لم تتم إضافة {rejected}.",
         "uploadFiles": "رفع ملفات",

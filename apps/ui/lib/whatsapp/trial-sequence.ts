@@ -1,6 +1,7 @@
 // The WhatsApp sequence between the start and the end of a trial: one message a day at most, in
 // the voice of a coworker, to bring its owner back to what their coworkers are doing. No
 // 'server-only', like the rest of this folder: a Trigger.dev task runs it.
+import { errorMessage } from '@rerun/contracts'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { selectWorkspaceMembers } from '@/app/api/_auth/workspace-members'
 import type { Database } from '@/app/api/database.types'
@@ -73,7 +74,7 @@ async function waitingRequest(supabase: Client, team: TeamMember[], runs: Run[])
     return runs.find(run => (WAITING_KINDS as readonly string[]).includes(run.kind) && run.engine_session_id && blocked.has(run.engine_session_id)) ?? null
 }
 
-async function signalsOf(supabase: Client, workspace: { id: number; startedAt: Date; cancelled: boolean }, userId: string, team: TeamMember[], runs: Run[], waiting: Run | null): Promise<TrialSignals> {
+async function signalsOf(supabase: Client, workspace: { id: number; startedAt: Date; cancelled: boolean }, userId: string, runs: Run[], waiting: Run | null): Promise<TrialSignals> {
     const [{ data: phone }, { data: sent }, { data: schedule }] = await Promise.all([
         selectMaybeSingle(supabase, 'user_phones', ['whatsapp_replied_at'] as const, { user_id: userId }),
         selectMany(supabase, 'whatsapp_messages', ['created_at', 'template_key'] as const, { user_id: userId, created_at: { gte: workspace.startedAt.toISOString() } }, { column: 'created_at', ascending: false }),
@@ -212,7 +213,7 @@ async function sweepWorkspace(supabase: Client, workspace: TrialWorkspace, now: 
     const runs: Run[] = runLog ?? []
     const waiting = await waitingRequest(supabase, team, runs)
 
-    const signals = await signalsOf(supabase, { id: workspace.id, startedAt: slot.startedAt, cancelled: !!workspace.subscription_cancel_at }, userId, team, runs, waiting)
+    const signals = await signalsOf(supabase, { id: workspace.id, startedAt: slot.startedAt, cancelled: !!workspace.subscription_cancel_at }, userId, runs, waiting)
     const pick = pickTrialMessage(signals, slot, now)
     if ('skip' in pick) return pick.skip === 'nothing_to_say' || pick.skip === 'daily_cap' ? null : { skipped: pick.skip }
 
@@ -255,7 +256,7 @@ export async function sweepTrialSequence(supabase: Client, now: Date, only?: num
             if ('sent' in outcome) report.sent.push({ workspaceId: workspace.id, key: outcome.sent })
             else report.skipped.push(`${workspace.id}: ${outcome.skipped}`)
         } catch (err) {
-            report.skipped.push(`${workspace.id}: ${err instanceof Error ? err.message : String(err)}`)
+            report.skipped.push(`${workspace.id}: ${errorMessage(err)}`)
         }
     }
 

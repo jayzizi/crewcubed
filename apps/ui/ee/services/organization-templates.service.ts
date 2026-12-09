@@ -1,13 +1,12 @@
 import 'server-only'
 
-import { defaultExcludedPaths, type CreateOrganizationTemplateInput, type OrganizationTemplate, type OrganizationTemplateReach, type TemplateAgent } from '@rerun/contracts'
+import { defaultExcludedPaths, type CreateOrganizationTemplateInput, type OrganizationTemplate, type OrganizationTemplateReach, type TemplateAgent, reportBestEffortFailure, slugify } from '@rerun/contracts'
 
 import { AuthorizationError } from '@/app/api/_auth/errors'
 import type { Database } from '@/app/api/database.types'
 import type { ConsoleTemplate, ConsoleWorkspace } from '@/ee/components/organization/types'
 import { runAccountTool, staffActor } from '@/ee/lib/organization-api/workspace-tools'
 import { AppError } from '@/lib/i18n/action-error'
-import { slugify } from '@/lib/slugify'
 import { AGENT_ARCHIVE_BUCKET, archivesFromRow } from '@/lib/templates/archives'
 import { captureAgents, planCapture, type CaptureSelection, type CaptureOutcome } from '@/lib/templates/capture'
 import { agentsFromRow } from '@/lib/templates/document'
@@ -183,7 +182,7 @@ export async function createOrganizationTemplate(ctx: OrganizationContext, input
         await writeTemplate(ctx, created.id, reachToRow(input.reach))
         return { ...(await loadOrganizationTemplate(ctx, created.id)), warnings }
     } catch (err) {
-        await deleteOrganizationTemplate(ctx, created.id).catch(() => {})
+        await deleteOrganizationTemplate(ctx, created.id).catch(err => reportBestEffortFailure(err, 'organization template not deleted'))
         throw err
     }
 }
@@ -227,7 +226,7 @@ export async function deleteOrganizationTemplate(ctx: OrganizationContext, templ
         ctx.supabase,
         AGENT_ARCHIVE_BUCKET,
         archivesFromRow.parse(row.agent_archives).map(entry => entry.path)
-    ).catch(() => {})
+    ).catch(err => reportBestEffortFailure(err, 'template archive not removed'))
 }
 
 export type InstalledTemplate = { templateId: string; coworkerIds: string[]; alreadyInstalled: boolean }

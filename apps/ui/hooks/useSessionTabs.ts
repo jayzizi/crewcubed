@@ -20,7 +20,7 @@ export type SessionTabsState = {
     hubRevision?: number
 }
 
-export const GENERAL_TAB_TITLE = 'General'
+const GENERAL_TAB_TITLE = 'General'
 export const NEW_THREAD_TITLE = 'New conversation'
 
 export const isGeneralTab = (tab: SessionTab | undefined): boolean => tab?.kind === 'general'
@@ -95,8 +95,8 @@ export function loadFromStorage(agentId: string): SessionTabsState | null {
         if (!raw) return null
         const parsed = JSON.parse(raw) as StoredState
         if (!parsed?.tabs) return null
-        // Migration: anciens onglets stockés sans `uid` → en générer un. Le plafond a baissé
-        // depuis que les onglets se voient : un état sauvé au-dessus est ramené dessous.
+        // Migration: tabs stored before `uid` existed get one. The ceiling dropped once tabs became visible:
+        // a state saved above it is brought back below.
         const threads = parsed.tabs.filter(t => !isGeneralTab(t)).map(t => (t.uid ? t : { ...t, uid: nanoid() }))
         const activeIndex = Math.min(Math.max(0, (parsed.activeIndex ?? 0) + (parsed.pinned === 'general' ? 0 : 1)), threads.length)
         return remember({ tabs: [generalTab(agentId), ...threads], activeIndex })

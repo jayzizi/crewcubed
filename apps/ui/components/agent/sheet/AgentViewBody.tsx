@@ -75,10 +75,10 @@ export function AgentViewBody({ agent, tab, onOpenSession }: AgentViewBodyProps)
         case 'logs':
             return <AgentPanelLogs agentId={agent.id} />
         case 'settings':
-            return <AgentPanelSettings agent={agent} />
+            return <AgentPanelSettings key={agent.id} agent={agent} />
         case 'tools':
             return <AgentPanelTools agentId={agent.id} />
         case 'setup':
-            return <AgentPanelSetup agentId={agent.id} />
+            return <AgentPanelSetup key={agent.id} agentId={agent.id} />
     }
 }

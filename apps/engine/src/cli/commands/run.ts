@@ -20,12 +20,9 @@ import { forgetConnectionCache, listConnections } from '../../connections/regist
 import { reconcileConnections } from '../../connections/migrate.js'
 import { forgetVaultCache } from '../../vault/store.js'
 import { fetchDataKeys, keepAskingForDataKeys, onSecretsUnlocked, secretsHealth } from '../../secrets/keyring.js'
-import { refreshStaleClaudePlanLimits } from '../../connections/claude-plan-limits.js'
-import { refreshStaleCodexPlanLimits } from '../../connections/codex-plan-limits.js'
+import { refreshStalePlanLimits } from '../../connections/plan-limit-readers.js'
 import { refreshStaleCustomCatalogs } from '../../connections/custom-catalog.js'
 import { refreshOpencodeCatalog } from '../../connections/opencode-catalog.js'
-import { refreshStaleOpencodePlanLimits } from '../../connections/opencode-plan-limits.js'
-import { refreshStaleGrokPlanLimits } from '../../connections/grok-plan-limits.js'
 import { refreshStaleGrokModels } from '../../connections/grok-models.js'
 import { env, remoteComputersEnabled } from '../../config/env.js'
 import { logger } from '../../lib/logger.js'
@@ -57,7 +54,7 @@ async function startHeldBack(): Promise<() => void> {
     forgetVaultCache()
     forgetConnectionCache()
     for (const [step, run] of [['connections', reconcileConnections], ['vault', reconcileVault]] as const) {
-        await run().catch(err => logger.error({ step, err: String(err) }, 'a step held back until the credentials opened failed: the scheduler starts without it'))
+        await run().catch(err => logger.error({ step, err }, 'a step held back until the credentials opened failed: the scheduler starts without it'))
     }
     return startScheduling()
 }
@@ -65,15 +62,12 @@ async function startHeldBack(): Promise<() => void> {
 function refreshPlanLimitsOnBoot(): Promise<void> {
     return listConnections()
         .then(connections => {
-            refreshStaleClaudePlanLimits(connections)
-            refreshStaleCodexPlanLimits(connections)
-            refreshStaleOpencodePlanLimits(connections)
-            refreshStaleGrokPlanLimits(connections)
+            refreshStalePlanLimits(connections)
             refreshStaleGrokModels(connections)
             if (connections.some(connection => connection.config.provider === 'opencode')) void refreshOpencodeCatalog()
             refreshStaleCustomCatalogs(connections)
         })
-        .catch(err => logger.warn({ err: String(err) }, 'plan limits boot read skipped'))
+        .catch(err => logger.warn({ err }, 'plan limits boot read skipped'))
 }
 
 // Without a key the API and the screen tickets take no credential at all: only this machine may reach
@@ -131,7 +125,7 @@ export async function runCommand(): Promise<void> {
     if (remoteComputersEnabled()) {
         startJobWakes({ settleScript: settleScriptJob })
         onRemoteConnect(stopOverdueScriptJobs)
-        await resumeScriptJobs().catch(err => logger.warn({ err: String(err) }, 'script jobs not resumed'))
+        await resumeScriptJobs().catch(err => logger.warn({ err }, 'script jobs not resumed'))
     }
     const { RERUN_PORT, RERUN_HOST, RERUN_API_KEY } = env()
     // Node closes any request that takes more than 5 minutes, which a 100 MB upload on a slow link

@@ -1,9 +1,9 @@
 import { sendNotification, type NotificationEvent, type NotificationKind } from './notify.js'
-import type { RunErrorCode } from './provider-errors.js'
 import type { RunTrigger } from './context.js'
 import { settleCheckin } from '../checkins/settle.js'
 import { parseCheckinLog } from '../checkins/log.js'
-import type { ScriptNotify } from '@rerun/contracts'
+import type { RunErrorCode, ScriptNotify } from '@rerun/contracts'
+import { logger } from '../lib/logger.js'
 
 const FINAL_TEXT_MAX = 2000
 
@@ -108,5 +108,5 @@ export async function emitRunTerminal(terminal: RunTerminal): Promise<void> {
     // so an interactive run stays null.
     // A run woken by the end of a job on a computer goes on a conversation someone had: it reads as one.
     const source = routine ? trigger.source : null
-    await sendNotification({ event, kind: terminal.kind, agentId: terminal.agentId, sessionId: terminal.sessionId || null, runId: terminal.runId, message, source, metadata }).catch(() => {})
+    await sendNotification({ event, kind: terminal.kind, agentId: terminal.agentId, sessionId: terminal.sessionId || null, runId: terminal.runId, message, source, metadata }).catch(err => logger.warn({ err, agent: terminal.agentId, run: terminal.runId }, 'run notification failed'))
 }

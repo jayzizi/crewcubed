@@ -1,3 +1,4 @@
+import { errorMessage } from '@rerun/contracts'
 import { rm } from 'node:fs/promises'
 import { tool, type ToolSet } from 'ai'
 import { z } from 'zod'
@@ -107,11 +108,11 @@ export function delegateTools(ctx: RunContext): ToolSet {
                         unregisterSubRunStop(current.id)
                         returnWorkspace(child.id)
                         unloadAgent(child.id)
-                        await adoptDelegateRuns(ctx.agent.id, child.id).catch(err => ctx.logger.warn({ delegate: child.id, err: String(err) }, 'delegate runs not kept in usage'))
+                        await adoptDelegateRuns(ctx.agent.id, child.id).catch(err => ctx.logger.warn({ delegate: child.id, err }, 'delegate runs not kept in usage'))
                         closeSystemDb(child.id)
                         closeAgentDb(child.id)
-                        await deleteAgentIndex(child.id).catch(() => {})
-                        await rm(agentDir(child.id), { recursive: true, force: true }).catch(() => {})
+                        await deleteAgentIndex(child.id).catch(err => ctx.logger.warn({ delegate: child.id, err }, 'delegate index not deleted'))
+                        await rm(agentDir(child.id), { recursive: true, force: true }).catch(err => ctx.logger.warn({ delegate: child.id, err }, 'delegate folder not removed'))
                     }
                 }
 
@@ -123,7 +124,7 @@ export function delegateTools(ctx: RunContext): ToolSet {
                         try {
                             results[index] = await runOne(index)
                         } catch (err) {
-                            const reason = err instanceof Error ? err.message : String(err)
+                            const reason = errorMessage(err)
                             endSubRun(progress[index], reason)
                             emit()
                             results[index] = `(error: ${reason})`

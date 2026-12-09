@@ -1,241 +1,219 @@
 #!/usr/bin/env node
-// The raw screens of the store screenshots, taken from the app's lab routes (mock data, no account), in
-// light and dark, into the web lab that frames them: cloud/apps/admin/app/render/lab/app-store (App Store)
-// and its play/ page (Google Play).
+// The raw screens behind the App Store and Google Play screenshots, taken from the real app on a
+// seeded workspace: no lab route, no mock. The admin lab `app-store` frames them
+// (cloud/apps/admin/app/render/lab/app-store), the `store-submit` skill uploads the result.
 //
-//   pnpm dev:mobile                                   first, so the app runs in "Rerun · <workspace>"
-//   node apps/mobile/scripts/capture-store-shots.mjs [only-this-capture ...]
+// Three commands, in this order:
 //
-//   node apps/mobile/scripts/capture-store-shots.mjs --ipad [only-this-capture ...]
-//                                                     same, on a booted iPad simulator named "Rerun · <workspace> · iPad"
-//                                                     (an iPad Pro 13", for the App Store's iPad set), into ipad/
+//   seed    On the machine that runs the local stack (Supabase, the hub, never production). Creates
+//           the test account, starts a local engine for its workspace, writes the Acme Studio demo
+//           workspace into both (scripts/docs-media/demo-workspace.mjs), adds an AI connection on
+//           OPENROUTER_API_KEY (the test key, never a production one) and writes the deep links of
+//           each shot to .context/store-shots/links.json.
+//   code    Same machine: prints the sign-in code the app just asked for, for that account.
+//   shoot   Where the EAS CLI is signed in, against the Expo Cloud session described by
+//           apps/mobile/.env.eas-simulator, with the app signed in as the test account. Opens each
+//           screen, in light then dark, and writes <out>/{light,dark}/<id>.png.
 //
-//   node apps/mobile/scripts/capture-store-shots.mjs --duo [only-this-capture ...]
-//                                                     same, unfolded, on the EAS Simulator iPhone Duo session named in
-//                                                     apps/mobile/.env.eas-simulator, into duo/ (light only)
+//   node apps/mobile/scripts/capture-store-shots.mjs seed
+//   node apps/mobile/scripts/capture-store-shots.mjs code
+//   node apps/mobile/scripts/capture-store-shots.mjs shoot [--ipad | --duo] [--out <dir>] [id ...]
 //
-// The iPhone Duo needs Xcode 27.1, which the Namespace Mac lacks: the session runs on EAS Simulator.
-// Metro serves it through a public tunnel (`cloudflared tunnel --url http://127.0.0.1:8081`), started
-// with `EXPO_PACKAGER_PROXY_URL=<tunnel>` so its manifest points there. Then, from apps/mobile:
-// `eas simulator:start --platform ios --device "iPhone Duo" --application-archive-url <development build>
-// --open-url "exp+crew-cubed://expo-development-client/?url=<tunnel, URL-encoded>"`, and turn the dev menu's
-// "Tools button" off by hand before the run.
+// The device reaches the local stack through tunnels: the `expo-cloud-simulator` skill of Rerun Cloud
+// starts them (branch-stack.sh) and says how to sign the app in. Android is not covered: Expo Cloud
+// does not hold an Android session, the Play captures in place stay.
 //
-//   pnpm dev:mobile --android                         first, so the app runs in this workspace's AVD
-//   node apps/mobile/scripts/capture-store-shots.mjs --android [only-this-capture ...]
-//
-// On Android the status bar goes into demo mode (9:41, full battery and wifi, no notification icons)
-// for the run and comes back after. The lab routes only open signed out, and the dev menu's button and
-// onboarding must be off: `adb shell run-as com.crewcubed.app.dev` and set `showFab` false and
-// `isOnboardingFinished` true in shared_prefs/expo.modules.devmenu.sharedpreferences.xml.
-//
-// The Expo dev menu's floating button and its launch onboarding must be off, or they land in every
-// shot: `xcrun simctl spawn <udid> defaults write com.crewcubed.app.dev EXDevMenuShowFloatingActionButton
-// -bool NO`, same with `EXDevMenuIsOnboardingFinished -bool YES`, then relaunch the app. The status
-// bar reads 9:41 only with a 12-hour locale (`defaults write -g AppleLocale en_US`, then reboot the
-// simulator).
+// On an iPad and an unfolded Duo the home is the two-column view (it opens the last conversation).
 
-import { spawnSync } from 'node:child_process'
-import { mkdirSync, writeFileSync } from 'node:fs'
-import { basename, dirname, join, resolve } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { spawn, spawnSync } from 'node:child_process'
+import { existsSync, mkdirSync, openSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { join, resolve } from 'node:path'
+import { COWORKERS, seedDemoWorkspace } from '../../../scripts/docs-media/demo-workspace.mjs'
+import { ENGINE_PORT, PORT, REPO_ROOT, assertLocalProfile, assertMigrated, chromium, fail, linkTestEngine, listeningPid, localStack, log, signIn, testAccount, waitFor } from '../../../scripts/verify/shared.mjs'
 
-const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../..')
 const MOBILE_DIR = join(REPO_ROOT, 'apps/mobile')
-const OUT_DIR = join(REPO_ROOT, 'cloud/apps/admin/public/render-lab/app-store')
-const WORKSPACE_NAME = process.env.CONDUCTOR_WORKSPACE_NAME || basename(REPO_ROOT)
-const onIpad = process.argv.includes('--ipad')
-const SIMULATOR_NAME = onIpad ? `Rerun · ${WORKSPACE_NAME} · iPad` : `Rerun · ${WORKSPACE_NAME}`
-const IOS_OUT_DIR = onIpad ? join(OUT_DIR, 'ipad') : OUT_DIR
-const APPEARANCES = ['light', 'dark']
-const DEV_BUNDLE_ID = 'com.crewcubed.app.dev'
-// An EAS development build keeps the store bundle ID: RERUN_IOS_BUNDLE_ID=com.crewcubed.app.
-const IOS_BUNDLE_ID = process.env.RERUN_IOS_BUNDLE_ID ?? DEV_BUNDLE_ID
-const METRO_URL = `http://localhost:${Number(process.env.CONDUCTOR_PORT ?? 3050) + 2}`
-// A fresh launch per shot: a deep link pushes on top of the previous screen, sheets included.
-const LAUNCH_MS = 9000
-// Long enough for a sheet or the Foreman overlay to finish opening and the buddies to settle.
-const SETTLE_MS = 5000
+const WORK_DIR = join(REPO_ROOT, '.context/store-shots')
+const LINKS_FILE = join(WORK_DIR, 'links.json')
+const DATA_DIR = join(WORK_DIR, 'engine-data')
+const STORE_OUT_DIR = join(REPO_ROOT, 'cloud/apps/admin/public/render-lab/app-store')
+const STORE_EMAIL = 'store-shots@rerun.local'
+// An EAS development build keeps the store bundle id.
+const APP_ID = process.env.RERUN_IOS_BUNDLE_ID ?? 'com.crewcubed.app'
+// Fast and cheap: the run only has to be seen working.
+const MODEL = process.env.STORE_SHOTS_MODEL ?? 'google/gemini-3.8-flash'
+// Long enough to still be running when the dark capture is taken.
+const WORKING_PROMPT = 'Find 20 design agencies in Lisbon that work with software companies. Open the site of each one before you keep it, then give me the list with one line on why it fits.'
+// A chat opened through the tunnel takes this long to load its history and scroll to its end.
+const SETTLE_MS = 6_000
+const APPEARANCE_MS = 3_000
+const RUN_STARTED_MS = 6_000
 
-const CAPTURES = [
-    { id: 'home', url: 'crewcubed://lab-foreman?state=conversation' },
-    { id: 'manager', over: 'crewcubed://lab-foreman?state=conversation', url: 'crewcubed://lab-chat?coworker=foreman&tabs=1&state=conversation' },
-    { id: 'working', url: 'crewcubed://lab-chat?tabs=3&active=0&state=running' },
-    { id: 'approval', url: 'crewcubed://lab-chat?tabs=3&active=1&state=approval' },
-    // A sheet, opened over the home as in the app rather than over the launch screen.
-    { id: 'providers', over: 'crewcubed://lab-foreman?state=conversation', url: 'crewcubed://lab-providers?state=keys' },
-]
+const wait = (ms) => new Promise((done) => setTimeout(done, ms))
 
-function simctl(...args) {
-    const result = spawnSync('xcrun', ['simctl', ...args], { encoding: 'utf8' })
-    if (result.status !== 0) throw new Error(`simctl ${args[0]} failed: ${result.stderr.trim()}`)
-    return result.stdout
+function shotLinks(workspaceId) {
+    const chatWith = (coworker) => `crewcubed://chat/general?to=${coworker.id}&workspace=${workspaceId}`
+    return [
+        { id: 'home', url: 'crewcubed://' },
+        { id: 'manager', url: `crewcubed://chat/last?workspace=${workspaceId}` },
+        { id: 'working', url: chatWith(COWORKERS.leadScout), send: WORKING_PROMPT },
+        { id: 'approval', url: chatWith(COWORKERS.invoiceChaser) },
+        { id: 'providers', url: 'crewcubed://providers' },
+    ]
 }
 
-function simulatorUdid() {
-    const { devices } = JSON.parse(simctl('list', 'devices', '--json'))
-    const device = Object.values(devices)
-        .flat()
-        .find(candidate => candidate.name === SIMULATOR_NAME && candidate.state === 'Booted')
-    if (!device) throw new Error(`"${SIMULATOR_NAME}" is not booted, start it with pnpm dev:mobile`)
-    return device.udid
+// Detached with its log in a file: an engine that writes through this process stops answering the
+// moment the seed is over.
+async function startDetachedEngine(base, apiKey) {
+    const running = listeningPid(ENGINE_PORT)
+    if (running) {
+        process.kill(Number(running))
+        while (listeningPid(ENGINE_PORT)) await wait(500)
+    }
+    rmSync(DATA_DIR, { recursive: true, force: true })
+    const logFile = openSync(join(WORK_DIR, 'engine.log'), 'a')
+    const env = { ...process.env, RERUN_PORT: String(ENGINE_PORT), RERUN_HOST: '127.0.0.1', RERUN_API_KEY: apiKey, RERUN_HUB_BASE_URL: base, RERUN_DATA_DIR: DATA_DIR }
+    spawn('pnpm', ['--filter', 'rerun-engine', 'dev'], { cwd: REPO_ROOT, env, detached: true, stdio: ['ignore', logFile, logFile] }).unref()
 }
 
-const wait = ms => new Promise(done => setTimeout(done, ms))
-
-// iOS asks "Open in “Rerun”?" before a deep link reaches the app; axe answers it when installed.
-async function openUrl(udid, url) {
-    simctl('openurl', udid, url)
-    await wait(1500)
-    spawnSync('axe', ['tap', '--label', 'Open', '--udid', udid], { encoding: 'utf8' })
+async function engineCall(apiKey, method, path, body) {
+    const response = await fetch(`http://127.0.0.1:${ENGINE_PORT}${path}`, { method, headers: { authorization: `Bearer ${apiKey}`, 'content-type': 'application/json' }, body: JSON.stringify(body) })
+    const text = await response.text()
+    if (!response.ok) fail(`Engine ${method} ${path} answered ${response.status}: ${text.slice(0, 300)}`)
+    return text ? JSON.parse(text) : null
 }
 
-async function captureIos(captures) {
-    const udid = simulatorUdid()
+// The model the `working` run is served by, and the one key the providers screen lists.
+async function addAiConnection(apiKey) {
+    const key = process.env.OPENROUTER_API_KEY
+    if (!key) {
+        log('No OPENROUTER_API_KEY: no AI connection is added, so `working` and `providers` cannot be captured.')
+        return false
+    }
+    const connection = await engineCall(apiKey, 'POST', '/connections', { name: 'OpenRouter', provider: 'openrouter', models: [MODEL], keys: { OPENROUTER_API_KEY: key } })
+    await engineCall(apiKey, 'PUT', '/connections/default', { connectionId: connection.id, model: MODEL })
+    return true
+}
 
-    simctl('status_bar', udid, 'override', '--time', '9:41', '--batteryState', 'discharging', '--batteryLevel', '100', '--cellularBars', '4', '--wifiBars', '3', '--dataNetwork', 'wifi')
+async function seed() {
+    mkdirSync(WORK_DIR, { recursive: true })
+    const stack = localStack()
+    assertLocalProfile(stack)
+    assertMigrated()
+    const base = `http://localhost:${PORT}`
+    await waitFor(`${base}/api/version`)
 
-    for (const appearance of APPEARANCES) {
-        simctl('ui', udid, 'appearance', appearance)
-        mkdirSync(join(IOS_OUT_DIR, appearance), { recursive: true })
-        for (const capture of captures) {
-            simctl('launch', '--terminate-running-process', udid, IOS_BUNDLE_ID, '--initialUrl', METRO_URL)
-            await wait(LAUNCH_MS)
-            if (capture.over) {
-                await openUrl(udid, capture.over)
-                await wait(SETTLE_MS)
+    const account = await testAccount(stack, { fresh: false, email: STORE_EMAIL })
+    // The first sign-in in a browser is what gives a new account its workspace.
+    const browser = await chromium.launch({ headless: true, args: ['--disable-features=LocalNetworkAccessChecks,BlockInsecurePrivateNetworkRequests'] })
+    try {
+        await signIn(await browser.newContext(), base, account)
+    } finally {
+        await browser.close()
+    }
+
+    const { workspaceId, apiKey } = await linkTestEngine(account.admin, account.userId)
+    await startDetachedEngine(base, apiKey)
+    await waitFor(`http://127.0.0.1:${ENGINE_PORT}/health`)
+    await seedDemoWorkspace({ admin: account.admin, workspaceId, userId: account.userId, email: account.email, apiKey, dataDir: DATA_DIR })
+    const connected = await addAiConnection(apiKey)
+
+    // A code still good for the address makes the hub mail that one again, which never arrives locally.
+    await account.admin.from('sign_in_codes').delete().eq('email', STORE_EMAIL)
+
+    const shots = shotLinks(workspaceId).filter((shot) => connected || !['working', 'providers'].includes(shot.id))
+    writeFileSync(LINKS_FILE, `${JSON.stringify({ email: STORE_EMAIL, workspaceId, shots }, null, 4)}\n`)
+    log(`Seeded workspace ${workspaceId}. Sign the app in as ${STORE_EMAIL}, then run \`shoot\`. Links: ${LINKS_FILE}`)
+}
+
+async function mailedCode(mailpit) {
+    const found = await (await fetch(`${mailpit}/api/v1/search?query=${encodeURIComponent(`to:${STORE_EMAIL}`)}`)).json()
+    const latest = found.messages?.[0]
+    if (!latest) return null
+    const message = await (await fetch(`${mailpit}/api/v1/message/${latest.ID}`)).json()
+    return message.Text?.match(/\b\d{6}\b/)?.[0] ?? null
+}
+
+async function code() {
+    const stack = localStack()
+    const { createClient } = await import('@supabase/supabase-js')
+    const admin = createClient(stack.url, stack.secretKey, { auth: { persistSession: false } })
+    const { data: stored } = await admin.from('sign_in_codes').select('code').eq('email', STORE_EMAIL).maybeSingle()
+    const status = spawnSync('pnpm', ['exec', 'supabase', 'status', '-o', 'env'], { cwd: REPO_ROOT, encoding: 'utf8' }).stdout ?? ''
+    const mailpit = status.match(/^(?:MAILPIT|INBUCKET)_URL="?([^"\n]*)"?$/m)?.[1]
+    const found = stored?.code ?? (mailpit ? await mailedCode(mailpit) : null)
+    if (!found) fail(`No code for ${STORE_EMAIL} yet: ask for one in the app first.`)
+    console.log(found)
+}
+
+function simulatorSession() {
+    const file = join(MOBILE_DIR, '.env.eas-simulator')
+    const text = existsSync(file) ? readFileSync(file, 'utf8') : ''
+    const env = Object.fromEntries([...text.matchAll(/^(\w+)='?([^'\n]*)'?$/gm)].map((match) => [match[1], match[2]]))
+    if (!env.EAS_SIMULATOR_SESSION_ID) fail('No Expo Cloud session in apps/mobile/.env.eas-simulator: start one first (skill `expo-cloud-simulator`).')
+    return env
+}
+
+async function shoot(argv) {
+    if (!existsSync(LINKS_FILE)) fail(`${LINKS_FILE} is missing: run \`seed\` on the machine of the local stack first.`)
+    const { shots } = JSON.parse(readFileSync(LINKS_FILE, 'utf8'))
+    const flags = new Set(argv.filter((arg) => arg.startsWith('--')))
+    const outAt = argv.indexOf('--out')
+    const base = outAt === -1 ? STORE_OUT_DIR : resolve(argv[outAt + 1])
+    const only = argv.filter((arg, index) => !arg.startsWith('--') && (outAt === -1 || index !== outAt + 1))
+    const device = flags.has('--duo') ? 'duo' : flags.has('--ipad') ? 'ipad' : null
+    const outDir = device ? join(base, device) : base
+    // The lab frames the Duo in light only.
+    const appearances = device === 'duo' ? ['light'] : ['light', 'dark']
+    const picked = only.length ? shots.filter((shot) => only.includes(shot.id)) : shots
+
+    const session = simulatorSession()
+    const run = (...args) => spawnSync('npx', ['--yes', 'agent-device@latest', ...args, '--session', session.EAS_SIMULATOR_SESSION_ID, '--platform', 'ios'], { cwd: MOBILE_DIR, env: { ...process.env, ...session }, encoding: 'utf8' })
+    const onDevice = (...args) => {
+        const result = run(...args)
+        if (result.status !== 0) fail(`agent-device ${args[0]} failed: ${(result.stderr || result.stdout).trim().slice(0, 400)}`)
+    }
+    // iOS asks "Open in Crew Cubed?" for a link opened from outside the app, sometimes twice in a row.
+    const openLink = async (url) => {
+        onDevice('open', APP_ID, url)
+        run('alert', 'accept')
+        await wait(1500)
+        run('alert', 'accept')
+        await wait(SETTLE_MS)
+    }
+
+    if (device === 'duo') {
+        onDevice('fold', 'open')
+        onDevice('orientation', 'landscape-right')
+    }
+    for (const shot of picked) {
+        onDevice('settings', 'appearance', appearances[0])
+        await openLink(shot.url)
+        if (shot.send) {
+            // The composer is the one field of a chat, and its placeholder reads the same as the field.
+            onDevice('fill', 'editable=true', shot.send)
+            onDevice('press', 'label="Send"', '--timeout', '20000')
+            await wait(RUN_STARTED_MS)
+            // The first message a person sends is when iOS asks about notifications.
+            run('alert', 'dismiss')
+            // Opened again: the chat comes back with its run going and no keyboard over it.
+            await openLink(shot.url)
+        }
+        for (const appearance of appearances) {
+            if (appearance !== appearances[0]) {
+                onDevice('settings', 'appearance', appearance)
+                await wait(APPEARANCE_MS)
             }
-            await openUrl(udid, capture.url)
-            await wait(SETTLE_MS)
-            const file = join(IOS_OUT_DIR, appearance, `${capture.id}.png`)
-            simctl('io', udid, 'screenshot', '--type=png', file)
+            const file = join(outDir, appearance, `${shot.id}.png`)
+            mkdirSync(join(outDir, appearance), { recursive: true })
+            onDevice('screenshot', file, '--pixel-density', '3', '--normalize-status-bar')
             console.log(file)
         }
     }
+    onDevice('settings', 'appearance', 'light')
 }
 
-// The emulator of the Mac's single running AVD (dev-mobile-android.mjs).
-const ANDROID_SERIAL = 'emulator-5554'
-const ANDROID_OUT_DIR = join(OUT_DIR, 'android')
-// The dev client reloads its bundle from Metro on every launch, slower on the emulator than on the
-// simulator and slower still on a busy Mac: rather than a fixed wait, the run waits for the app to start.
-const ANDROID_READY_TIMEOUT_MS = 180_000
-// From the JS start to the first screen: a deep link sent sooner is lost.
-const ANDROID_FIRST_SCREEN_MS = 15_000
-// Once the UI is up, the time for a chat to scroll to its end, the composer to take its height and a
-// header to fetch its title.
-const ANDROID_SETTLE_MS = 10_000
-
-function adb(...args) {
-    const result = spawnSync('adb', ['-s', ANDROID_SERIAL, ...args], { encoding: args[0] === 'exec-out' ? 'buffer' : 'utf8', maxBuffer: 64 * 1024 * 1024 })
-    if (result.status !== 0) throw new Error(`adb ${args.join(' ')} failed: ${String(result.stderr).trim()}`)
-    return result.stdout
-}
-
-const demo = (command, ...extras) => adb('shell', 'am', 'broadcast', '-a', 'com.android.systemui.demo', '-e', 'command', command, ...extras)
-
-function enterDemoMode() {
-    adb('shell', 'settings', 'put', 'global', 'sysui_demo_allowed', '1')
-    demo('enter')
-    demo('clock', '-e', 'hhmm', '0941')
-    demo('battery', '-e', 'level', '100', '-e', 'plugged', 'false')
-    demo('network', '-e', 'wifi', 'show', '-e', 'level', '4')
-    demo('network', '-e', 'mobile', 'hide')
-    demo('notifications', '-e', 'visible', 'false')
-}
-
-// React Native logs this line once the app's JS runs, after the dev client has loaded its bundle.
-const appStarted = () => adb('logcat', '-d', '-s', 'ReactNativeJS:I').includes('Running "main"')
-
-async function waitForAppStart() {
-    const deadline = Date.now() + ANDROID_READY_TIMEOUT_MS
-    while (Date.now() < deadline) {
-        if (appStarted()) return
-        await wait(2000)
-    }
-    throw new Error(`the app did not start within ${ANDROID_READY_TIMEOUT_MS / 1000} s`)
-}
-
-// Opens a URL in the app; the dev client takes its bundle from Metro through the same intent. adb hands
-// the command to the device's shell, which would cut the URL at its `&`: it goes quoted.
-const openAndroidUrl = url => adb('shell', 'am', 'start', '-W', '-a', 'android.intent.action.VIEW', '-d', `'${url}'`, DEV_BUNDLE_ID)
-
-async function captureAndroid(captures) {
-    const devClientUrl = `exp+crew-cubed://expo-development-client/?url=${encodeURIComponent(METRO_URL)}`
-    enterDemoMode()
-    try {
-        for (const appearance of APPEARANCES) {
-            adb('shell', 'cmd', 'uimode', 'night', appearance === 'dark' ? 'yes' : 'no')
-            // Android animates the theme change: a shot taken sooner catches the transition.
-            await wait(10_000)
-            mkdirSync(join(ANDROID_OUT_DIR, appearance), { recursive: true })
-            for (const capture of captures) {
-                adb('shell', 'am', 'force-stop', DEV_BUNDLE_ID)
-                adb('logcat', '-c')
-                openAndroidUrl(devClientUrl)
-                await waitForAppStart()
-                await wait(ANDROID_FIRST_SCREEN_MS)
-                if (capture.over) {
-                    openAndroidUrl(capture.over)
-                    await wait(SETTLE_MS)
-                }
-                openAndroidUrl(capture.url)
-                await wait(ANDROID_SETTLE_MS)
-                const file = join(ANDROID_OUT_DIR, appearance, `${capture.id}.png`)
-                writeFileSync(file, adb('exec-out', 'screencap', '-p'))
-                console.log(`android/${appearance}/${capture.id}.png`)
-            }
-        }
-    } finally {
-        demo('exit')
-    }
-}
-
-// agent-device on the EAS Simulator session of apps/mobile/.env.eas-simulator.
-function agentDevice(...args) {
-    const result = spawnSync('npx', ['--yes', 'eas-cli@latest', 'simulator:exec', 'npx', 'agent-device@latest', ...args], { cwd: MOBILE_DIR, encoding: 'utf8' })
-    if (result.status !== 0) throw new Error(`agent-device ${args.join(' ')} failed: ${(result.stderr || result.stdout).trim()}`)
-    return result.stdout
-}
-
-async function openDuoUrl(url) {
-    agentDevice('open', url, '--platform', 'ios')
-    await wait(2000)
-    spawnSync('npx', ['--yes', 'eas-cli@latest', 'simulator:exec', 'npx', 'agent-device@latest', 'press', 'label="Open"', '--timeout', '15000'], { cwd: MOBILE_DIR, encoding: 'utf8' })
-}
-
-const DUO_OUT_DIR = join(OUT_DIR, 'duo')
-// Long enough for a chat opened through the tunnel to scroll to its end.
-const DUO_SETTLE_MS = 12_000
-
-// Deep links stack on the session (a relaunch would lose the tunnel), and the dark run caught the
-// previous sheet behind the home: the lab frames the light captures only.
-async function captureDuo(captures) {
-    // The hinge read often times out once the inner display is lit: the screenshot size says whether it unfolded.
-    spawnSync('npx', ['--yes', 'eas-cli@latest', 'simulator:exec', 'npx', 'agent-device@latest', 'fold', 'open'], { cwd: MOBILE_DIR, encoding: 'utf8' })
-    // On the unfolded inner display, the simulator's landscape-right is the app's portrait window.
-    agentDevice('orientation', 'landscape-right')
-    agentDevice('settings', 'appearance', 'light')
-    await wait(10_000)
-    mkdirSync(join(DUO_OUT_DIR, 'light'), { recursive: true })
-    for (const capture of captures) {
-        if (capture.over) {
-            await openDuoUrl(capture.over)
-            await wait(SETTLE_MS)
-        }
-        await openDuoUrl(capture.url)
-        await wait(DUO_SETTLE_MS)
-        const file = join(DUO_OUT_DIR, 'light', `${capture.id}.png`)
-        agentDevice('screenshot', file, '--pixel-density', '3', '--normalize-status-bar')
-        console.log(file)
-    }
-}
-
-const onAndroid = process.argv.includes('--android')
-const onDuo = process.argv.includes('--duo')
-const only = process.argv.slice(2).filter(arg => !arg.startsWith('--'))
-const captures = only.length ? CAPTURES.filter(capture => only.includes(capture.id)) : CAPTURES
-
-if (onAndroid) await captureAndroid(captures)
-else if (onDuo) await captureDuo(captures)
-else await captureIos(captures)
+const [command, ...rest] = process.argv.slice(2)
+if (command === 'seed') await seed()
+else if (command === 'code') await code()
+else if (command === 'shoot') await shoot(rest)
+else fail('Usage: capture-store-shots.mjs seed | code | shoot [--ipad | --duo] [--out <dir>] [id ...]')

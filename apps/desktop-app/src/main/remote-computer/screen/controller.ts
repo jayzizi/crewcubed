@@ -1,5 +1,5 @@
 import { randomBytes } from 'node:crypto'
-import { normalizeScreenCombo, screenAppName, screenKeysLeavingTheWindow, screenKeysRefusal, type RemoteErrorCode, type RemoteOs, type RemoteScreenAction, type RemoteScreenEndReason, type RemoteScreenWindow } from '@rerun/contracts'
+import { errorMessage, normalizeScreenCombo, screenAppName, screenKeysLeavingTheWindow, screenKeysRefusal, type RemoteErrorCode, type RemoteOs, type RemoteScreenAction, type RemoteScreenEndReason, type RemoteScreenWindow } from '@rerun/contracts'
 import { CHANNEL_IDENTITIES } from '../../../shared/channels'
 import type { ScreenOverlayPhase, ScreenOverlayView } from '../../../shared/ipc-channels'
 import type { HelperState, HelperWindow } from './helper'
@@ -144,7 +144,7 @@ export class ScreenController {
             await this.deps.helper.request('watch', { on: true })
         } catch (err) {
             if (this.deps.os === 'mac') throw new ScreenFailure('permission', `Accessibility is off for ${PRODUCT_NAME} on this Mac.`)
-            throw new ScreenFailure('internal', err instanceof Error ? err.message : String(err))
+            throw new ScreenFailure('internal', errorMessage(err))
         }
         try {
             await this.deps.helper.request('raise', raiseFields(window))

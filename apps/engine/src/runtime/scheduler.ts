@@ -1,9 +1,7 @@
-import { FOREMAN_AGENT_ID } from '@rerun/contracts'
+import { bestEffort, FOREMAN_AGENT_ID } from '@rerun/contracts'
 import { automationModel } from '../agents/availability.js'
-import { pickBackup } from '../agents/backups.js'
 import { listAgentIdsOnDisk } from '../agents/loader.js'
 import { getAgent } from '../agents/registry.js'
-import { createSession } from '../db/repos/sessions.js'
 import { deleteFiredOneOff, listSchedules, markFired, type Schedule } from '../schedules/loader.js'
 import { buildScheduledRunMessage } from '../schedules/message.js'
 import { fireScript } from '../schedules/script-run.js'
@@ -12,18 +10,17 @@ import { isDue } from '../schedules/cron.js'
 import { sweepMemoriesIfDue } from '../memory/maintenance.js'
 import { maintainBrainIfDue } from '../brain/maintenance.js'
 import { sweepCodexHomesIfDue } from '../connections/codex-sweep.js'
-import { isPlanLimitLatched } from '../connections/plan-limits.js'
 import { offersComputer } from '../tools/builtin/computer.js'
 import { startHeadlessRun } from './headless-run.js'
 import { resumeDueRuns } from './limit-resume.js'
 import { sendNotification } from './notify.js'
-import { isBudgetLatched } from './budget-latch.js'
+import { openAutomationSession, refuseLatchedAutomation } from './automation-start.js'
 import { agentHasLiveRun } from './run-control.js'
 import { nowIso } from '../lib/ids.js'
 import { PROMISE_DAILY_CAP, checkinInFlight, promisesInLastDay, refuseLatchedCheckin, startCheckin } from '../checkins/run.js'
 import { announcePendingCheckins } from '../checkins/settle.js'
 import { runPulseIfDue } from '../checkins/pulse.js'
-import { agentDisabled, budgetExhausted, checkinBusy, coworkerBusy, HttpError, promiseCapReached, subscriptionLimited } from '../lib/errors.js'
+import { agentDisabled, checkinBusy, coworkerBusy, HttpError, promiseCapReached } from '../lib/errors.js'
 import { logger } from '../lib/logger.js'
 
 const TICK_MS = 30_000
@@ -50,31 +47,17 @@ export async function fireSchedule(agentId: string, schedule: Schedule, opts?: {
     // after that run started. A schedule firing beside a live run (a chat, a call from another
     // coworker) would race it for the screen, so it stays due and fires on the tick after that run.
     if (!opts?.manual && agentHasLiveRun(agentId) && offersComputer(agent.config)) throw coworkerBusy()
-    // Resolved before markFired so a budget skip leaves the schedule due: it resumes on the first
-    // tick after the latch clears, with no session, no run and no notification in the meantime.
-    // Only the managed provider burns the workspace budget, so an agent on its own key still fires.
+    // Resolved before markFired so a budget or subscription skip leaves the schedule due: it resumes
+    // on the first tick after the latch clears, with no session, no run and no notification meanwhile.
     const override = await automationModel(agent, schedule, 'schedule')
-    if (!opts?.manual && override.provider === 'rerun' && isBudgetLatched()) throw budgetExhausted()
-    // A subscription that ran out still lets the schedule fire when a backup is free: the run goes
-    // there on its own. With none, it stays due until the reset.
-    if (!opts?.manual && override.connectionId && isPlanLimitLatched(override.connectionId) && !(await pickBackup(new Set([override.connectionId])))) throw subscriptionLimited()
+    if (!opts?.manual) await refuseLatchedAutomation(override)
     // Stamped before the launch, not after: a schedule whose run preparation keeps throwing would
     // otherwise stay due forever and re-fire on every 30s tick. The trade-off is at-most-once — a
     // crash mid-run costs that occurrence instead of replaying work that may already be done.
     const stamped = opts?.markFired !== false
     const firedAt = nowIso()
     if (stamped) await markFired(agentId, schedule.slug, firedAt)
-    const session = await createSession(agentId, `schedule: ${schedule.slug}`, undefined, 'schedule')
-    await sendNotification({
-        event: 'agent.session.created',
-        kind: 'info',
-        agentId,
-        sessionId: session.id,
-        runId: null,
-        message: `Scheduled run: ${schedule.name}`,
-        title: schedule.name,
-        source: 'schedule',
-    })
+    const session = await openAutomationSession(agentId, 'schedule', schedule.slug, { message: `Scheduled run: ${schedule.name}`, title: schedule.name })
     const { runId, settled } = await startHeadlessRun(agent, session.id, buildScheduledRunMessage(schedule), override, { source: 'schedule', slug: schedule.slug, name: schedule.name })
 
     const started = { runId, sessionId: session.id }
@@ -92,7 +75,7 @@ export async function fireSchedule(agentId: string, schedule: Schedule, opts?: {
             try {
                 if (await deleteFiredOneOff(agentId, schedule, firedAt)) logger.info({ agent: agentId, schedule: schedule.slug }, 'one-off schedule deleted after its run')
             } catch (err) {
-                logger.warn({ agent: agentId, schedule: schedule.slug, err: String(err) }, 'one-off schedule delete failed')
+                logger.warn({ agent: agentId, schedule: schedule.slug, err }, 'one-off schedule delete failed')
             }
         })
         .finally(() => inFlight.delete(key))
@@ -135,7 +118,7 @@ function tellSkip(agentId: string, schedule: Schedule, code: string): void {
     const key = `${agentId}:${schedule.slug}`
     if (toldSkips.get(key) === occurrence) return
     toldSkips.set(key, occurrence)
-    void sendNotification({ event: 'agent.schedule.skipped', kind: 'info', agentId, message: code, title: schedule.name, source: 'schedule', metadata: { scheduleSlug: schedule.slug, reason: code, occurrence } }).catch(() => {})
+    bestEffort(sendNotification({ event: 'agent.schedule.skipped', kind: 'info', agentId, message: code, title: schedule.name, source: 'schedule', metadata: { scheduleSlug: schedule.slug, reason: code, occurrence } }), 'schedule skip notification failed', { agent: agentId, schedule: schedule.slug })
 }
 
 async function fire(agentId: string, schedule: Schedule): Promise<void> {
@@ -149,7 +132,7 @@ async function fire(agentId: string, schedule: Schedule): Promise<void> {
             tellSkip(agentId, schedule, code)
             return
         }
-        logger.error({ agent: agentId, schedule: schedule.slug, err: String(err) }, 'scheduled run failed')
+        logger.error({ agent: agentId, schedule: schedule.slug, err }, 'scheduled run failed')
     }
 }
 
@@ -159,10 +142,10 @@ async function tick(): Promise<void> {
     try {
         agentIds = await listAgentIdsOnDisk()
     } catch (err) {
-        logger.error({ err: String(err) }, 'scheduler tick failed to list agents')
+        logger.error({ err }, 'scheduler tick failed to list agents')
         return
     }
-    void announcePendingCheckins().catch(err => logger.warn({ err: String(err) }, 'check-in announcements failed'))
+    void announcePendingCheckins().catch(err => logger.warn({ err }, 'check-in announcements failed'))
     void runPulseIfDue(now)
     void sweepMemoriesIfDue(agentIds)
     void maintainBrainIfDue()
@@ -173,13 +156,13 @@ async function tick(): Promise<void> {
         // letting fireSchedule throw keeps the tick from logging an error every 30 seconds.
         const agent = await getAgent(agentId).catch(() => null)
         if (!agent?.config.enabled) continue
-        void resumeDueRuns(agentId, startHeadlessRun, now).catch(err => logger.warn({ agent: agentId, err: String(err) }, 'reading the paused runs failed'))
+        void resumeDueRuns(agentId, startHeadlessRun, now).catch(err => logger.warn({ agent: agentId, err }, 'reading the paused runs failed'))
 
         let schedules: Schedule[]
         try {
             schedules = await listSchedules(agentId)
         } catch (err) {
-            logger.error({ agent: agentId, err: String(err) }, 'scheduler failed to load schedules')
+            logger.error({ agent: agentId, err }, 'scheduler failed to load schedules')
             continue
         }
         // One coworker's schedules fire one after the other: the busy check in `fireSchedule` only

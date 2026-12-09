@@ -6,17 +6,14 @@ import Animated, { FadeInDown } from 'react-native-reanimated'
 import { useTranslations } from 'use-intl'
 
 import { AppText } from '@/components/ui/AppText'
-import { CoworkerAvatar } from '@/components/ui/CoworkerAvatar'
 import { Icon, type IconName } from '@/components/ui/Icon'
 import * as Haptics from '@/lib/haptics'
-import type { Coworker } from '@/mocks/data'
 import { EASE_OUT, MOTION } from '@/theme/motion'
 import { useTheme } from '@/theme/theme'
-import { brand, radius, spacing, withAlpha } from '@/theme/tokens'
+import { brand, radius, spacing } from '@/theme/tokens'
 
 import type { FileOwner } from '@/api/files'
 import { isImageItem, openViewer, type ViewerItem } from '@/components/viewer/viewer-store'
-import { foremanLabelValues } from '@/data/useForemanName'
 
 import { AuthedImage } from './cards/CardParts'
 import { LinkMessageScope } from './link-origin'
@@ -134,16 +131,17 @@ function AssistantBubbles({ text, streaming, owner, messageId }: { text: string;
     return (
         <View style={{ alignItems: 'flex-start', gap: BUBBLE_GAP }}>
             {bubbles.map((bubble, i) => {
+                // A code block or a table scrolls sideways: only a bubble of prose is swiped to quote it.
+                const swipeable = bubble.frame === 'bubble' && !!messageId
                 // Keyed by position: a stream only ever grows the last bubble or opens a new one after it.
                 const frame = (
-                    <View key={i} style={frames[bubble.frame]}>
+                    <View key={i} style={swipeable ? { ...frames.bubble, maxWidth: undefined } : frames[bubble.frame]}>
                         <Markdown text={bubble.markdown} streaming={streaming && i === bubbles.length - 1} surface={bubble.frame === 'bubble' ? 'bubble' : 'page'} owner={owner} />
                     </View>
                 )
-                // A code block or a table scrolls sideways: only a bubble of prose is swiped to quote it.
-                if (bubble.frame !== 'bubble' || !messageId) return frame
+                if (!swipeable) return frame
                 return (
-                    <SwipeToQuote key={i} side="assistant" messageId={messageId} text={plainQuoteOf(bubble.markdown)}>
+                    <SwipeToQuote key={i} side="assistant" messageId={messageId} text={plainQuoteOf(bubble.markdown)} maxWidth={frames.bubble.maxWidth}>
                         {frame}
                     </SwipeToQuote>
                 )
@@ -190,44 +188,6 @@ export function AssistantMessage({ text, showActions, streaming = false, owner =
                     )}
                 </View>
             )}
-        </View>
-    )
-}
-
-export function NeedsYouCard({ question }: { question: string }) {
-    const theme = useTheme()
-    const t = useTranslations('mobileChat.messages')
-    return (
-        <View style={{ gap: spacing.xs, padding: spacing.lg, borderRadius: radius.lg, borderCurve: 'continuous', borderWidth: 1, borderColor: withAlpha(theme.info, 0.35), backgroundColor: withAlpha(theme.info, theme.scheme === 'dark' ? 0.1 : 0.06) }}>
-            <AppText variant="caption" tone="waiting" medium>
-                {t('needsYourAnswer')}
-            </AppText>
-            <AppText variant="body">{question}</AppText>
-            <AppText variant="footnote" tone="muted">
-                {t('replyBelow')}
-            </AppText>
-        </View>
-    )
-}
-
-export function EmptyConversation({ coworker }: { coworker: Coworker }) {
-    const t = useTranslations('mobileChat')
-    return (
-        <View style={{ alignItems: 'center', gap: spacing.md, paddingHorizontal: spacing.xl }}>
-            <CoworkerAvatar coworker={coworker} size={96} />
-            <View style={{ alignItems: 'center', gap: 2 }}>
-                <AppText variant="title" numberOfLines={1}>
-                    {coworker.kind === 'foreman' ? t('messages.askRerun', foremanLabelValues(coworker.name)) : coworker.name}
-                </AppText>
-                <AppText variant="callout" tone="muted" numberOfLines={2} style={{ textAlign: 'center' }}>
-                    {coworker.role}
-                </AppText>
-                {coworker.status === 'offline' && (
-                    <AppText variant="footnote" tone="muted" style={{ textAlign: 'center', marginTop: spacing.sm }}>
-                        {t('empty.asleep')}
-                    </AppText>
-                )}
-            </View>
         </View>
     )
 }

@@ -8,7 +8,7 @@ import { RefusalError, useErrorText, useThrownText, type Refusal } from '@/hooks
 import { useOAuthPopupResult } from '@/hooks/useOAuthPopupResult'
 import { usePopupClosePoll } from '@/hooks/usePopupClosePoll'
 import { CheckCircle2Icon, ExternalLinkIcon, Loader2Icon, ShieldCheck, XCircleIcon } from '@/lib/icons'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { desktopServiceSignInAvailable, signInThroughBrowser } from '@/lib/desktop-shell/service-sign-in'
 
@@ -33,7 +33,7 @@ type ConnectState = 'idle' | 'authorizing' | 'authorized' | 'error'
 // Connect a Composio service: the popup runs Composio's hosted sign-in, the callback verifies
 // the connected account server-side, and here we only drive the popup and react to its result
 // over a same-origin BroadcastChannel (survives COOP-severed openers).
-export function ComposioConnect({ agentId, instanceKey, name, onAuthorized, autoStart, pendingPopup, vaultItemId }: ComposioConnectProps) {
+export function ComposioConnect({ agentId, instanceKey, onAuthorized, autoStart, pendingPopup, vaultItemId }: ComposioConnectProps) {
     const t = useTranslations('services.connect')
     const errorText = useErrorText()
     const thrownText = useThrownText()
@@ -94,11 +94,13 @@ export function ComposioConnect({ agentId, instanceKey, name, onAuthorized, auto
     }
 
     const autoStartedRef = useRef(false)
-    useEffect(() => {
+    const autoStartOnOpen = useEffectEvent(() => {
         if (!autoStart || autoStartedRef.current || (!desktopServiceSignInAvailable() && (!pendingPopup || pendingPopup.closed))) return
         autoStartedRef.current = true
         startAuth()
-        // eslint-disable-next-line react-hooks/exhaustive-deps
+    })
+    useEffect(() => {
+        autoStartOnOpen()
     }, [])
 
     if (state === 'authorized') {

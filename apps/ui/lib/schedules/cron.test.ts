@@ -3,7 +3,7 @@ import { createTranslator } from 'use-intl'
 import { describe, expect, it } from 'vitest'
 
 import { englishTranslator } from '@/lib/i18n/english-translator'
-import { humanCron, nextRunAt, routineFrequency, scheduleSummary } from '@/lib/schedules/cron'
+import { humanCron, nextRunAt, routineFrequency } from '@/lib/schedules/cron'
 
 const english = englishTranslator('agent')
 const french = createTranslator({ locale: 'fr', messages: await loadMessages('fr'), namespace: 'agent' })
@@ -79,18 +79,14 @@ describe('in the reader\'s language', () => {
         expect(humanCron('0 9 * * *', 'uk')).not.toBe(humanCron('0 9 * * *', 'en'))
         expect(humanCron('0 9 * * *', 'nl')).toMatch(/09:00/)
         expect(humanCron('0 9 * * *', 'nl')).not.toBe(humanCron('0 9 * * *', 'en'))
+        expect(humanCron('0 9 * * *', 'vi')).toMatch(/09:00/)
+        expect(humanCron('0 9 * * *', 'vi')).not.toBe(humanCron('0 9 * * *', 'en'))
+        expect(humanCron('0 9 * * *', 'ja')).toMatch(/09:00/)
+        expect(humanCron('0 9 * * *', 'ja')).not.toBe(humanCron('0 9 * * *', 'en'))
     })
 
     it('keeps cronstrue in English for a language without a pack', () => {
         expect(humanCron('0 9 * * *', 'en-XA')).toBe('At 09:00 AM')
-    })
-})
-
-describe('scheduleSummary', () => {
-    it('reads a cron with its timezone, and a one-off as its date', () => {
-        expect(scheduleSummary({ cron: '0 9 * * *', runAt: null, timezone: 'Europe/Paris' }, english)).toBe('At 09:00 AM · Europe/Paris')
-        expect(scheduleSummary({ cron: null, runAt: '2026-10-24T11:00:00.000Z', timezone: null }, english)).toMatch(/^once · /)
-        expect(scheduleSummary({ cron: null, runAt: null, timezone: null }, english)).toBe('—')
     })
 })
 

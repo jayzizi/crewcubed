@@ -38,7 +38,7 @@ describe('a coworker shortcut', () => {
         'crewcubed://chat/general?workspace=7',
         'crewcubed://chat/general?to=..%2Fsettings&workspace=7',
         'crewcubed://coworker/general?to=agent-1&workspace=7',
-        '/lab-icons',
+        '/settings',
     ])('leaves any other link to the router: %s', async path => {
         const { routed, target } = await held(path)
         expect(routed).toBe(path)

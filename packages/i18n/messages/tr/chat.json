@@ -147,11 +147,6 @@
         "showLess": "Daha az göster",
         "showMore": "Daha fazla göster",
         "openFile": "{path} dosyasını aç",
-        "branch": {
-            "previous": "Önceki dal",
-            "next": "Sonraki dal",
-            "page": "{current} / {total}"
-        },
         "goodResponse": "İyi yanıt",
         "badResponse": "Kötü yanıt",
         "regenerate": "Yeniden oluştur",
@@ -482,14 +477,14 @@
             "cta": "Devam ettir"
         },
         "preTrial": {
-            "body": "Yeni hesapla gelen kredinin tamamını kullandınız: {credits}. Gerisi abonelikle açılır.",
+            "body": "Yeni hesapla gelen kredinin tamamını kullandınız: {credits, plural, one {# kredi} other {# kredi}}. Gerisi abonelikle açılır.",
             "actionDescription": "Coworker'larınız çalışmaya devam eder, istediğiniz zaman iptal edin."
         },
         "subscribe": {
             "title": "Hemen abone olun",
             "cta": "Abone ol",
-            "descriptionTrial": "Denemeniz bugün sona erer. Her ay dahil: {credits}.",
-            "description": "Her ay dahil: {credits}."
+            "descriptionTrial": "Denemeniz bugün sona erer. Her ay dahil: {credits, plural, one {# kredi} other {# kredi}}.",
+            "description": "Her ay dahil: {credits, plural, one {# kredi} other {# kredi}}."
         },
         "topUp": {
             "title": "{brand} kredilerinizi yükleyin",
@@ -498,7 +493,7 @@
         },
         "usedUp": {
             "noCredit": "Bu çalışma alanının henüz {brand} kredisi yok.",
-            "trial": "Ücretsiz denemenizin kredisini tamamen kullandınız: {credits}.",
+            "trial": "Ücretsiz denemenizin kredisini tamamen kullandınız: {credits, plural, one {# kredi} other {# kredi}}.",
             "period": "Bu dönemin {brand} kredilerini tamamen kullandınız."
         },
         "ownConnection": {
@@ -614,8 +609,6 @@
     },
     "promptInput": {
         "tooLarge": "{count, plural, one {{names} eklenemeyecek kadar büyük.} =2 {{names} eklenemeyecek kadar büyük.} other {{names} ve {more} dosya daha eklenemeyecek kadar büyük.}}",
-        "addFiles": "Fotoğraf veya dosya ekle",
-        "takeScreenshot": "Ekran görüntüsü al",
         "noMatchingFiles": "Kabul edilen türlere uyan dosya yok.",
         "tooManyFiles": "En fazla {max} dosya ekleyebilirsiniz. Eklenmeyen: {rejected}.",
         "uploadFiles": "Dosya yükle",

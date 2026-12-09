@@ -17,7 +17,7 @@ import { McpServerCard } from '@/components/chat/McpServerCard'
 import { TableCard } from '@/components/chat/TableCard'
 import { ComputerJobCard } from '@/components/chat/computer/ComputerJobCard'
 import { JobEndBlock } from '@/components/chat/computer/JobEndBlock'
-import { CompactionStep, type CompactionData } from '@/components/chat/CompactionBlock'
+import { CompactionStep } from '@/components/chat/CompactionBlock'
 import { ExpandableMessage } from '@/components/chat/ExpandableMessage'
 import { MessageBubbles } from '@/components/chat/MessageBubbles'
 import { MentionNotifiedLine } from '@/components/chat/MentionNotifiedLine'
@@ -27,7 +27,7 @@ import { USER_BUBBLE_INK, USER_BUBBLE_SHAPE } from '@/components/chat/bubble-sty
 import { ProviderSwitchDivider } from '@/components/chat/ProviderSwitchDivider'
 import { ReasoningStep } from '@/components/chat/ReasoningBlock'
 import { ScheduledRunBlock } from '@/components/chat/ScheduledRunBlock'
-import { BrainChangeBlock, brainChangeOf } from '@/components/chat/BrainChangeBlock'
+import { BrainChangeBlock } from '@/components/chat/BrainChangeBlock'
 import { BrainProposalBlock } from '@/components/chat/BrainProposalBlock'
 import { SkillProposalBlock } from '@/components/chat/SkillProposalBlock'
 import { StepGroup, type StepGroupItem } from '@/components/chat/StepGroup'
@@ -44,20 +44,16 @@ import { hitlKindOf, parseHitlReply } from '@/lib/chat-hitl'
 import type { HitlCallPart, ScreenSessionState } from '@/lib/chat/hitl-receipts'
 import type { ComposerMention } from '@/lib/chat/composer-links'
 import { parseInstallMessage } from '@/lib/chat/install-marker'
-import { mcpRegisterCardOf } from '@/lib/chat/mcp-register-card'
 import type { RawUrlFor } from '@/lib/files/raw-url'
-import { stripBridgePrefix } from '@/lib/chat/bridge-name'
 import { cancelSubRunAction } from '@/app/api/_actions/agent.actions'
 import { isSubRunLive, pairSubRuns, SUB_RUN_TOOL_NAMES } from '@/lib/chat/sub-run-progress'
-import { parseHubOutput } from '@/lib/services/parse-hub-output'
-import type { InstallResult, PublishResult } from '@/lib/services/types'
 import type { EngineSkillProposal } from '@/lib/engine/types'
 import { useToolDisplay } from '@/hooks/useToolDisplay'
 import { parseTriggerPayload } from '@/lib/triggers/trigger-payload'
 import { parseScheduledRun } from '@/lib/schedules/scheduled-run'
 import { parseVoiceMessage } from '@/lib/voice/marker'
 import { cn } from '@/lib/utils'
-import { PROVIDER_SWITCH_PART, QUICK_REPLIES_TOOL, fileCardSchema, messageText, parseJobEnd, providerSwitchSchema, parseQuote, quickRepliesOf, quickReplyDraft, skillProposalIdOf, tableCardSchema, toolActivityOf, type MessageFeedbackRating, type PaidTurnSources, type TableCard as TableCardData } from '@rerun/contracts'
+import { PROVIDER_SWITCH_PART, QUICK_REPLIES_TOOL, chatCardOf, connectCardOf, eventCardOf, messageText, parseJobEnd, providerSwitchSchema, parseQuote, publishCardOf, quickRepliesOf, quickReplyDraft, readCompactionData, skillProposalIdOf, startedComputerJobOf, toolActivityOf, toolNameOf, type EventCard, type MessageFeedbackRating, type PaidTurnSources, type TableCard as TableCardData } from '@rerun/contracts'
 import type { UIMessage } from 'ai'
 import { BrainIcon, FoldVerticalIcon, RefreshCcwIcon, ThumbsDownIcon, ThumbsUpIcon } from '@/lib/icons'
 import { useTranslations } from 'next-intl'
@@ -88,6 +84,22 @@ function messageSources(message: { parts: readonly MessagePartLike[] }): Normali
             const sp = p as { url?: string; title?: string; filename?: string }
             return { url: sp.url, title: sp.title ?? sp.filename ?? sp.url }
         })
+}
+
+function EventCardBlock({ card, agentId }: { card: EventCard; agentId?: string }) {
+    switch (card.kind) {
+        case 'notification':
+            return <NotificationCard message={card.message} />
+        case 'setup':
+            return <SetupCompleteCard agentId={agentId} summary={card.summary} schedules={card.schedules} triggers={card.triggers} />
+        // A call that only joined the proposal already waiting shows nothing: that row is rendered
+        // where it was raised. While the dock above the composer holds it the spot stays empty, and
+        // the transcript takes the row back as a trace once the decision has landed.
+        case 'brain-proposal':
+            return <BrainProposalBlock title={card.title} mode={card.mode} />
+        case 'brain-change':
+            return <BrainChangeBlock change={card.change} />
+    }
 }
 
 function FeedbackAction({ rating, current, onRate }: { rating: MessageFeedbackRating; current: MessageFeedbackRating | null; onRate: (rating: MessageFeedbackRating) => void }) {
@@ -237,15 +249,14 @@ function MessageViewInner({ message, isActive = false, settled = false, isLastAs
                 return change.success ? { kind: 'standalone', key: gkey, node: <ProviderSwitchDivider change={change.data} /> } : null
             }
             if (part.type === 'data-compaction') {
-                const cp = part as unknown as { id?: string; data: CompactionData }
-                const key = cp.id ?? gkey
-                const node = <CompactionStep data={cp.data} />
-                return { kind: 'group-item', key, iconProps: { icon: FoldVerticalIcon }, node, status: cp.data.status, runningLabel: t('steps.compacting') }
+                const data = readCompactionData((part as { data?: unknown }).data)
+                if (!data) return null
+                const key = (part as { id?: string }).id ?? gkey
+                return { kind: 'group-item', key, iconProps: { icon: FoldVerticalIcon }, node: <CompactionStep data={data} />, status: data.status, runningLabel: t('steps.compacting') }
             }
             if (part.type.startsWith('tool-') || part.type === 'dynamic-tool') {
                 const toolPart = part as { toolCallId: string; state: string; toolName?: string; input?: unknown; inputText?: string; output?: unknown; errorText?: string; type: string; approval?: { id: string } }
-                // Claude reaches the builtins through the bridged `rerun` MCP server, which namespaces them.
-                const toolName = stripBridgePrefix(toolPart.toolName ?? toolPart.type.replace(/^tool-/, ''))
+                const toolName = toolNameOf(toolPart)
                 const key = toolPart.toolCallId
                 const custom = renderToolPart?.({ toolName, toolCallId: key, state: toolPart.state, input: toolPart.input, output: toolPart.output, errorText: toolPart.errorText })
                 if (custom === null) return null
@@ -259,73 +270,26 @@ function MessageViewInner({ message, isActive = false, settled = false, isLastAs
                 if (hitlKindOf(toolName) && (toolPart.toolCallId === pendingHitlToolCallId || toolPart.state === 'output-available')) return null
                 // Same idea for the alert still pinned above the composer.
                 if (toolPart.toolCallId === pendingAlertToolCallId) return null
-                if (toolName === 'notify_user' && toolPart.state === 'output-available') {
-                    const message = (toolPart.input as { message?: unknown } | undefined)?.message
-                    const undelivered = JSON.stringify(toolPart.output ?? '').includes('Notification not delivered')
-                    if (typeof message === 'string' && message.trim() && !undelivered) return { kind: 'standalone', key, node: <NotificationCard message={message} /> }
-                }
-                if (toolName === 'install_complete' && toolPart.state === 'output-available') {
-                    const out = parseHubOutput<{ status?: string; summary?: string; activated?: { schedules?: string[]; triggers?: string[] } }>(toolPart.output)
-                    if (out?.status === 'complete') {
-                        return { kind: 'standalone', key, node: <SetupCompleteCard agentId={agentId} summary={out.summary ?? ''} schedules={out.activated?.schedules ?? []} triggers={out.activated?.triggers ?? []} /> }
-                    }
-                }
-                // Only an actual install gets rich UI. Browsing the catalog (search,
-                // list installed) stays a collapsed tool step: the agent often looks
-                // things up mid-task and a full service card is noise there.
-                if (toolName === 'rerun_hub_service_install' && toolPart.state === 'output-available') {
-                    const out = parseHubOutput<InstallResult>(toolPart.output)
-                    if (out?.status === 'installed') {
-                        return { kind: 'standalone', key, node: <ServiceInstalledBlock agentId={agentId} name={out.name} toolNames={out.toolNames} /> }
-                    }
-                    if (out?.status === 'needs_auth') return { kind: 'standalone', key, node: <NeedsAuthCard agentId={agentId} slug={out.slug} name={out.name} /> }
-                }
-                // What a coworker published, and who can open it, where it said so.
-                if (toolName === 'rerun_hub_publish_file' && toolPart.state === 'output-available') {
-                    const out = parseHubOutput<PublishResult>(toolPart.output)
-                    if (out?.status === 'published' && out.slug) return { kind: 'standalone', key, node: <PublishedChatCard agentId={agentId} result={out} /> }
-                }
+                const event = eventCardOf(toolPart)
+                if (event) return { kind: 'standalone', key, node: <EventCardBlock card={event} agentId={agentId} /> }
+                const connect = connectCardOf(toolPart)
+                if (connect?.kind === 'service-installed') return { kind: 'standalone', key, node: <ServiceInstalledBlock agentId={agentId} name={connect.name} toolNames={connect.toolNames} /> }
+                if (connect?.kind === 'service-needs-auth') return { kind: 'standalone', key, node: <NeedsAuthCard agentId={agentId} slug={connect.slug} name={connect.name} /> }
                 // A server registered outside the catalog: what the user sees in Apps, and the one
                 // place a sign-in it still owes can be made.
-                if ((toolName === 'mcp_register' || toolName === 'mcp_login') && toolPart.state === 'output-available') {
-                    const card = mcpRegisterCardOf(toolName, toolPart.input, toolPart.output)
-                    if (card) return { kind: 'standalone', key, node: <McpServerCard agentId={agentId} {...card} signInPending={card.name === pendingMcpSignIn} /> }
-                }
-                // A job on a computer outlives the turn: its card says how it is doing, live.
-                if (toolName === 'remote_exec' && toolPart.state === 'output-available') {
-                    const out = parseHubOutput<{ status?: string; job?: string; computer?: string }>(toolPart.output)
-                    const input = toolPart.input as { command?: string; label?: string } | undefined
-                    if (out?.status === 'job_started' && out.job && out.computer) return { kind: 'standalone', key, node: <ComputerJobCard computer={out.computer.replace(/^#/, '')} jobId={out.job} command={input?.command ?? ''} label={input?.label} /> }
-                }
+                if (connect?.kind === 'mcp-server') return { kind: 'standalone', key, node: <McpServerCard agentId={agentId} {...connect.card} signInPending={connect.card.name === pendingMcpSignIn} /> }
+                const published = publishCardOf(toolPart)
+                if (published) return { kind: 'standalone', key, node: <PublishedChatCard agentId={agentId} card={published} /> }
+                const job = startedComputerJobOf(toolPart)
+                if (job) return { kind: 'standalone', key, node: <ComputerJobCard {...job} /> }
                 // A card is the agent showing something to the user, so it replaces the
                 // collapsed tool step entirely. A payload we cannot read falls back to it.
-                if (toolName === 'card_table' && toolPart.state === 'output-available') {
-                    const card = tableCardSchema.safeParse(parseHubOutput(toolPart.output))
-                    if (card.success) {
-                        const table = card.data
-                        return { kind: 'standalone', key, node: <TableCard agentId={agentId} card={table} rawUrlFor={rawUrlFor} onOpen={onOpenTable && (() => onOpenTable(table))} /> }
-                    }
+                const card = chatCardOf(toolPart)
+                if (card?.kind === 'table') {
+                    const table = card.card
+                    return { kind: 'standalone', key, node: <TableCard agentId={agentId} card={table} rawUrlFor={rawUrlFor} onOpen={onOpenTable && (() => onOpenTable(table))} /> }
                 }
-                // A picture Codex generated on a ChatGPT plan comes back shaped like a file card.
-                if ((toolName === 'card_file' || toolName === 'image_generation') && toolPart.state === 'output-available') {
-                    const card = fileCardSchema.safeParse(parseHubOutput(toolPart.output))
-                    if (card.success) return { kind: 'standalone', key, node: <FileCard agentId={agentId} card={card.data} rawUrlFor={rawUrlFor} readFile={readFile} sharedFiles={sharedFiles} /> }
-                }
-                // The proposal row replaces the tool step entirely. A call that only joined the
-                // proposal already waiting shows nothing: that row is rendered where it was raised.
-                // While the dock above the composer holds it the spot stays empty, and the
-                // transcript takes the row back as a trace once the decision has landed.
-                if (toolName === 'brain_propose' && toolPart.state === 'output-available') {
-                    const out = parseHubOutput<{ status?: string; title?: string }>(toolPart.output)
-                    const input = toolPart.input as { baseHash?: string | null } | undefined
-                    if ((out?.status === 'proposed' || out?.status === 'updated') && out.title) {
-                        return { kind: 'standalone', key, node: <BrainProposalBlock title={out.title} mode={input?.baseHash ? 'edit' : 'create'} /> }
-                    }
-                }
-                if (toolPart.state === 'output-available') {
-                    const change = brainChangeOf(toolName, toolPart.output)
-                    if (change) return { kind: 'standalone', key, node: <BrainChangeBlock change={change} /> }
-                }
+                if (card?.kind === 'file') return { kind: 'standalone', key, node: <FileCard agentId={agentId} card={card.card} rawUrlFor={rawUrlFor} readFile={readFile} sharedFiles={sharedFiles} /> }
                 if (toolName === 'skill_propose') {
                     const proposalId = skillProposalIdOf(toolPart.output)
                     if (!proposalId || pinnedProposalIds?.has(proposalId)) return null
@@ -355,7 +319,7 @@ function MessageViewInner({ message, isActive = false, settled = false, isLastAs
                 const node = progress ? (
                     <SubRunBlock toolName={toolName} agentId={agentId} state={state} output={toolPart.output} errorText={toolPart.errorText} progress={progress} onStopTask={onStopTask} dense />
                 ) : (
-                    <ToolCallStep toolName={toolName} agentId={agentId} state={state} input={toolPart.input} inputText={toolPart.inputText} output={toolPart.output} errorText={toolPart.errorText} />
+                    <ToolCallStep toolName={toolName} agentId={agentId} state={state} input={toolPart.input} inputText={toolPart.inputText} output={toolPart.output} errorText={toolPart.errorText} rawUrlFor={rawUrlFor} />
                 )
                 const display = toolDisplay(toolName, toolPart.input)
                 return { kind: 'group-item', key, iconProps: display.iconProps, node, status, runningLabel: toolActivityOf(toolName, toolPart.input, tTools) ?? t('activity.runningTool', { tool: display.label }) }

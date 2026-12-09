@@ -147,11 +147,6 @@
         "showLess": "להציג פחות",
         "showMore": "להציג עוד",
         "openFile": "לפתוח את {path}",
-        "branch": {
-            "previous": "הענף הקודם",
-            "next": "הענף הבא",
-            "page": "{current} מתוך {total}"
-        },
         "goodResponse": "תשובה טובה",
         "badResponse": "תשובה גרועה",
         "regenerate": "ליצור מחדש",
@@ -482,14 +477,14 @@
             "cta": "לחדש"
         },
         "preTrial": {
-            "body": "ניצלת את {credits} שמגיעים עם חשבון חדש. מנוי פותח את השאר.",
+            "body": "ניצלת את {credits, plural, one {קרדיט אחד} two {# קרדיטים} other {# קרדיטים}} שמגיעים עם חשבון חדש. מנוי פותח את השאר.",
             "actionDescription": "העמיתים שלך ממשיכים לעבוד, אפשר לבטל בכל עת."
         },
         "subscribe": {
             "title": "להירשם למנוי עכשיו",
             "cta": "להירשם",
-            "descriptionTrial": "מסיים את תקופת הניסיון היום. {credits} כלולים בכל חודש.",
-            "description": "{credits} כלולים בכל חודש."
+            "descriptionTrial": "מסיים את תקופת הניסיון היום. {credits, plural, one {קרדיט אחד} two {# קרדיטים} other {# קרדיטים}} כלולים בכל חודש.",
+            "description": "{credits, plural, one {קרדיט אחד} two {# קרדיטים} other {# קרדיטים}} כלולים בכל חודש."
         },
         "topUp": {
             "title": "להטעין את הקרדיטים של {brand}",
@@ -498,7 +493,7 @@
         },
         "usedUp": {
             "noCredit": "לסביבת העבודה הזו אין עדיין קרדיטים של {brand}.",
-            "trial": "ניצלת את {credits} של תקופת הניסיון החינמית.",
+            "trial": "ניצלת את {credits, plural, one {קרדיט אחד} two {# קרדיטים} other {# קרדיטים}} של תקופת הניסיון החינמית.",
             "period": "ניצלת את הקרדיטים של {brand} לתקופה הזו."
         },
         "ownConnection": {
@@ -614,8 +609,6 @@
     },
     "promptInput": {
         "tooLarge": "{count, plural, one {{names} גדול מדי לצירוף.} =2 {{names} גדולים מדי לצירוף.} two {{names} גדולים מדי לצירוף.} other {{names} ועוד {more} גדולים מדי לצירוף.}}",
-        "addFiles": "להוסיף תמונות או קבצים",
-        "takeScreenshot": "לצלם מסך",
         "noMatchingFiles": "אין קבצים שתואמים לסוגים המותרים.",
         "tooManyFiles": "אפשר לצרף עד {max} קבצים. {rejected} לא נוספו.",
         "uploadFiles": "להעלות קבצים",

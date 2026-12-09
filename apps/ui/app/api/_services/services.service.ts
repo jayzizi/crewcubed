@@ -1,4 +1,4 @@
-import { FOREMAN_AGENT_ID, parseServiceRegistryKey, vaultAccountLabel, type VaultItemSummary } from '@rerun/contracts'
+import { FOREMAN_AGENT_ID, parseServiceRegistryKey, vaultAccountLabel, type VaultItemSummary, reportBestEffortFailure } from '@rerun/contracts'
 
 import { requireLightSessionActor, signerIdOf, workspaceActor, type Actor, agentRowIdOf } from '@/app/api/_auth/access'
 import { AuthorizationError } from '@/app/api/_auth/ownership'
@@ -54,6 +54,7 @@ import { triggerWebhookUrl } from '@/lib/triggers/webhook'
 import { createServiceRoleClient } from '@/supabase/serviceRole'
 import { selectMany, selectMaybeSingle, selectSingle } from '@/supabase/supabase-helpers'
 import { assertToolAllowed } from '@/lib/workspace/features.server'
+import { asCsvList, asStringOrEmpty, requireString } from '@/lib/mcp/args'
 
 // Recall floor for the vector retrieval. Kept low on purpose: pgvector only shortlists
 // candidates, and the Haiku re-rank (lib/services/rerank.ts) does the actual relevance
@@ -358,12 +359,9 @@ export async function listCatalogServices(opts?: { category?: string; limit?: nu
     const limit = opts?.limit ?? BROWSE_PAGE_SIZE
     const offset = opts?.offset ?? 0
 
-    let query = supabase.from('services').select('slug, name, category, summary, icon, manifest, verified').eq('enabled', true)
-    if (opts?.category) query = query.eq('category', opts.category)
+    const { data } = await selectMany(supabase, 'services', ['slug', 'name', 'category', 'summary', 'icon', 'manifest', 'verified'] as const, { enabled: true, category: opts?.category || undefined }, [{ column: 'category' }, { column: 'name' }], limit, offset)
 
-    const { data } = await query.order('category', { ascending: true }).order('name', { ascending: true }).range(offset, offset + limit - 1)
-
-    return ((data ?? []) as CatalogRow[]).map(s => toSearchResult(s, new Map()))
+    return (data ?? []).map(s => toSearchResult(s, new Map()))
 }
 
 // Resolve full catalog metadata for a specific set of slugs. Seeds the agent-creation
@@ -722,7 +720,7 @@ export async function resetServiceConnection(agentId: string, key: string, actor
     const serverName = entry.oauth?.serverName ?? entryManaged?.serverName
     if (!serverName || !(entry.oauth?.url || entryManaged?.provider)) return { mode: 'config', authMethodId: entry.authMethodId }
 
-    await deleteConnectorToken(conn, engineAgentId, serverName).catch(() => {})
+    await deleteConnectorToken(conn, engineAgentId, serverName).catch(err => reportBestEffortFailure(err, 'connector token not deleted', { server: serverName }))
     // provider/serverName are what markManagedAuthorized reads back after the new sign-in; only
     // the account label is stale.
     const managed = entryManaged ? { provider: entryManaged.provider, serverName: entryManaged.serverName } : undefined
@@ -857,20 +855,6 @@ async function recordSignedIn(agentId: string, key: string, vaultItemId: string 
 
 // --- Hub dispatch (called by app/api/hub/route.ts) ---
 
-function asString(v: unknown): string | undefined {
-    return typeof v === 'string' ? v : undefined
-}
-
-function requireString(v: unknown, field: string): string {
-    if (typeof v !== 'string' || !v) throw new Error(`Missing required argument: ${field}`)
-    return v
-}
-
-function asStringArray(v: unknown): string[] | undefined {
-    if (typeof v === 'string') return v.split(',')
-    return Array.isArray(v) ? v.filter((entry): entry is string => typeof entry === 'string') : undefined
-}
-
 function pageTableRequests(v: unknown): PageTableRequest[] | undefined {
     if (!Array.isArray(v)) return undefined
     return v.flatMap(entry => {
@@ -896,13 +880,13 @@ export async function dispatchHubTool(agentId: string, name: string, args: Recor
     await assertToolAllowed(actor, name, args)
     switch (name) {
         case 'service_search': {
-            const [{ results }, brand] = await Promise.all([searchServices(agentId, asString(args.query), asString(args.category), actor), workspaceBrand(workspaceId)])
+            const [{ results }, brand] = await Promise.all([searchServices(agentId, asStringOrEmpty(args.query), asStringOrEmpty(args.category), actor), workspaceBrand(workspaceId)])
             return { results: results.map(result => ({ ...result, setupReason: brandText(result.setupReason, brand) })) }
         }
         case 'service_details':
             return brandDescriptions(await getServiceDetails(agentId, requireString(args.slug, 'slug'), actor), await workspaceBrand(workspaceId))
         case 'service_install':
-            return installService(agentId, requireString(args.slug, 'slug'), asStringRecord(args.values), asString(args.authMethodId), actor)
+            return installService(agentId, requireString(args.slug, 'slug'), asStringRecord(args.values), asStringOrEmpty(args.authMethodId), actor)
         case 'service_list_installed':
             return listInstalledServices(agentId, actor)
         case 'service_uninstall': {
@@ -912,15 +896,15 @@ export async function dispatchHubTool(agentId: string, name: string, args: Recor
         }
         // A published file belongs to a row: the Chief of Staff's, which the engine calls by its name.
         case 'publish_file':
-            return publishWithThumbnail(await agentRowIdOf(agentId, workspaceId), requireString(args.path, 'path'), asString(args.slug), {
+            return publishWithThumbnail(await agentRowIdOf(agentId, workspaceId), requireString(args.path, 'path'), asStringOrEmpty(args.slug), {
                 access: isPublishedAccess(args.access) ? args.access : undefined,
-                invite: asStringArray(args.invite),
-                password: asString(args.password),
+                invite: asCsvList(args.invite),
+                password: asStringOrEmpty(args.password),
                 tables: pageTableRequests(args.tables),
                 audit: auditByOf(actor, { agentId }),
             })
         case 'unpublish_file':
-            return unpublishFile(await agentRowIdOf(agentId, workspaceId), { path: asString(args.path), slug: asString(args.slug) }, auditByOf(actor, { agentId }))
+            return unpublishFile(await agentRowIdOf(agentId, workspaceId), { path: asStringOrEmpty(args.path), slug: asStringOrEmpty(args.slug) }, auditByOf(actor, { agentId }))
         case 'list_published':
             return listPublished(await agentRowIdOf(agentId, workspaceId))
         // The engine addresses agents by its own local ids, so only the hub can build a trigger's

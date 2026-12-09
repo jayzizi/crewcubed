@@ -147,11 +147,6 @@
         "showLess": "Weniger anzeigen",
         "showMore": "Mehr anzeigen",
         "openFile": "{path} öffnen",
-        "branch": {
-            "previous": "Vorherige Variante",
-            "next": "Nächste Variante",
-            "page": "{current} von {total}"
-        },
         "goodResponse": "Gute Antwort",
         "badResponse": "Schlechte Antwort",
         "regenerate": "Neu generieren",
@@ -482,14 +477,14 @@
             "cta": "Fortsetzen"
         },
         "preTrial": {
-            "body": "Du hast die {credits} eines neuen Kontos aufgebraucht. Mit einem Abo geht es weiter.",
+            "body": "Du hast die {credits, plural, one {# Credit} other {# Credits}} eines neuen Kontos aufgebraucht. Mit einem Abo geht es weiter.",
             "actionDescription": "Deine Coworker arbeiten weiter, jederzeit kündbar."
         },
         "subscribe": {
             "title": "Jetzt abonnieren",
             "cta": "Abonnieren",
-            "descriptionTrial": "Beendet deine Testphase heute. {credits} jeden Monat inklusive.",
-            "description": "{credits} jeden Monat inklusive."
+            "descriptionTrial": "Beendet deine Testphase heute. {credits, plural, one {# Credit} other {# Credits}} jeden Monat inklusive.",
+            "description": "{credits, plural, one {# Credit} other {# Credits}} jeden Monat inklusive."
         },
         "topUp": {
             "title": "{brand}-Guthaben aufladen",
@@ -498,7 +493,7 @@
         },
         "usedUp": {
             "noCredit": "Dieser Workspace hat noch kein {brand}-Guthaben.",
-            "trial": "Du hast die {credits} deiner kostenlosen Testphase aufgebraucht.",
+            "trial": "Du hast die {credits, plural, one {# Credit} other {# Credits}} deiner kostenlosen Testphase aufgebraucht.",
             "period": "Du hast dein {brand}-Guthaben für diesen Zeitraum aufgebraucht."
         },
         "ownConnection": {
@@ -614,8 +609,6 @@
     },
     "promptInput": {
         "tooLarge": "{count, plural, one {{names} ist zu groß zum Anhängen.} =2 {{names} sind zu groß zum Anhängen.} other {{names} und {more} weitere sind zu groß zum Anhängen.}}",
-        "addFiles": "Fotos oder Dateien hinzufügen",
-        "takeScreenshot": "Screenshot aufnehmen",
         "noMatchingFiles": "Keine Dateien entsprechen den erlaubten Typen.",
         "tooManyFiles": "Du kannst bis zu {max} Dateien anhängen. {rejected} wurden nicht hinzugefügt.",
         "uploadFiles": "Dateien hochladen",

@@ -253,8 +253,8 @@ export function HoloExpertCard({ data, className, revealed = true }: { data: Hol
                     '--holo-sparkle-y': sparkleY,
                 } as unknown as CSSProperties
             }
-            // `dark` en dur : les effets holographiques reposent sur des blend modes (color-dodge,
-            // screen) qui n'ont pas d'équivalent sur fond clair. La carte reste sombre dans les deux thèmes.
+            // `dark` hardcoded: the holographic effects rely on blend modes (color-dodge, screen) that
+            // have no equivalent on a light background. The card stays dark in both themes.
             className={cn(
                 'dark holo-card group relative w-full max-w-[360px] overflow-hidden rounded-2xl border border-white/10 bg-[radial-gradient(130%_80%_at_50%_0%,#2c1d54,#0b0713)] will-change-transform',
                 className,
@@ -292,7 +292,6 @@ export function HoloExpertCard({ data, className, revealed = true }: { data: Hol
                     <div className="absolute inset-0 flex items-center justify-center">
                         <div className="relative size-24 rounded-full shadow-[0_0_34px_-6px_rgba(183,168,255,0.7)]">
                             {photo ? (
-                                // eslint-disable-next-line @next/next/no-img-element
                                 <img src={photo} alt={name} draggable={false} className="absolute inset-0 size-full rounded-full object-cover" />
                             ) : (
                                 <div className="absolute inset-0 flex items-center justify-center rounded-full bg-white/5 font-heading text-3xl font-semibold text-white/75">

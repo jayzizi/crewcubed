@@ -4,7 +4,7 @@ import { createOpenAI } from '@ai-sdk/openai'
 import type { LanguageModelMiddleware, wrapLanguageModel } from 'ai'
 import { CONNECTION_TOKEN_KEY, grokSeesImages, OPENCODE_CREDITS_USED_UP, OPENCODE_GO_LIMIT, OPENCODE_SESSION_HEADER, isFreeOpencodeModel, type OpencodeModel, type OpencodeWire, type PlanLimitWindow, type Provider } from '@rerun/contracts'
 import { forceOpencodeCatalogRefresh, opencodeModel } from '../connections/opencode-catalog.js'
-import { refreshOpencodePlanLimits } from '../connections/opencode-plan-limits.js'
+import { opencodePlanLimits } from '../connections/opencode-plan-limits.js'
 import { spentPlanWindow } from '../connections/plan-limits.js'
 import type { LoadedConnection } from '../connections/types.js'
 import { opencodeUserAgent } from '../runtime/build-info.js'
@@ -94,7 +94,7 @@ async function rewrittenRefusal(status: number, original: string, { connection, 
     }
     // A 429 is a plain rate limit until the account's usage, read again now, says a window is spent.
     if (status === 429 && model.plan === 'go' && connection) {
-        await refreshOpencodePlanLimits(connection)
+        await opencodePlanLimits.refresh(connection)
         const spent = spentPlanWindow(connection.id)
         return spent ? goLimitMessage(spent) : null
     }
@@ -134,7 +134,7 @@ export const responsesStoreOffMiddleware: LanguageModelMiddleware = {
     transformParams: async ({ params }) => ({ ...params, providerOptions: { ...params.providerOptions, openai: { ...params.providerOptions?.openai, store: false } } }),
 }
 
-type LanguageModelV3 = Parameters<typeof wrapLanguageModel>[0]['model']
+export type LanguageModelV3 = Parameters<typeof wrapLanguageModel>[0]['model']
 
 export type OpencodeLanguageModel = { model: LanguageModelV3; entry: OpencodeModel; middleware: LanguageModelMiddleware[] }
 

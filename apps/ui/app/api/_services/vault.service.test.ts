@@ -29,14 +29,13 @@ import {
     coworkerVault,
 } from './vault.service'
 
-vi.mock('server-only', () => ({}))
 vi.mock('next/server', () => ({ after: (task: () => unknown) => void task() }))
 vi.mock('./audit.service', () => ({ auditByOf: () => ({ kind: 'rerun' }), recordAudit: vi.fn(async () => {}) }))
 vi.mock('./vault-alert.service', () => ({ alertLostVaultEntry: vi.fn(async () => {}), closeVaultAlert: vi.fn(async () => {}) }))
 vi.mock('@/lib/vault/copies', () => ({ dropMigrationCopy: vi.fn(async () => {}) }))
 vi.mock('@/lib/vault/composio', () => ({ revokeVaultComposioAccount: vi.fn(async () => {}) }))
-vi.mock('@/supabase/serviceRole', () => ({ createServiceRoleClient: vi.fn() }))
-vi.mock('./workspace-engine.service', () => ({ findWorkspaceEngine: vi.fn(), NoEngineError: class NoEngineError extends Error {} }))
+vi.mock('@/supabase/serviceRole', () => import('@/test/service-role'))
+vi.mock('./workspace-engine.service', async () => ({ findWorkspaceEngine: vi.fn(), ...(await import('@/app/api/_services/no-engine-error')) }))
 vi.mock('@/lib/engine/client', async importOriginal => ({ EngineRequestError: (await importOriginal<typeof import('@/lib/engine/client')>()).EngineRequestError, supportsVault: vi.fn(), supportsVaultRename: vi.fn(), supportsVaultInstance: vi.fn(), supportsForemanCoworker: vi.fn(async () => false) }))
 vi.mock('@/lib/engine/vault-client', () => ({
     listVaultItems: vi.fn(),

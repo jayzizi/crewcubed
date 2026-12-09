@@ -1,6 +1,7 @@
 import { mkdirSync } from 'node:fs'
 import { createClient, type Client } from '@libsql/client'
-import { logger } from '../lib/logger.js'
+import { sleep } from '@rerun/contracts'
+import { withRetry } from '../lib/retry.js'
 
 const pool = new Map<string, Client>()
 const opening = new Map<string, Promise<Client>>()
@@ -50,48 +51,13 @@ export async function checkpointStore(client: Client): Promise<void> {
     } catch {}
 }
 
-// Below this share of free pages, VACUUM would rewrite a file of history to give back little: the
-// free pages are reused by the next writes instead.
-const VACUUM_MIN_FREE_SHARE = 0.25
-
-async function pragmaNumber(client: Client, pragma: string): Promise<number> {
-    const rs = await client.execute(`PRAGMA ${pragma}`)
-    return Number(rs.rows[0]?.[pragma] ?? 0)
-}
-
-// libSQL's vector index keeps a float32 copy of every neighbour in each node, about 300 KB a row,
-// and dropping it leaves the file its size until VACUUM rewrites it. VACUUM blocks the engine for
-// as long as it rewrites the file and needs about its size free on disk, so it only runs when the
-// index was most of the file. When it cannot run, the index is gone all the same and the file opens.
-export async function dropVectorIndex(client: Client, index: string): Promise<void> {
-    await client.execute(`DROP INDEX IF EXISTS ${index}`)
-    const free = await pragmaNumber(client, 'freelist_count')
-    const total = await pragmaNumber(client, 'page_count')
-    if (total === 0 || free / total < VACUUM_MIN_FREE_SHARE) return
-    try {
-        await client.execute('VACUUM')
-        await checkpointStore(client)
-    } catch (err) {
-        logger.warn({ index, err: String(err) }, 'vector index dropped, file not compacted')
-    }
-}
-
 const BUSY = /SQLITE_BUSY|database is locked/i
 const RETRY_DELAYS = [25, 60, 150]
 
 // WAL lets readers and writers overlap, but writers still serialize against each other, which is
 // what a database several agents write to produces all the time.
-export async function withBusyRetry<T>(fn: () => Promise<T>): Promise<T> {
-    for (let attempt = 0; ; attempt++) {
-        try {
-            return await fn()
-        } catch (e) {
-            const message = (e as Error).message ?? ''
-            if (attempt >= RETRY_DELAYS.length || !BUSY.test(message)) throw e
-            const delay = RETRY_DELAYS[attempt] * (1 + Math.random())
-            await new Promise(r => setTimeout(r, delay))
-        }
-    }
+export function withBusyRetry<T>(fn: () => Promise<T>): Promise<T> {
+    return withRetry(fn, { delaysMs: RETRY_DELAYS, retryOnError: e => BUSY.test((e as Error).message ?? ''), wait: delay => sleep(delay * (1 + Math.random())) })
 }
 
 export function serializeValue(value: unknown): unknown {

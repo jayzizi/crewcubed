@@ -31,13 +31,13 @@
         "budget.or": "Separator between two ways out, shown in uppercase.",
         "budget.ownConnection.body": "{plan} is the name of an AI subscription the user connected, e.g. 'Claude' or 'ChatGPT'. Follows another sentence.",
         "budget.paused.cta": "Verb, button.",
-        "budget.preTrial.body": "{credits} is an already formatted amount of credit, e.g. '$5 of credit'.",
+        "budget.preTrial.body": "{credits} is the number of credits that come with a new account.",
         "budget.runOn": "Button. {plan} is the name of an AI subscription, e.g. 'Claude'.",
-        "budget.subscribe.description": "{credits} is an already formatted amount of credit included in the plan.",
+        "budget.subscribe.description": "{credits} is the number of credits the plan includes each month.",
         "budget.title": "Header of the notice shown when the workspace's Rerun credits (prepaid AI usage) ran out.",
         "budget.trial.continueWithPro": "{price} is an already formatted monthly price, e.g. '$49'. 'Pro' is the plan's name.",
         "budget.trial.useMyPlan": "Followed by two buttons: Claude and ChatGPT.",
-        "budget.usedUp.trial": "{credits} is an already formatted amount of credit.",
+        "budget.usedUp.trial": "{credits} is the number of credits of the free trial.",
         "compaction.recovered": "{tokens} is an already formatted number of AI tokens freed.",
         "compaction.running": "The AI is summarizing the older part of the conversation to free room in its memory.",
         "composer.editor.hint": "Keyboard shortcut hint in the full-screen message editor. Keep 'Cmd + Enter' as is.",
@@ -56,7 +56,6 @@
         "mcpServer.customWithHost": "{host} is the domain of a custom MCP server.",
         "mentions.coworkers": "Header of the autocomplete list after typing @.",
         "mentions.skills": "Header of the autocomplete list after typing /.",
-        "message.branch.page": "Position among alternative answers, e.g. '2 of 3'.",
         "message.regenerate": "Tooltip: write this AI answer again.",
         "paidSources.count": "Pill under a reply that used paid data sources.",
         "pendingHitl.goTo": "Accessible label of a pill that scrolls to what the coworker is waiting for. {label} says what it waits for (e.g. 'Approval needed').",
@@ -282,11 +281,6 @@
         "showLess": "Show less",
         "showMore": "Show more",
         "openFile": "Open {path}",
-        "branch": {
-            "previous": "Previous branch",
-            "next": "Next branch",
-            "page": "{current} of {total}"
-        },
         "goodResponse": "Good response",
         "badResponse": "Bad response",
         "regenerate": "Regenerate",
@@ -617,14 +611,14 @@
             "cta": "Resume"
         },
         "preTrial": {
-            "body": "You've used up the {credits} that come with a new account. Subscribing is what opens the rest.",
+            "body": "You've used up the {credits, plural, one {# credit} other {# credits}} that come with a new account. Subscribing is what opens the rest.",
             "actionDescription": "Your coworkers keep working, cancel any time."
         },
         "subscribe": {
             "title": "Subscribe now",
             "cta": "Subscribe",
-            "descriptionTrial": "Ends your trial today. {credits} included every month.",
-            "description": "{credits} included every month."
+            "descriptionTrial": "Ends your trial today. {credits, plural, one {# credit} other {# credits}} included every month.",
+            "description": "{credits, plural, one {# credit} other {# credits}} included every month."
         },
         "topUp": {
             "title": "Top up your {brand} credits",
@@ -633,7 +627,7 @@
         },
         "usedUp": {
             "noCredit": "This workspace has no {brand} credits yet.",
-            "trial": "You've used up the {credits} of your free trial.",
+            "trial": "You've used up the {credits, plural, one {# credit} other {# credits}} of your free trial.",
             "period": "You've used up your {brand} credits for this period."
         },
         "ownConnection": {
@@ -749,8 +743,6 @@
     },
     "promptInput": {
         "tooLarge": "{count, plural, one {{names} is too large to attach.} =2 {{names} are too large to attach.} other {{names} and {more} more are too large to attach.}}",
-        "addFiles": "Add photos or files",
-        "takeScreenshot": "Take screenshot",
         "noMatchingFiles": "No files match the accepted types.",
         "tooManyFiles": "You can attach up to {max} files. {rejected} were not added.",
         "uploadFiles": "Upload files",

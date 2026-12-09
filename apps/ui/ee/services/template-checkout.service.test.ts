@@ -3,10 +3,10 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { requireWorkspaceId } from '@/app/api/_auth/ownership'
 import { isSubscriptionEntitled } from '@/ee/lib/billing/entitlement'
 import { stripe } from '@/ee/lib/billing/stripe'
-import { createServiceRoleClient } from '@/supabase/serviceRole'
 import { getServerSession } from '@/supabase/session/getServerSession'
 import { fakeSupabase, type FakeSupabase } from '@/test/supabase-fake'
-import { ensureStripeCustomer } from './billing.service'
+import { withServiceRole } from '@/test/service-role'
+import { ensureStripeCustomer } from './billing'
 import { requirePayoutReadyAccount } from './connect.service'
 import { confirmTemplateCheckoutSession, createTemplateCheckoutSession, NO_PLAN_ERROR } from './template-checkout.service'
 import { recordTemplatePurchase } from './template-purchase.service'
@@ -14,14 +14,14 @@ import { recordTemplatePurchase } from './template-purchase.service'
 // Rerun Cloud's marketplace, where a paid template has to be bought; the open source build gives every template away.
 vi.mock('@rerun/cloud/marketplace', async () => (await import('@/test/cloud-fakes')).CLOUD_MARKETPLACE)
 vi.mock('@/ee/lib/billing/stripe', async importOriginal => ({ ...(await importOriginal<typeof import('@/ee/lib/billing/stripe')>()), stripe: (await import('@/ee/test/stripe-fake')).fakeStripe() }))
-vi.mock('@/supabase/serviceRole', () => ({ createServiceRoleClient: vi.fn() }))
+vi.mock('@/supabase/serviceRole', () => import('@/test/service-role'))
 vi.mock('@/supabase/session/getServerSession', () => {
     const session = vi.fn()
     return { getServerSession: session, getSessionWorkspace: session }
 })
 vi.mock('@/app/api/_auth/ownership', () => ({ requireWorkspaceId: vi.fn() }))
 vi.mock('@/lib/app-origin', () => ({ getAppOrigin: vi.fn().mockResolvedValue('https://app.rerun.test') }))
-vi.mock('./billing.service', () => ({ ensureStripeCustomer: vi.fn() }))
+vi.mock('./billing', () => ({ ensureStripeCustomer: vi.fn() }))
 vi.mock('./connect.service', () => ({ requirePayoutReadyAccount: vi.fn() }))
 vi.mock('./template-purchase.service', () => ({ recordTemplatePurchase: vi.fn() }))
 
@@ -45,7 +45,7 @@ beforeEach(() => {
         if (table === 'workspaces') return { data: { subscription_status: subscriptionStatus } }
         return undefined
     })
-    vi.mocked(createServiceRoleClient).mockReturnValue(db.client)
+    withServiceRole(db)
     vi.mocked(requireWorkspaceId).mockResolvedValue(WORKSPACE_ID)
     vi.mocked(getServerSession).mockResolvedValue({ user: { id: 'buyer_1' } } as never)
     vi.mocked(requirePayoutReadyAccount).mockResolvedValue('acct_1')

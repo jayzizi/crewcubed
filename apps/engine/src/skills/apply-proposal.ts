@@ -1,19 +1,18 @@
 import { z } from 'zod'
-import { connectorSkillReadOnlyError, RERUN_CONNECTION_ID } from '@rerun/contracts'
+import { engineSlug, connectorSkillReadOnlyError, errorMessage, RERUN_CONNECTION_ID, RUN_ERROR_CODES } from '@rerun/contracts'
 import { modelFor, type ModelOverride } from '../agents/providers.js'
 import { isUsable, resolveRunModel, type RunModel } from '../agents/availability.js'
 import { pickBackup } from '../agents/backups.js'
+import { providerRuntime } from '../agents/provider-registry.js'
 import { armPlanLimitLatch, isPlanLimitLatched } from '../connections/plan-limits.js'
 import { isBudgetLatched } from '../runtime/budget-latch.js'
-import { classifyProviderError, RUN_ERROR_CODES } from '../runtime/provider-errors.js'
+import { classifyProviderError } from '../runtime/provider-errors.js'
 import { ensureCliAuth } from '../connections/cli-auth.js'
-import { syncCodexAuth } from '../connections/codex-auth.js'
 import { generateStructured } from '../agents/structured.js'
 import { connectorSkillOwners } from '../services/registry.js'
 import { readSkill, skillExists, writeSkillFolder, type SkillSummary } from './loader.js'
 import { listUsableSkillSummaries } from './brain.js'
 import { transitionSkillProposal } from '../db/repos/skill-proposals.js'
-import { slugify } from '../lib/ids.js'
 import { SKILL_BODY_MAX_WORDS, SKILL_DESCRIPTION_MAX_CHARS, SKILL_STYLE } from './style.js'
 import { logger } from '../lib/logger.js'
 import type { LoadedAgent } from '../agents/types.js'
@@ -58,7 +57,7 @@ async function draft(agent: LoadedAgent, row: SkillProposalRow, abortSignal: Abo
 
     // An edit keeps the folder it was read from: writeSkill would re-slugify from the name and
     // fork a second skill the moment the two ever drifted apart.
-    const slug = editing ? editing.slug : slugify(output.name || row.title)
+    const slug = editing ? editing.slug : engineSlug(output.name || row.title)
     return { ...output, name: editing ? editing.name : output.name, slug }
 }
 
@@ -109,7 +108,8 @@ async function draftOn(writer: LoadedAgent, row: SkillProposalRow, abortSignal: 
         return await draft(writer, row, abortSignal)
     } finally {
         release()
-        if (provider === 'codex') await syncCodexAuth(connection).catch(() => {})
+        const { syncAuthAfterExit } = providerRuntime(provider)
+        if (syncAuthAfterExit) await syncAuthAfterExit(connection).catch(() => {})
     }
 }
 
@@ -144,7 +144,7 @@ export async function applySkillProposal(agent: LoadedAgent, row: SkillProposalR
         await writeSkillFolder(agent.id, { slug, name, description, body, files: [] })
         await transitionSkillProposal(agent.id, row.id, ['accepted'], 'applied', { appliedSlug: slug, error: null })
     } catch (err) {
-        const error = err instanceof Error ? err.message : String(err)
+        const error = errorMessage(err)
         logger.warn({ err: error, agent: agent.id, proposal: row.id }, 'skill proposal apply failed')
         await transitionSkillProposal(agent.id, row.id, ['accepted'], 'failed', { error })
     }

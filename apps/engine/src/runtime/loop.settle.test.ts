@@ -11,7 +11,7 @@ const { sent, started, stream, partial, proposal, prompts, storage, ending } = v
     prompts: [] as string[],
     // What a run's start tells the hub for the outgoing webhooks alone: kept apart, it moves nothing.
     started: [] as Array<Record<string, unknown>>,
-    storage: { delayMs: 0 },
+    storage: { delayMs: 0, fails: false },
     ending: { fails: false },
     sent: [] as Array<Record<string, unknown>>,
     stream: { parts: [] as unknown[], hang: false },
@@ -37,6 +37,7 @@ vi.mock('../db/repos/messages.js', async importOriginal => {
         ...actual,
         appendMessage: async (...args: Parameters<typeof actual.appendMessage>) => {
             if (storage.delayMs && args[2].role !== 'user') await new Promise(resolve => setTimeout(resolve, storage.delayMs))
+            if (storage.fails && args[2].role !== 'user') throw new Error('SQLITE_IOERR')
             return actual.appendMessage(...args)
         },
     }
@@ -62,7 +63,7 @@ vi.mock('../agents/providers.js', async importOriginal => {
                     return {
                         stream: new ReadableStream({
                             start(controller) {
-                                for (const part of stream.parts) controller.enqueue(part)
+                                for (const part of stream.parts) controller.enqueue(part as never)
                                 // A provider that wedges never closes its stream: no finish part, no
                                 // error part, no callback of any kind.
                                 if (!stream.hang) controller.close()
@@ -95,6 +96,7 @@ const { stoppedCallResult, stoppedTurnNote } = await import('./stopped-turn.js')
 const { STREAM_CUT_RAW_REASON } = await import('./provider-errors.js')
 const { runAgent } = await import('./loop.js')
 const { abortRun, claimSession, sessionClaim } = await import('./run-control.js')
+const { logger } = await import('../lib/logger.js')
 
 const id = 'settleagent'
 
@@ -129,6 +131,7 @@ describe('a run always reaches a terminal state', () => {
         proposal.push = false
         prompts.length = 0
         storage.delayMs = 0
+        storage.fails = false
         ending.fails = false
     })
 
@@ -156,6 +159,21 @@ describe('a run always reaches a terminal state', () => {
 
         expect(outcome.kind).toBe('done')
         expect((await getRun(id, run.runId))?.status).toBe('done')
+    })
+
+    // The answer is lost either way, but the line is what says so: before it, a turn that could not
+    // be stored ended `done` with nothing anywhere to tell why the chat came back empty.
+    it('says so when the answer cannot be stored, and still ends the run', async () => {
+        const logged = vi.spyOn(logger, 'error')
+        storage.fails = true
+        stream.parts = textTurn({ unified: 'stop' })
+
+        const { outcome, run } = await runToSettlement('answer me')
+
+        expect(outcome.kind).toBe('done')
+        expect((await getRun(id, run.runId))?.status).toBe('done')
+        expect(logged).toHaveBeenCalledWith(expect.objectContaining({ err: expect.objectContaining({ message: 'SQLITE_IOERR' }), agent: id, run: run.runId }), 'storing the assistant message failed')
+        logged.mockRestore()
     })
 
     // An error part makes the SDK call onError *and then* onFinish. Both used to write the run, so
@@ -340,7 +358,7 @@ describe('a run always reaches a terminal state', () => {
             stream.parts = parts
             const session = await createSession(id, 'digest')
             const agent = await getAgent(id)
-            const run = await runAgent(agent, session.id, 'Digest: run', undefined, undefined, undefined, { source: 'chat', calledBy })
+            const run = await runAgent(agent, session.id, 'Digest: run', undefined, undefined, undefined, { source: 'chat', calledBy: calledBy === undefined ? undefined : { id: calledBy, name: calledBy, waiting: false, chain: [], reply: false } })
             await vi.waitFor(() => expect(prompts).toHaveLength(1))
             await new Promise(resolve => setTimeout(resolve, 50))
             return { run, agent, sessionId: session.id }

@@ -1,6 +1,6 @@
 import 'server-only'
 
-import { agentKindPolicy, ENGINE_MESSAGE_ID_PREFIX, FOREMAN_AGENT_ID, memberHandlesOf, mentionedHandles, stripQuote, visibleText, type InboxMention, type MentionMember, type MessageAuthor } from '@rerun/contracts'
+import { agentKindPolicy, ENGINE_MESSAGE_ID_PREFIX, FOREMAN_AGENT_ID, memberHandlesOf, mentionedHandles, sleep, stripQuote, visibleText, type InboxMention, type MentionMember, type MessageAuthor } from '@rerun/contracts'
 
 import { actorFromContext, assertAgentAccess, type AccessedAgent } from '@/app/api/_auth/access'
 import type { WorkspaceContext } from '@/app/api/_auth/ownership'
@@ -17,6 +17,7 @@ import { recipientReason, type NotificationRecipients } from '@/lib/notification
 import { stripVoiceMarker } from '@/lib/voice/marker'
 import { createServiceRoleClient } from '@/supabase/serviceRole'
 import { selectAll, selectMany, selectMaybeSingle } from '@/supabase/supabase-helpers'
+import { toJson } from '@rerun/db/json'
 import { emitCoworkerEvent } from '@/lib/webhooks/hub-events'
 import { clipText, conversationUrl } from '@/lib/webhooks/payload'
 
@@ -72,7 +73,7 @@ function storedTurnText(contentJson: string): string | null {
 // holding the text just sent is the message the mention points to.
 async function findMessageId(target: AgentChatTarget, engineSessionId: string, authorId: string, text: string): Promise<string | null> {
     for (const delay of MESSAGE_LOOKUP_DELAYS_MS) {
-        await new Promise(resolve => setTimeout(resolve, delay))
+        await sleep(delay)
         const messages = await getSessionMessages(target.conn, target.engineAgentId, engineSessionId).catch(() => [])
         const sent = messages.findLast(message => message.role === 'user' && message.authorId === authorId && storedTurnText(message.contentJson) === text)
         if (sent) return `${ENGINE_MESSAGE_ID_PREFIX}${sent.id}`
@@ -147,7 +148,7 @@ export async function notifyMentions(sent: SentMention): Promise<void> {
     if (waitingIds.length > 0) {
         const { error } = await supabase
             .from('notifications')
-            .update<NotificationUpdate>({ message, metadata: metadata as unknown as NotificationUpdate['metadata'] })
+            .update<NotificationUpdate>({ message, metadata: toJson(metadata) })
             .in('id', waitingIds)
         if (error) console.error('[mention] failed to move the waiting mentions', error)
     }
@@ -166,8 +167,8 @@ export async function notifyMentions(sent: SentMention): Promise<void> {
                 event: MEMBER_MENTIONED_EVENT,
                 kind: 'info',
                 message,
-                metadata: metadata as unknown as NotificationInsert['metadata'],
-                recipients: { [member.id]: 'mentioned' } as unknown as NotificationInsert['recipients'],
+                metadata: toJson(metadata),
+                recipients: toJson({ [member.id]: 'mentioned' }),
                 notified_at: now,
             })),
         )

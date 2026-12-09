@@ -1,4 +1,4 @@
-import { publishedHostOf, type PublishedAccessMode, type PublishedLink } from '@rerun/contracts'
+import { publishedHostOf, type PublishCard, type PublishedAccessMode, type PublishedLink } from '@rerun/contracts'
 import * as Clipboard from 'expo-clipboard'
 import { useEffect, useState } from 'react'
 import { Alert, View } from 'react-native'
@@ -15,7 +15,6 @@ import { useTheme } from '@/theme/theme'
 import { fonts, radius, spacing } from '@/theme/tokens'
 
 import { AuthedImage, useCaller } from './CardParts'
-import type { PublishCard } from './cards'
 
 const THUMB = 52
 const ACCESS_BADGE = 22
@@ -36,7 +35,7 @@ function kindSymbol(link: Pick<PublishedLink, 'contentType' | 'path'> & { kind?:
     return 'file'
 }
 
-export type PublishedRowProps = {
+type PublishedRowProps = {
     title: string
     url: string
     access: PublishedAccessMode
@@ -55,7 +54,7 @@ export type PublishedRowProps = {
 
 // The link a coworker published, on the muted surface of the thread's cards: its thumbnail with who can
 // open it, its title and host, Copy and Open, then the public link it asked for, or how that was settled.
-export function PublishedRow({ title, url, access, thumbnailUrl, symbol, coworkerName, workspaceName, pending, answering, settled, copied, onCopy, onOpen, onAnswer }: PublishedRowProps) {
+function PublishedRow({ title, url, access, thumbnailUrl, symbol, coworkerName, workspaceName, pending, answering, settled, copied, onCopy, onOpen, onAnswer }: PublishedRowProps) {
     const theme = useTheme()
     const t = useTranslations('mobileCards.published')
     return (
@@ -104,7 +103,7 @@ export function PublishedRow({ title, url, access, thumbnailUrl, symbol, coworke
     )
 }
 
-export function UnpublishedRow({ title }: { title: string }) {
+function UnpublishedRow({ title }: { title: string }) {
     const theme = useTheme()
     const t = useTranslations('mobileCards.published')
     return (

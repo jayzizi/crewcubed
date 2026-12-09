@@ -15,6 +15,7 @@ import type { NotificationRecipients } from '@/lib/notifications/routing'
 import { alertCovers, failuresCrossed, normalizeRunAlerts, overdueRequests, RUN_ALERT_EVENT, type RunAlert, type RunAlertFiring, type RunAlertKind, type WaitingRequest } from '@/lib/notifications/run-alerts'
 import { createServiceRoleClient } from '@/supabase/serviceRole'
 import { inBatches, selectAll, selectMany, selectMaybeSingle } from '@/supabase/supabase-helpers'
+import { toJson } from '@rerun/db/json'
 
 import { sendRunAlertEmail } from './email.service'
 import { sendWithinCap } from './email-cap.service'
@@ -88,7 +89,7 @@ export async function alertOnRunEnd(workspaceId: number, end: RunEndAlertInput):
         for (const member of reaching) {
             for (const alert of alertsOf(member, ['failures', 'routine'])) {
                 if (!alertCovers(alert, end.agent.id)) continue
-                const check = alert.kind === 'failures' ? checkFailures(supabase, workspaceId, member.user_id, alert, reached.get(member.user_id) ?? new Set(), now) : routine ? checkRoutine(supabase, workspaceId, member.user_id, alert, end, routine) : null
+                const check = alert.kind === 'failures' ? checkFailures(supabase, workspaceId, alert, reached.get(member.user_id) ?? new Set(), now) : routine ? checkRoutine(supabase, workspaceId, member.user_id, alert, end, routine) : null
                 const firing = await check?.catch((err: unknown) => {
                     console.error('[run-alert] failed to check an alert', alert.id, err)
                     return null
@@ -103,7 +104,7 @@ export async function alertOnRunEnd(workspaceId: number, end: RunEndAlertInput):
 
 type Firing = { count: number; agentIds: string[]; routine?: string; requestIds?: string[]; conversation: RunAlertFiring['conversation'] }
 
-async function checkFailures(supabase: Client, workspaceId: number, userId: string, alert: RunAlert, reached: Set<string>, now: number): Promise<Omit<Firing, 'conversation'> | null> {
+async function checkFailures(supabase: Client, workspaceId: number, alert: RunAlert, reached: Set<string>, now: number): Promise<Omit<Firing, 'conversation'> | null> {
     const covered = [...reached].filter(agentId => alertCovers(alert, agentId))
     if (!covered.length) return null
     const since = new Date(now - alert.windowHours * HOUR_MS).toISOString()
@@ -266,7 +267,7 @@ async function fire(supabase: Client, workspaceId: number, userId: string, alert
     const metadata = { alertId: alert.id, alertKind: alert.kind, conversation: firing.conversation, ...(firing.requestIds && { requestIds: firing.requestIds }), notice }
     const { data: stored, error } = await supabase
         .from('notifications')
-        .insert<NotificationInsert>({ workspace_id: workspaceId, space_id: null, agent_id: singleAgentId, engine_agent_id: null, event: RUN_ALERT_EVENT, kind, message, metadata: metadata as unknown as Json, recipients, notified_at: notifiedAt })
+        .insert<NotificationInsert>({ workspace_id: workspaceId, space_id: null, agent_id: singleAgentId, engine_agent_id: null, event: RUN_ALERT_EVENT, kind, message, metadata: toJson(metadata), recipients, notified_at: notifiedAt })
         .select('id')
         .single()
     if (error || !stored) throw new Error(error?.message ?? 'run alert not stored')
