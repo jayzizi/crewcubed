@@ -22,7 +22,7 @@ export const THEMES: readonly OfficeTheme[] = [
 ]
 
 // FNV-1a over the id: the same id gives the same look on every computer.
-export function themeIndex(boxId: string): number {
+function themeIndex(boxId: string): number {
     let hash = 0x811c9dc5
     for (let i = 0; i < boxId.length; i++) {
         hash ^= boxId.charCodeAt(i)

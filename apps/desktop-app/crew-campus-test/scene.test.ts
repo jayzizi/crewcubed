@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { campusFrom } from '../src/shared/crew-blocks/campus'
-import { ringCells } from '../src/shared/crew-blocks/layout'
+import { campusFrom, ringCells } from '../src/shared/crew-blocks/campus'
 import { cameraFit, CELL, FOOT, sceneFrom } from '../src/shared/crew-blocks/scene'
 import { HQ_KEY } from '../src/shared/crew-blocks/types'
 

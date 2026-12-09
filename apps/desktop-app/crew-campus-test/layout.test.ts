@@ -1,6 +1,7 @@
 // [CREW-CUBED] Blocks. Added by Crew Cubed to its fork of Rerun (AGPL-3.0-only); not part of Rerun.
 import { describe, expect, it } from 'vitest'
-import { BUILDING_SEATS, buildTown, parseLayout, ringCells, stackFloors } from '../src/shared/crew-blocks/layout'
+import { BUILDING_SEATS, ringCells } from '../src/shared/crew-blocks/campus'
+import { buildTown, parseLayout, stackFloors } from '../src/shared/crew-blocks/layout'
 import { CHIEF_ID, HQ_KEY, type Building, type Occupant, type SavedLayout, type Snapshot, type SnapshotAgent } from '../src/shared/crew-blocks/types'
 
 function snapshot(boxes: string[], agents: [id: string, box: string, status?: SnapshotAgent['status']][]): Snapshot {

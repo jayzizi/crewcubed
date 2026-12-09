@@ -4,17 +4,13 @@
 // A saved layout only changes where things are drawn. An agent shown in another building keeps its
 // own Box, rules, files and tools.
 
+import { boxOrder, BUILDING_SEATS, FLOOR_SEATS, ringCells } from './campus'
 import { CHIEF_ID, HQ_KEY, type Building, type Occupant, type SavedLayout, type Snapshot, type SnapshotAgent, type Town } from './types'
 
 // The layout format this build reads. A layout that asks for a newer reader is drawn as the default
 // town, read-only.
 export const READER_VERSION = 1
 const GRID_LIMIT = 20
-// The top floor seats one agent; each of the LOWER_FLOORS under it seats FLOOR_SEATS. A building
-// holds at most 1 + LOWER_FLOORS * FLOOR_SEATS = 13 agents and counts the rest.
-export const FLOOR_SEATS = 4
-export const LOWER_FLOORS = 3
-export const BUILDING_SEATS = 1 + LOWER_FLOORS * FLOOR_SEATS
 
 const MAX_ID = 100
 const MAX_ENTRIES = 2000
@@ -31,32 +27,11 @@ function inGrid(col: number, row: number): boolean {
     return Number.isInteger(col) && Number.isInteger(row) && Math.abs(col) <= GRID_LIMIT && Math.abs(row) <= GRID_LIMIT
 }
 
-// The cells of ring `k` around (0,0), clockwise on screen from the top: (-k,-k) is the cell drawn
-// highest, columns grow towards the right of the screen and rows towards the left.
-export function ringCells(k: number): { col: number; row: number }[] {
-    if (k === 0) return [{ col: 0, row: 0 }]
-    const cells: { col: number; row: number }[] = []
-    for (let col = -k; col < k; col++) cells.push({ col, row: -k })
-    for (let row = -k; row < k; row++) cells.push({ col: k, row })
-    for (let col = k; col > -k; col--) cells.push({ col, row: k })
-    for (let row = k; row > -k; row--) cells.push({ col: -k, row })
-    return cells
-}
-
 function nextFreeCell(taken: Set<string>): { col: number; row: number } | null {
     for (let k = 1; k <= GRID_LIMIT; k++) {
         for (const cell of ringCells(k)) if (!taken.has(cellKey(cell.col, cell.row))) return cell
     }
     return null
-}
-
-function boxOrder(a: { createdAt: string | null; id: string }, b: { createdAt: string | null; id: string }): number {
-    if (a.createdAt !== b.createdAt) {
-        if (a.createdAt === null) return 1
-        if (b.createdAt === null) return -1
-        return a.createdAt < b.createdAt ? -1 : 1
-    }
-    return a.id < b.id ? -1 : a.id > b.id ? 1 : 0
 }
 
 // The top occupant alone on the top floor, the others four to a floor in creation order. When more

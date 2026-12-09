@@ -27,6 +27,26 @@ describe('frameRate', () => {
     })
 })
 
+describe('frameRate, every combination', () => {
+    const states = ['front', 'behind', 'hidden'] as const
+    const flags = [false, true]
+    for (const windowState of states)
+        for (const reducedMotion of flags)
+            for (const onBattery of flags)
+                for (const moving of flags)
+                    for (const cityLife of flags) {
+                        const inputs = { windowState, reducedMotion, onBattery, moving, cityLife }
+                        it(JSON.stringify(inputs), () => {
+                            const fps = frameRate(inputs)
+                            const ambient = cityLife && !reducedMotion
+                            if (windowState === 'hidden') expect(fps).toBe(0)
+                            else if (windowState === 'behind') expect(fps).toBe(moving || ambient ? 10 : 0)
+                            else if (moving) expect(fps).toBe(60)
+                            else expect(fps).toBe(ambient ? (onBattery ? 15 : 30) : 0)
+                        })
+                    }
+})
+
 describe('TrafficTier', () => {
     it('steps down after 3 s under target and back up after 30 s above it', () => {
         const tier = new TrafficTier()

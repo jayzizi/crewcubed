@@ -5,11 +5,11 @@
 // requests, no layout store. Replaces layout.ts, which goes with the flat town.
 
 import { isOfTheFour } from './hires'
-import { ringCells } from './layout'
 import { CHIEF_ID, HQ_KEY, type Snapshot, type SnapshotAgent, type StatusLook } from './types'
 
 export const FLOOR_SEATS = 4
 export const LOWER_FLOORS = 3
+// The top floor seats one agent, each of the LOWER_FLOORS under it FLOOR_SEATS.
 export const BUILDING_SEATS = 1 + LOWER_FLOORS * FLOOR_SEATS
 const MAX_RINGS = 20
 
@@ -39,7 +39,9 @@ export type HqBuilding = {
     // Bottom to top. 'four' only when at least one of the four is hired.
     floors: HqFloor[]
     chief: { agentId: typeof CHIEF_ID; status: StatusLook }
-    four: Seat[]
+    // The four's seats on their floor, which stands `fourLevel` levels above the lobby (-1 when absent).
+    four: { agentId: string; index: number }[]
+    fourLevel: number
 }
 
 export type Campus = { hq: HqBuilding; buildings: CampusBuilding[]; ringCount: number }
@@ -50,13 +52,25 @@ type CampusAgent = Pick<SnapshotAgent, 'id' | 'name' | 'boxId' | 'createdOrder' 
 
 const PRIORITY: Record<StatusLook, number> = { waiting: 0, error: 1, working: 2, idle: 3, offline: 3 }
 
-function boxOrder(a: { createdAt: string | null; id: string }, b: { createdAt: string | null; id: string }): number {
+export function boxOrder(a: { createdAt: string | null; id: string }, b: { createdAt: string | null; id: string }): number {
     if (a.createdAt !== b.createdAt) {
         if (a.createdAt === null) return 1
         if (b.createdAt === null) return -1
         return a.createdAt < b.createdAt ? -1 : 1
     }
     return a.id < b.id ? -1 : a.id > b.id ? 1 : 0
+}
+
+// The cells of ring `k` around (0,0), clockwise on screen from the top: (-k,-k) is the cell drawn
+// highest, columns grow towards the right of the screen and rows towards the left.
+export function ringCells(k: number): { col: number; row: number }[] {
+    if (k === 0) return [{ col: 0, row: 0 }]
+    const cells: { col: number; row: number }[] = []
+    for (let col = -k; col < k; col++) cells.push({ col, row: -k })
+    for (let row = -k; row < k; row++) cells.push({ col: k, row })
+    for (let col = k; col > -k; col--) cells.push({ col, row: k })
+    for (let row = k; row > -k; row--) cells.push({ col: -k, row })
+    return cells
 }
 
 // The oldest agent takes the top seat. The other seats go to agents that need you, then those in
@@ -125,7 +139,8 @@ export function campusFrom(snapshot: Pick<Snapshot, 'boxes' | 'chief'> & { agent
             key: HQ_KEY,
             floors,
             chief: { agentId: CHIEF_ID, status: snapshot.chief.status },
-            four: four.slice(0, FLOOR_SEATS).map((agent, index) => ({ agentId: agent.id, floor: floors.indexOf('four'), index })),
+            four: four.slice(0, FLOOR_SEATS).map((agent, index) => ({ agentId: agent.id, index })),
+            fourLevel: floors.indexOf('four'),
         },
         buildings,
         ringCount,

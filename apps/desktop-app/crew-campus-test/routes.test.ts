@@ -17,6 +17,12 @@ const scene = sceneFrom(
 
 const onStreet = (spec: SceneSpec, x: number, z: number) => spec.streets.x.some((line) => Math.abs(x - line) < 0.01) || spec.streets.z.some((line) => Math.abs(z - line) < 0.01)
 
+// The crossing leg passes over one of the scene's crosswalks for its direction.
+function atCrosswalk(from: readonly number[], to: readonly number[], walk: 'ns' | 'ew') {
+    const mid = [(from[0] + to[0]) / 2, (from[2] + to[2]) / 2]
+    return scene.crosswalks.some((c) => c.walk === walk && Math.abs(c.at[0] - mid[0]) < 0.01 && Math.abs(c.at[2] - mid[1]) < 0.01)
+}
+
 // Every leg that changes block crosses exactly one street line, and only on a step marked with the signal it waits for.
 function checkCrossings(path: Waypoint[]) {
     for (let i = 1; i < path.length; i++) {
@@ -26,6 +32,7 @@ function checkCrossings(path: Waypoint[]) {
         const crossesZ = scene.streets.z.some((line) => (z0 - line) * (z1 - line) < 0)
         if (crossesX) expect(path[i].waitFor).toBe('ew')
         if (crossesZ) expect(path[i].waitFor).toBe('ns')
+        if (crossesX || crossesZ) expect(atCrosswalk(path[i - 1].at, path[i].at, path[i].waitFor!)).toBe(true)
         expect(crossesX && crossesZ).toBe(false)
     }
 }
