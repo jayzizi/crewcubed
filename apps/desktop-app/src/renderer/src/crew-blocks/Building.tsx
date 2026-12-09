@@ -1,4 +1,5 @@
 // [CREW-CUBED] Blocks. Added by Crew Cubed to its fork of Rerun (AGPL-3.0-only); not part of Rerun.
+import { initialsOf } from '@rerun/ui/inbox'
 import type { Building as BuildingData, Occupant, StatusLook } from '../../../shared/crew-blocks/types'
 import { fill, type BlocksStrings } from '../../../shared/crew-blocks/strings'
 import { blockFaces, cellCentre, FLOOR_H, HALF_H, HALF_W } from './iso'
@@ -16,10 +17,6 @@ const LIGHT: Record<StatusLook, string> = {
 }
 
 const SIGN: Record<StatusLook, string | null> = { working: null, waiting: '!', error: '×', idle: null, offline: 'zz' }
-
-function initials(name: string): string {
-    return name.split(/\s+/).filter(Boolean).slice(0, 2).map((word) => word[0]!.toUpperCase()).join('') || '?'
-}
 
 export function buildingLevels(building: BuildingData): number {
     return Math.max(1, building.floors.length)
@@ -52,9 +49,9 @@ function Seat({ occupant, at, size, strings, onOpen }: SeatProps) {
                     <image href={picture} x={at.x - half} y={at.y - half} width={size} height={size} preserveAspectRatio="xMidYMid meet" />
                 ) : (
                     <g>
-                        <rect x={at.x - half * 0.8} y={at.y - half * 0.8} width={size * 0.8} height={size * 0.8} rx={7} className="fill-secondary stroke-border" />
-                        <text x={at.x} y={at.y + 4} textAnchor="middle" className="fill-foreground text-[11px] font-semibold">
-                            {initials(name)}
+                        <circle cx={at.x} cy={at.y} r={half * 0.8} className="fill-brand" />
+                        <text x={at.x} y={at.y + 4} textAnchor="middle" className="text-[11px] font-semibold" style={{ fill: 'var(--brand-ink, #fff)' }}>
+                            {initialsOf(name, size)}
                         </text>
                     </g>
                 )}

@@ -78,7 +78,7 @@ export function Town({ town, strings, onOpen }: Props) {
 
     return (
         <div ref={frame} className="relative h-full w-full touch-none select-none overflow-hidden" onWheel={onWheel} onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={onPointerUp}>
-            <svg width={size.width} height={size.height} viewBox={`${shown.x - width / 2} ${shown.y - height / 2} ${width} ${height}`} role="img" aria-label={strings.title}>
+            <svg width={size.width} height={size.height} viewBox={`${shown.x - width / 2} ${shown.y - height / 2} ${width} ${height}`} role="group" aria-label={strings.title}>
                 {ordered.map((building) => (
                     <Building key={building.key} building={building} strings={strings} onOpen={onOpen} />
                 ))}
