@@ -79,9 +79,9 @@ Each release also carries the installers under names without the version
 (`crew-cubed-mac-arm64.dmg`, …), so `crewcubed.com/download/*` points at
 `releases/latest/download/<name>` and never needs a change.
 
-## Blocks
+## Crew Campus (was Blocks)
 
-Blocks (the town view in the desktop app's Window menu) lives in files of its own:
+Crew Campus (the town view in the desktop app's Window menu, called Blocks in the code) lives in files of its own:
 `apps/desktop-app/src/{main,preload,shared,renderer/src}/crew-blocks*` and `src/renderer/crew-blocks.html`.
 It reaches into Rerun's code through 10 lines, each ending in `// [CREW-CUBED] Blocks`:
 
@@ -94,3 +94,15 @@ It reaches into Rerun's code through 10 lines, each ending in `// [CREW-CUBED] B
 
 `--check` counts them. If a sync loses one, put it back where Rerun's new code does the same job, then run
 `--check` again.
+
+Crew Campus's tests live in `apps/desktop-app/crew-campus-test/`, outside `test/`, so the hourly release
+(`pnpm --filter rerun-desktop test`) never runs them and a Crew Campus test can't hold back a Rerun update.
+Run them with:
+
+    pnpm --filter rerun-desktop exec vitest run -c vitest.crew-campus.config.ts
+    pnpm --filter rerun-desktop exec tsc --noEmit -p tsconfig.crew-campus-test.json
+
+If a release is ever held because of Crew Campus (its source fails the typecheck, or a sync loses one of the
+lines above), Rerun's update comes first: revert the Crew Campus commits on `dev`
+(`git revert --no-edit <first>^..<last>`), and the next hourly run releases Rerun's update. Fix Crew Campus on a
+branch and merge it again with Jason's GO.

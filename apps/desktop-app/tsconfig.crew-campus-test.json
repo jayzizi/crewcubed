@@ -1,0 +1,4 @@
+{
+    "extends": "./tsconfig.node.json",
+    "include": ["src/env.d.ts", "src/main/**/*", "src/preload/**/*", "src/shared/**/*", "crew-campus-test/**/*", "vitest.crew-campus.config.ts"]
+}
