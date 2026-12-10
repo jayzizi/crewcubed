@@ -2,7 +2,8 @@
 #
 # Warns a person when Rerun's next code would break Crew Campus, before the hourly release meets it.
 #
-# Every day: trial-merge Rerun's master, and Rerun's dev (what its next version is made of), into a
+# Once a day, started by jayzizi/crewcubed-clock (GitHub runs no scheduled workflow in a fork):
+# trial-merge Rerun's master, and Rerun's dev (what its next version is made of), into a
 # throwaway branch from Crew Cubed's dev, then run the brand check, the desktop typecheck and tests
 # (the release's own gate) and Crew Campus's tests. It pushes nothing, tags nothing and releases
 # nothing. A failure opens or updates one issue labelled crew-campus; the release workflow is not
@@ -11,8 +12,6 @@
 name: Crew Campus canary
 
 on:
-  schedule:
-    - cron: '47 5 * * *'
   workflow_dispatch:
 
 permissions:
