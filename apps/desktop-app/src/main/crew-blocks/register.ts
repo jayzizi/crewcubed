@@ -13,7 +13,7 @@ import { partitionFor } from '../server'
 import { hubGet, latestDockState, onDockState, readAgents, readBoxes, resolveWorkspace, snapshotFrom, withMoods, type HubFetcher, type ListedAgent } from './data'
 import { HandoffTracker, readOverview } from './handoffs'
 import { CREW_BLOCKS_EVENTS, registerBlocksIpc } from './ipc'
-import { allowPictures, cachedPicture, forgetPictures, loadPicture, type Resizer } from './pictures'
+import { allowPictures, cachedPicture, forgetPictures, keptAsIs, loadPicture, type Resizer } from './pictures'
 import { overviewClock, townClock } from './schedule'
 import { createBlocksWindow, windowStateOf } from './window'
 
@@ -32,7 +32,7 @@ let overview = overviewClock()
 
 const resize: Resizer = (dataUrl, px) => {
     const image = nativeImage.createFromDataURL(dataUrl)
-    if (image.isEmpty()) return null
+    if (image.isEmpty()) return keptAsIs(dataUrl)
     return image.resize({ width: px, height: px, quality: 'best' }).toDataURL()
 }
 

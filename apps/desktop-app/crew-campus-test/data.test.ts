@@ -2,7 +2,7 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it, vi } from 'vitest'
 import { hubGet, readAgents, readBoxes, resolveWorkspace, snapshotFrom, withMoods, type HubFetcher } from '../src/main/crew-blocks/data'
-import { allowPictures, forgetPictures, loadPicture, MAX_PICTURE_BYTES, pictureAddress, pictureKindOf } from '../src/main/crew-blocks/pictures'
+import { allowPictures, forgetPictures, keptAsIs, loadPicture, MAX_PICTURE_BYTES, pictureAddress, pictureKindOf } from '../src/main/crew-blocks/pictures'
 
 const sizeTag = (data: string, px: number) => `${px}:${data}`
 
@@ -110,6 +110,15 @@ describe('pictures', () => {
         allowPictures(['https://cdn/odd.avif'])
         const fetcher = async () => new Response(new Uint8Array([1]), { headers: { 'content-type': 'image/avif' } })
         expect(await loadPicture('https://cdn/odd.avif', fetcher, () => null)).toBeNull()
+    })
+    it('passes a WebP picture the main process cannot decode to the window as it came', async () => {
+        forgetPictures()
+        allowPictures(['https://cdn/library.webp'])
+        const fetcher = async () => new Response(new Uint8Array([1, 2]), { headers: { 'content-type': 'image/webp' } })
+        // Electron's nativeImage reads PNG and JPEG only: register.ts falls back to keptAsIs.
+        const resize = (dataUrl: string) => keptAsIs(dataUrl)
+        expect(await loadPicture('https://cdn/library.webp', fetcher, resize)).toEqual({ card256: 'data:image/webp;base64,AQI=', tile128: 'data:image/webp;base64,AQI=' })
+        expect(keptAsIs('data:image/png;base64,AQI=')).toBeNull()
     })
     it('cuts out a library picture and shows an upload it wears flat', () => {
         expect(pictureKindOf(null, null)).toBe('buddy')
