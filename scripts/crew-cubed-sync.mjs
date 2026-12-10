@@ -16,6 +16,12 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const UPSTREAM_URL = 'https://github.com/rerun-build/rerun.git'
 const OUR_BRANCH = 'dev'
 
+// Files Crew Cubed replaced whole. When Rerun changes one, ours wins; the mobile typecheck then
+// catches a prop Rerun's screens start passing that ours does not take.
+const CREW_CUBED_OWN = [
+    'apps/mobile/src/components/orb/ForemanOrb.tsx',
+]
+
 const BRAND_RULES = [
     ['apps/desktop-app/src/shared/channels.ts', /BRAND_NAME = 'Crew Cubed'/, 'the desktop app is named Crew Cubed'],
     ['apps/desktop-app/src/shared/channels.ts', /DEFAULT_SERVER_URL = 'https:\/\/app\.crewcubed\.com'/, 'the desktop app opens app.crewcubed.com'],
@@ -160,9 +166,15 @@ function stage(number, file) {
     }
 }
 
-function resolveJsonConflicts(conflicted) {
+function resolveKnownConflicts(conflicted) {
     const stillOpen = []
     for (const file of conflicted) {
+        if (CREW_CUBED_OWN.includes(file) && stage(2, file) !== null) {
+            git('checkout', '--ours', '--', file)
+            git('add', '--', file)
+            console.log(`  kept Crew Cubed's own: ${file}`)
+            continue
+        }
         const [base, ours, theirs] = [1, 2, 3].map(number => stage(number, file))
         if (!file.endsWith('.json') || ours === null || theirs === null) {
             stillOpen.push({ file })
@@ -292,7 +304,7 @@ function main() {
     if (!clean) {
         const conflicted = git('diff', '--name-only', '--diff-filter=U').split('\n').filter(Boolean)
         console.log(`${count(conflicted.length, 'file')} clash with the rebrand.`)
-        const stillOpen = resolveJsonConflicts(conflicted)
+        const stillOpen = resolveKnownConflicts(conflicted)
         if (stillOpen.length > 0) {
             console.error(`\n${count(stillOpen.length, 'file')} left for a person. Keep Rerun's change and the Crew Cubed name:`)
             for (const { file, keys } of stillOpen) console.error(`  ${file}${keys ? `  (keys: ${keys.slice(0, 6).join(', ')}${keys.length > 6 ? ', …' : ''})` : ''}`)

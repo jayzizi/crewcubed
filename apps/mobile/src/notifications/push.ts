@@ -16,7 +16,7 @@ import { registerPushCategories } from './categories'
 
 type Caller = { accessToken: string; workspaceId: number }
 
-const ASKED_KEY = 'crewcubed.push-asked'
+const ASKED_KEY = 'rerun.push-asked'
 
 const projectId: string | undefined = Constants.expoConfig?.extra?.eas?.projectId
 

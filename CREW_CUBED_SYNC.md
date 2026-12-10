@@ -29,6 +29,11 @@ A JSON file both sides changed (a language pack, `app.json`, the i18n lock) is m
 key both sides changed differently is left for a person, as is any other file. The rule for those:
 keep Rerun's change, keep the Crew Cubed name.
 
+A file Crew Cubed replaced whole (`CREW_CUBED_OWN` in the script: the Chief in
+`apps/mobile/src/components/orb/ForemanOrb.tsx`, in place of Rerun's ball) keeps Crew Cubed's version
+when Rerun changes it. Run the mobile typecheck after such a merge: a prop Rerun's screens start
+passing has to be added to ours.
+
 The merge is committed only if the tree is still Crew Cubed: the name, the bundle ids, the server,
 the update feed, and no Rerun project id come back. `node scripts/crew-cubed-sync.mjs --check` runs
 those checks alone. They are a first net, not the tests: `apps/desktop-app/test/brand.test.ts` and
