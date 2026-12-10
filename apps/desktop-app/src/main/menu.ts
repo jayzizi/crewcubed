@@ -3,6 +3,7 @@ import { MARKETING_URL } from '../shared/channels'
 import { devToolsAllowed, PRODUCT_NAME } from './identity'
 import { t } from './messages'
 import { quickAskShortcut } from './quick-ask'
+import { crewBlocksMenuItems } from './crew-blocks/register' // [CREW-CUBED] Blocks
 
 export type MenuActions = {
     openLink: (url: string) => void
@@ -88,6 +89,7 @@ export function buildMenu(actions: MenuActions): Menu {
             { role: 'minimize', label: t('menu.window.minimize') },
             { role: 'zoom', label: t('menu.window.zoom') },
             ...(mac ? [{ type: 'separator' as const }, { role: 'front' as const, label: t('menu.window.front') }] : []),
+            ...crewBlocksMenuItems(), // [CREW-CUBED] Blocks
         ],
     }
     const helpMenu: MenuItemConstructorOptions = {

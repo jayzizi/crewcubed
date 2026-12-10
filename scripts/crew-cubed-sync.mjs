@@ -33,6 +33,16 @@ const BRAND_BANS = [
     ['apps/mobile/eas.json', /ascAppId/, "an App Store Connect app id is committed in eas.json"],
 ]
 
+// Blocks hooks into four of Rerun's files with lines that end in this mark. A sync that drops or
+// changes one would leave Blocks half wired, so each file must still hold its count.
+const BLOCKS_MARK = '// [CREW-CUBED] Blocks'
+const BLOCKS_MARKED_LINES = [
+    ['apps/desktop-app/electron.vite.config.ts', 2],
+    ['apps/desktop-app/src/main/coworker-dock.ts', 4],
+    ['apps/desktop-app/src/main/menu.ts', 2],
+    ['apps/desktop-app/src/main/index.ts', 2],
+]
+
 const NATIVE_MOBILE = /^apps\/mobile\/(app\.json|app\.config\.ts|eas\.json|package\.json|modules\/|plugins\/|patches\/|assets\/|locales\/|ios\/|android\/)/
 
 function git(...args) {
@@ -63,6 +73,11 @@ function brandProblems() {
     for (const [file, pattern, meaning] of BRAND_BANS) {
         const text = read(file)
         if (text !== null && pattern.test(text)) problems.push(`${file}: ${meaning}`)
+    }
+    for (const [file, expected] of BLOCKS_MARKED_LINES) {
+        const text = read(file)
+        const found = text === null ? 0 : text.split('\n').filter(line => line.trimEnd().endsWith(BLOCKS_MARK)).length
+        if (found !== expected) problems.push(`${file}: expected ${expected} Blocks line(s) ending in "${BLOCKS_MARK}", found ${found} (see CREW_CUBED_SYNC.md, Blocks)`)
     }
     return problems
 }

@@ -37,7 +37,7 @@ export default defineConfig(() => {
             build: {
                 externalizeDeps: false,
                 rolldownOptions: {
-                    input: { index: resolve(import.meta.dirname, 'src/preload/index.ts') },
+                    input: { index: resolve(import.meta.dirname, 'src/preload/index.ts'), 'crew-blocks': resolve(import.meta.dirname, 'src/preload/crew-blocks.ts') }, // [CREW-CUBED] Blocks
                     output: { format: 'cjs' as const, entryFileNames: '[name].cjs' },
                 },
             },
@@ -64,6 +64,7 @@ export default defineConfig(() => {
                         find: resolve(import.meta.dirname, 'src/renderer/find.html'),
                         server: resolve(import.meta.dirname, 'src/renderer/server.html'),
                         'screen-overlay': resolve(import.meta.dirname, 'src/renderer/screen-overlay.html'),
+                        'crew-blocks': resolve(import.meta.dirname, 'src/renderer/crew-blocks.html'), // [CREW-CUBED] Blocks
                     },
                 },
             },
