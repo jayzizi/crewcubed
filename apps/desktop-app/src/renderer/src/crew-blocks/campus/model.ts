@@ -5,6 +5,7 @@
 
 import { hashedBuddyLook } from '@rerun/ui/iso-grid/buddy-look'
 import { campusFrom, type Campus } from '../../../../shared/crew-blocks/campus'
+import { LOBBY_SPOTS } from '../../../../shared/crew-blocks/routes'
 import { sceneFrom } from '../../../../shared/crew-blocks/scene'
 import { fill, type BlocksStrings } from '../../../../shared/crew-blocks/strings'
 import { HQ_THEME, themeFor } from '../../../../shared/crew-blocks/themes'
@@ -38,7 +39,8 @@ export function campusView(snapshot: Snapshot, strings: BlocksStrings, chiefPict
     const boxLabel = new Map(campus.buildings.map((building) => [building.boxId, building.label]))
 
     const buildings = new Map<string, BuildingInfo>()
-    buildings.set(HQ_KEY, { sign: strings.hq, theme: HQ_THEME, worst: null, hqRooms: campus.hq.floors.map((floor) => HQ_ROOMS[floor]).filter((room): room is HqRoom => !!room) })
+    const lobbyFull = snapshot.pending - LOBBY_SPOTS
+    buildings.set(HQ_KEY, { sign: lobbyFull > 0 ? `${strings.hq} · ${fill(strings.waitingMore, { n: lobbyFull })}` : strings.hq, theme: HQ_THEME, worst: null, hqRooms: campus.hq.floors.map((floor) => HQ_ROOMS[floor]).filter((room): room is HqRoom => !!room) })
     for (const building of campus.buildings) {
         const more = building.overflow.length
         buildings.set(building.key, {
@@ -71,7 +73,10 @@ export function campusView(snapshot: Snapshot, strings: BlocksStrings, chiefPict
         list.push({ key: building.key, label: building.label, floors })
     }
 
-    return { campus, model: { scene, buildings, agents }, tiles, buildings: list, agents: listed }
+    const buildingOf = new Map<string, string>([[CHIEF_ID, HQ_KEY], ...campus.hq.four.map((seat): [string, string] => [seat.agentId, HQ_KEY])])
+    for (const building of campus.buildings) for (const agentId of [...building.seats.map((seat) => seat.agentId), ...building.overflow]) buildingOf.set(agentId, building.key)
+
+    return { campus, model: { scene, buildings, agents, buildingOf, pending: snapshot.pending }, tiles, buildings: list, agents: listed }
 }
 
 export function needsYou(agents: Iterable<ListAgent>): ListAgent[] {

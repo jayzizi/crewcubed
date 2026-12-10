@@ -42,6 +42,11 @@ function load(boxCount, agentCount) {
 }
 const LOADS = { A: load(12, 45), B: load(40, 500) }
 let current = LOADS.A
+let overview = []
+const row = (agentId, sessionId, origin, pending) => {
+    const at = new Date().toISOString()
+    return { agentId, pending, latest: { id: null, agentId, engineSessionId: sessionId, title: 'Hand-off', status: 'working', source: 'agent', updatedAt: at, createdAt: at, originAgentId: origin?.id ?? null, originAgentName: origin?.name ?? null } }
+}
 
 const server = createServer((request, response) => {
     const url = request.url ?? ''
@@ -50,7 +55,7 @@ const server = createServer((request, response) => {
     if (url === '/api/v1/workspaces') return json([{ id: 7, name: 'Acme', slug: 'acme' }])
     if (url === '/api/v1/boxes') return json(current.boxes)
     if (url === '/api/v1/agents') return json(current.agents)
-    if (url === '/api/v1/agents/conversations') return json([])
+    if (url === '/api/v1/agents/conversations') return json(overview)
     if (url.startsWith('/api/')) return void response.writeHead(404).end()
     response.writeHead(200, { 'content-type': 'text/html' }).end('<!doctype html><title>hub</title><p>fixture hub</p>')
 })
@@ -106,6 +111,21 @@ try {
     await expectRows(page, LOADS.A.agents.length)
     await page.waitForTimeout(1500)
     await captures(app, page, 'load-a')
+
+    // A hand-off from Ava 0 to Theo 3, and three requests waiting on a person, on the next overview read.
+    overview = [row('agent-3', 'session-new', { id: 'agent-0', name: 'Ava 0' }, 3)]
+    await page.waitForFunction(() => document.querySelector('[aria-live="polite"]')?.textContent?.includes('→'), null, { timeout: 25000 })
+    const said = await page.textContent('[aria-live="polite"]')
+    console.log(`[e2e] live region: ${said}`)
+    if (said?.replace('\u200b', '') !== 'Ava 0 → Theo 3') failed = true
+    await page.waitForSelector('.campus-pending', { timeout: 25000 })
+    const pendingLine = await page.textContent('.campus-pending')
+    console.log(`[e2e] pending line: ${pendingLine}`)
+    if (pendingLine !== 'Requests waiting on you: 3') failed = true
+    await page.waitForTimeout(1500)
+    console.log(`[e2e] town life: ${JSON.stringify(await page.evaluate(() => window.crewCampusDebug?.life()))}`)
+    await page.screenshot({ path: join(outDir, 'courier.png') })
+    overview = []
 
     await resize(app, 480)
     await page.waitForTimeout(400)

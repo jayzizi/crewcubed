@@ -10,7 +10,7 @@ import type { StatusLook } from '../../../../shared/crew-blocks/types'
 import * as THREE from '../vendor/three.module.min.js'
 import type { AtlasCell } from './atlas'
 
-export type LabelStyle = 'sign' | 'hq-sign' | 'roof' | 'waiting' | 'error' | 'offline' | 'helipad'
+export type LabelStyle = 'sign' | 'hq-sign' | 'roof' | 'waiting' | 'error' | 'offline' | 'helipad' | 'count'
 export type LabelMaker = (text: string, style: LabelStyle) => THREE.Texture
 
 export type HqRoom = 'lobby' | 'mail' | 'lounge'
@@ -30,6 +30,10 @@ export type CampusModel = {
     scene: SceneSpec
     buildings: ReadonlyMap<string, BuildingInfo>
     agents: ReadonlyMap<string, AgentInfo>
+    // The building each agent works in, seated or in its lobby: where its couriers start and end.
+    buildingOf: ReadonlyMap<string, string>
+    // Requests waiting on a person: one courier each in Crew HQ's lobby.
+    pending: number
 }
 
 export type Picked = { kind: 'agent'; agentId: string; point: THREE.Vector3 } | { kind: 'building'; key: string }
@@ -41,6 +45,10 @@ export type CampusScene = {
     update(model: CampusModel): boolean
     setPictures(pages: readonly THREE.Texture[], cells: ReadonlyMap<string, AtlasCell>): void
     faceCamera(camera: THREE.Camera): void
+    // Moves each agent by its status offset this frame; null leaves it at its desk.
+    animate(offset: StatusOffset | null): void
+    // Working screens flicker: 0 is their usual glow, 1 the brightest.
+    flicker(level: number): void
     pick(raycaster: THREE.Raycaster): Picked | null
     agentPoint(agentId: string): THREE.Vector3 | null
     stats(): SceneStats
@@ -50,7 +58,7 @@ export type CampusScene = {
 type Disposable = { dispose(): void }
 
 // Counts and frees what one part of the scene created.
-class Owned {
+export class Owned {
     geometries = new Set<THREE.BufferGeometry>()
     materials = new Set<THREE.Material>()
     textures = new Set<THREE.Texture>()
@@ -76,6 +84,8 @@ class Owned {
 }
 
 const FACE = 1.3
+const NO_OFFSET: [number, number] = [0, 0]
+type StatusOffset = (agentId: string, status: StatusLook) => [number, number] | null
 const SEAT_SIZE = 1.05
 const DESK_H = 0.42
 const STATUS_LOOKS: readonly StatusLook[] = ['working', 'waiting', 'error', 'idle', 'offline']
@@ -472,12 +482,21 @@ export function buildCampus(label: LabelMaker): CampusScene {
 
     const statusOf = (agentId: string): StatusLook => model?.agents.get(agentId)?.status ?? 'idle'
     const seatPoints = () => [...views.values()].flatMap((view) => view.seats)
+    let seatOf = new Map<string, SeatView>()
+    let offsetNow: StatusOffset | null = null
+    let offsetLast = new Set<string>()
+    const matrix = new THREE.Matrix4()
+    const rotation = new THREE.Quaternion()
+    const yAxis = new THREE.Vector3(0, 1, 0)
+    const place = new THREE.Vector3()
+    const size = new THREE.Vector3()
 
     function placePeople(): void {
         for (const { mesh: many } of people.meshes) people.group.remove(many)
         people.meshes = []
         people.owned.dispose()
         const seats = seatPoints()
+        seatOf = new Map(seats.map((seat) => [seat.agentId, seat]))
         const byPage = new Map<number, typeof seats>()
         const buddies: typeof seats = []
         for (const seat of seats) {
@@ -507,21 +526,30 @@ export function buildCampus(label: LabelMaker): CampusScene {
         orientPeople()
     }
 
-    function orientPeople(): void {
-        const matrix = new THREE.Matrix4()
-        const rotation = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), yaw)
-        const points = new Map(seatPoints().map((seat) => [seat.agentId, seat.point]))
+    // `onlyMoved` rewrites just the agents moving now or last frame: the per-frame path of status motion.
+    function orientPeople(onlyMoved = false): void {
+        rotation.setFromAxisAngle(yAxis, yaw)
+        const movedNow = new Set<string>()
         for (const { mesh: many, agents } of people.meshes) {
             const cube = many.geometry === buddyGeometry
+            const scale = cube ? 1 : FACE
+            size.set(scale, scale, scale)
+            let touched = false
             agents.forEach((agentId, i) => {
-                const point = points.get(agentId)!
-                const scale = cube ? 1 : FACE
-                matrix.compose(new THREE.Vector3(point.x, point.y + (cube ? 0.3 : 0.05), point.z), rotation, new THREE.Vector3(scale, scale, scale))
+                const offset = offsetNow?.(agentId, statusOf(agentId)) ?? null
+                if (offset) movedNow.add(agentId)
+                if (onlyMoved && !offset && !offsetLast.has(agentId)) return
+                const point = seatOf.get(agentId)!.point
+                const [dx, dy] = offset ?? NO_OFFSET
+                matrix.compose(place.set(point.x + dx, point.y + dy + (cube ? 0.3 : 0.05), point.z), rotation, size)
                 many.setMatrixAt(i, matrix)
+                touched = true
             })
+            if (!touched) continue
             many.instanceMatrix.needsUpdate = true
-            many.computeBoundingSphere()
+            if (!onlyMoved) many.computeBoundingSphere()
         }
+        offsetLast = movedNow
     }
 
     // Answers whether anything was built or removed, so the caller knows to redraw shadows.
@@ -619,7 +647,7 @@ export function buildCampus(label: LabelMaker): CampusScene {
     }
 
     function agentPoint(agentId: string): THREE.Vector3 | null {
-        const seat = seatPoints().find((found) => found.agentId === agentId)
+        const seat = seatOf.get(agentId)
         return seat ? seat.point.clone().setY(seat.point.y + FACE / 2) : null
     }
 
@@ -651,6 +679,14 @@ export function buildCampus(label: LabelMaker): CampusScene {
             placePeople()
         },
         faceCamera,
+        animate(offset) {
+            if (!offset && offsetLast.size === 0) return
+            offsetNow = offset
+            orientPeople(true)
+        },
+        flicker(level) {
+            kit.screens.working.emissiveIntensity = SCREEN.working[1] * (0.7 + 0.3 * level)
+        },
         pick,
         agentPoint,
         stats,

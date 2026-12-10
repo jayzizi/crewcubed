@@ -5,6 +5,7 @@
 
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { fill, type BlocksStrings } from '../../../shared/crew-blocks/strings'
+import type { Handoff } from '../../../shared/crew-blocks/types'
 import { needsYou, type ListAgent, type ListBuilding } from './campus/model'
 
 type Props = {
@@ -12,7 +13,8 @@ type Props = {
     agents: ReadonlyMap<string, ListAgent>
     strings: BlocksStrings
     selectedId: string | null
-    announcement: string
+    handoffs: readonly Handoff[]
+    pending: number
     reveal: { key: string; at: number } | null
     onSelect(agentId: string): void
 }
@@ -29,7 +31,7 @@ function Row({ agent, strings, selected, onSelect }: { agent: ListAgent; strings
     )
 }
 
-export function CampusList({ buildings, agents, strings, selectedId, announcement, reveal, onSelect }: Props) {
+export function CampusList({ buildings, agents, strings, selectedId, handoffs, pending, reveal, onSelect }: Props) {
     const [query, setQuery] = useState('')
     const listRef = useRef<HTMLDivElement>(null)
     const q = query.trim().toLowerCase()
@@ -52,6 +54,19 @@ export function CampusList({ buildings, agents, strings, selectedId, announcemen
         document.getElementById(`campus-b-${reveal.key}`)?.scrollIntoView({ block: 'start' })
     }, [reveal, q])
 
+    // Read out every hand-off of a new read, once: names are taken when it arrives, and a repeat of
+    // the same words still changes the text (a trailing zero-width space) so it is read again.
+    const [announcement, setAnnouncement] = useState('')
+    const named = useRef({ agents, strings })
+    named.current = { agents, strings }
+    useEffect(() => {
+        if (handoffs.length === 0) return
+        const { agents: byId, strings: words } = named.current
+        const nameOf = (agentId: string | null) => (agentId ? byId.get(agentId)?.name : undefined)
+        const text = handoffs.map((handoff) => fill(words.handoff, { from: nameOf(handoff.fromAgentId) ?? handoff.fromName ?? words.someone, to: nameOf(handoff.toAgentId) ?? words.someone })).join('. ')
+        setAnnouncement((before) => (before === text ? `${text}\u200b` : text))
+    }, [handoffs])
+
     const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
         if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) return
         const rows = [...(listRef.current?.querySelectorAll<HTMLButtonElement>('.campus-row') ?? [])]
@@ -66,11 +81,12 @@ export function CampusList({ buildings, agents, strings, selectedId, announcemen
         <div className="campus-list" ref={listRef} onKeyDown={onKeyDown}>
             <input type="search" className="campus-search" placeholder={strings.search} aria-label={strings.search} value={query} onChange={(event) => setQuery(event.target.value)} />
             <div className="campus-list-scroll">
-                {urgentShown.length > 0 && (
+                {(urgentShown.length > 0 || (pending > 0 && !q)) && (
                     <section aria-labelledby="campus-needs-you">
                         <h2 id="campus-needs-you" className="campus-heading campus-heading-urgent">
                             {strings.needsYou}
                         </h2>
+                        {pending > 0 && !q && <p className="campus-pending">{fill(strings.pending, { n: pending })}</p>}
                         <ul>
                             {urgentShown.map((agent) => (
                                 <Row key={`urgent-${agent.id}`} agent={agent} strings={strings} selected={agent.id === selectedId} onSelect={onSelect} />

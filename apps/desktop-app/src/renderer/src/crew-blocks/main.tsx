@@ -1,7 +1,7 @@
 // [CREW-CUBED] Crew Campus. Added by Crew Cubed to its fork of Rerun (AGPL-3.0-only); not part of Rerun.
 import { StrictMode, useCallback, useEffect, useMemo, useState } from 'react'
 import { createRoot } from 'react-dom/client'
-import { blocksStrings, fill, type BlocksStrings } from '../../../shared/crew-blocks/strings'
+import { blocksStrings, type BlocksStrings } from '../../../shared/crew-blocks/strings'
 import type { CrewBlocksApi, Handoff, Snapshot, WindowStatus } from '../../../shared/crew-blocks/types'
 import { AgentCard } from './AgentCard'
 import { CampusCanvas } from './CampusCanvas'
@@ -88,14 +88,6 @@ function Campus() {
     const view = useMemo(() => (ready ? campusView(snapshot, strings, chiefPicture) : null), [ready, snapshot, strings])
     const selected = selectedId ? (view?.agents.get(selectedId) ?? null) : null
 
-    const announcement = useMemo(() => {
-        const last = handoffs.at(-1)
-        if (!last || !view) return ''
-        const from = (last.fromAgentId && view.agents.get(last.fromAgentId)?.name) || last.fromName || strings.someone
-        const to = view.agents.get(last.toAgentId)?.name ?? strings.someone
-        return fill(strings.handoff, { from, to })
-    }, [handoffs, view, strings])
-
     const onPick = useCallback((picked: Picked) => {
         if (picked.kind === 'agent') return setSelectedId(picked.agentId)
         setListOpen(true)
@@ -118,7 +110,7 @@ function Campus() {
             {view && (
                 <div className={`campus relative min-h-0 flex-1 ${listOpen ? 'list-open' : ''} ${no3d ? 'no-3d' : ''}`}>
                     <div className="campus-stage">
-                        {no3d !== 'none' && <CampusCanvas model={view.model} tiles={view.tiles} status={status} reducedMotion={reducedMotion} dark={dark} focus={focus} onPick={onPick} onUnavailable={onUnavailable} onAvailable={onAvailable} />}
+                        {no3d !== 'none' && <CampusCanvas model={view.model} tiles={view.tiles} status={status} reducedMotion={reducedMotion} dark={dark} focus={focus} handoffs={handoffs} onPick={onPick} onUnavailable={onUnavailable} onAvailable={onAvailable} />}
                         <p className="campus-hint">{strings.hint}</p>
                         {!no3d && card}
                     </div>
@@ -126,7 +118,7 @@ function Campus() {
                         {listOpen ? strings.hideList : strings.showList}
                     </button>
                     <aside className="campus-panel" aria-label={strings.agents} inert={narrow && !listOpen && !no3d}>
-                        <CampusList buildings={view.buildings} agents={view.agents} strings={strings} selectedId={selectedId} announcement={announcement} reveal={reveal} onSelect={select} />
+                        <CampusList buildings={view.buildings} agents={view.agents} strings={strings} selectedId={selectedId} handoffs={handoffs} pending={snapshot?.pending ?? 0} reveal={reveal} onSelect={select} />
                         {no3d && card && <div className="campus-card-inline">{card}</div>}
                     </aside>
                 </div>

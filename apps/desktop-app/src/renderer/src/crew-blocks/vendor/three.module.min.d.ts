@@ -69,6 +69,7 @@ export class Object3D extends EventDispatcher {
     visible: boolean
     castShadow: boolean
     receiveShadow: boolean
+    frustumCulled: boolean
     renderOrder: number
     userData: Record<string, unknown>
     children: Object3D[]
