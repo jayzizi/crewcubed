@@ -20,6 +20,7 @@ const OUR_BRANCH = 'dev'
 // catches a prop Rerun's screens start passing that ours does not take.
 const CREW_CUBED_OWN = [
     'apps/mobile/src/components/orb/ForemanOrb.tsx',
+    'apps/mobile/src/components/auth/AuthBoard.tsx',
 ]
 
 const BRAND_RULES = [
