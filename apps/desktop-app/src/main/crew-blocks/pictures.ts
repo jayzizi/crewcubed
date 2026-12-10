@@ -45,6 +45,13 @@ export function pictureKindOf(imageId: string | null, uploadId: string | null): 
     return uploadId === imageId ? 'upload' : 'cutout'
 }
 
+// Electron's nativeImage only decodes PNG and JPEG, and the hub's library pictures are WebP. A
+// picture it can't read in one of the types the window's Chromium can is passed on as it came (at
+// most MAX_PICTURE_BYTES): the card and the 3D atlas draw it at their own size.
+export function keptAsIs(dataUrl: string): string | null {
+    return /^data:image\/(webp|gif|avif);base64,/.test(dataUrl) ? dataUrl : null
+}
+
 export function cachedPicture(address: string): SizedPicture | null {
     return cache.get(address) ?? null
 }
