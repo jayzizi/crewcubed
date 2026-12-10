@@ -21,6 +21,7 @@ const OUR_BRANCH = 'dev'
 const CREW_CUBED_OWN = [
     'apps/mobile/src/components/orb/ForemanOrb.tsx',
     'apps/mobile/src/components/auth/AuthBoard.tsx',
+    'apps/mobile/src/app/coworker/[id]/look.tsx',
 ]
 
 const BRAND_RULES = [

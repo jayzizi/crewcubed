@@ -30,9 +30,10 @@ key both sides changed differently is left for a person, as is any other file. T
 keep Rerun's change, keep the Crew Cubed name.
 
 A file Crew Cubed replaced whole (`CREW_CUBED_OWN` in the script: the Chief in
-`apps/mobile/src/components/orb/ForemanOrb.tsx`, in place of Rerun's ball, and the group of cube
+`apps/mobile/src/components/orb/ForemanOrb.tsx`, in place of Rerun's ball; the group of cube
 agents in `apps/mobile/src/components/auth/AuthBoard.tsx`, in place of Rerun's board on the sign-in
-screen) keeps Crew Cubed's version
+screen; the phone's coworker Appearance sheet in `apps/mobile/src/app/coworker/[id]/look.tsx`, which
+shows the cube agent a coworker wears and sends to the web to change it) keeps Crew Cubed's version
 when Rerun changes it. Run the mobile typecheck after such a merge: a prop Rerun's screens start
 passing has to be added to ours.
 

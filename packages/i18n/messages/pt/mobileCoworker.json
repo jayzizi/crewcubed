@@ -216,6 +216,8 @@
             "green": "Verde",
             "teal": "Verde-azulado",
             "graphite": "Grafite"
-        }
+        },
+        "cubeHint": "Cada colega usa um dos nossos agentes cubo. Para dar outro a ele, abra o Crew Cubed na web e depois a Aparência deste colega.",
+        "openWeb": "Abrir na web"
     }
 }
