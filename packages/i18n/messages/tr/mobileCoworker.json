@@ -216,6 +216,8 @@
             "green": "Yeşil",
             "teal": "Petrol mavisi",
             "graphite": "Grafit"
-        }
+        },
+        "cubeHint": "Her iş arkadaşı küp ajanlarımızdan birini taşır. Ona başka birini vermek için Crew Cubed'i web'de açın, ardından bu iş arkadaşının Görünüm ayarına gidin.",
+        "openWeb": "Web'de aç"
     }
 }

@@ -216,6 +216,8 @@
             "green": "Grün",
             "teal": "Petrol",
             "graphite": "Graphit"
-        }
+        },
+        "cubeHint": "Jeder Kollege trägt einen unserer Würfel-Agenten. Um ihm einen anderen zu geben, öffne Crew Cubed im Web und dann das Aussehen dieses Kollegen.",
+        "openWeb": "Im Web öffnen"
     }
 }

@@ -12,6 +12,7 @@ import { BUDDY_FACE_CENTER, BuddyFace, buddyBlinks, buddyEyeLine, type FacePart 
 import { BUDDY_GEOMETRY, boxTop, leftWallPlane, roundedDiamond, wallsOutline, type BoxGeometry, type Point } from './geometry'
 import { BuddySticker } from './BuddySticker'
 import { CoworkerPicture } from './CoworkerPicture'
+import { cubeOf } from './cubes'
 import { buddyColor, buddyEyes, buddyMaterial, buddyMouth, hashUnit, MATERIAL_RADIUS, MATERIAL_SIDE, shade, type BuddyEyes, type BuddyLook, type BuddyMaterial, type BuddyMood, type BuddySticker as Sticker, type ChromeTint } from './look'
 import { useBuddyLookOf } from './looks'
 import { ChromeGlints, ChromeTopDefs, ChromeWalls, ClayDents, Fibres, fibresOf, GlassFloor, GlassGlint, KnitDefs, KnitTop, KnitWalls } from './material'
@@ -69,14 +70,14 @@ type AgentBuddyProps = {
 }
 
 // The picture its coworker wears, when it was given one and it loads: the same face as on the web.
-// Else, and always for a look being tried on or a drawing taken for the widgets, the buddy.
+// Else one of Crew Cubed's cube agents, picked from its id. Only a drawing taken for the widgets,
+// which capture an SVG, is still the buddy.
 export function AgentBuddy(props: AgentBuddyProps) {
     const picture = useBuddyLookOf(props.agentId).picture
     const [broken, setBroken] = useState<string | null>(null)
-    if (picture && picture !== broken && !props.look && !props.svgRef) {
-        return <CoworkerPicture uri={picture} mood={props.mood} size={props.size} style={props.style} onError={() => setBroken(picture)} />
-    }
-    return <BuddyDrawing {...props} />
+    if (props.svgRef) return <BuddyDrawing {...props} />
+    if (picture && picture !== broken) return <CoworkerPicture source={picture} mood={props.mood} size={props.size} style={props.style} onError={() => setBroken(picture)} />
+    return <CoworkerPicture source={cubeOf(props.agentId).image} bare mood={props.mood} size={props.size} style={props.style} />
 }
 
 function BuddyDrawing({ agentId, mood = 'idle', size, animated = true, facing = 'left', style, svgRef, look: tried }: AgentBuddyProps) {

@@ -1,4 +1,4 @@
-import { bestEffort, type Box, type CoworkerLook } from '@rerun/contracts'
+import { bestEffort, type Box } from '@rerun/contracts'
 import { router, useLocalSearchParams } from 'expo-router'
 import { useEffect, useState } from 'react'
 import { Alert, Pressable, ScrollView, View } from 'react-native'
@@ -7,11 +7,10 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useTranslations } from 'use-intl'
 
 import { createCoworker, fetchBoard, fetchBoxes } from '@/api/board'
-import { listStickerIcons, shrinkStickerPicture } from '@/api/sticker-icons'
 import { boxForNewCoworker, manageableBoxes, newCoworkerBlocker } from '@/auth/access'
 import { useAuth, useIsWorkspaceAdmin } from '@/auth/AuthProvider'
 import { AgentBuddy } from '@/components/buddy/AgentBuddy'
-import { CoworkerLookChoices, hashedLook, LookActions, previewOf } from '@/components/coworker/CoworkerLookEditor'
+import { hashedLook } from '@/components/coworker/CoworkerLookEditor'
 import { SheetChrome } from '@/components/layout/SheetChrome'
 import { AppText } from '@/components/ui/AppText'
 import { Button } from '@/components/ui/Button'
@@ -27,7 +26,8 @@ import { brand, radius, spacing } from '@/theme/tokens'
 import { webHost } from '@/config/environment'
 
 const NAME_MAX = 60
-const STEPS = ['name', 'look', 'box'] as const
+// Crew Cubed: no look step, a coworker wears one of the cube agents, picked on the web.
+const STEPS = ['name', 'box'] as const
 type Step = (typeof STEPS)[number]
 
 function BoxRow({ box, selected, onPress, divided }: { box: Box; selected: boolean; onPress: () => void; divided: boolean }) {
@@ -45,7 +45,7 @@ function BoxRow({ box, selected, onPress, divided }: { box: Box; selected: boole
     )
 }
 
-// A new coworker in three answers, asked by the coworker itself: its name, its look, the Box it joins
+// A new coworker in two answers, asked by the coworker itself: its name and the Box it joins
 // among the ones the caller manages. Then its chat opens and it asks what it should do, as on the web.
 // Nothing is created before the last button. `box` preselects a Box.
 export default function NewCoworker() {
@@ -61,8 +61,6 @@ export default function NewCoworker() {
     const [name, setName] = useState('')
     // The coworker does not exist yet: its look is read from an id drawn now, and sent as it is shown.
     const [previewId] = useState(() => `new-${Math.random().toString(36).slice(2)}`)
-    const [look, setLook] = useState<CoworkerLook | null>(null)
-    const [drawnIcons, setDrawnIcons] = useState<ReadonlyMap<string, string>>(new Map())
     const [step, setStep] = useState<Step>('name')
     const [creating, setCreating] = useState(false)
     const [failed, setFailed] = useState(false)
@@ -83,9 +81,8 @@ export default function NewCoworker() {
 
     const blocked = newCoworkerBlocker({ failed, manageable: boxes, admin: workspaceAdmin })
     const trimmed = name.trim()
-    const worn = look ?? hashedLook(previewId)
+    const worn = hashedLook(previewId)
     const caller = accessToken && workspaceId ? { accessToken, workspaceId } : null
-    const unreachable = () => Promise.reject(new Error(tCommon('errors.tryAgainShortly')))
     const index = STEPS.indexOf(step)
     const last = index === STEPS.length - 1
     const canGoOn = trimmed.length > 0 && (!last || boxId !== null)
@@ -131,7 +128,7 @@ export default function NewCoworker() {
                 ) : (
                     <>
                         <View style={{ alignItems: 'center', gap: spacing.md }}>
-                            <AgentBuddy agentId={previewId} look={previewOf(worn, drawnIcons)} size={72} mood={trimmed ? 'idle' : 'asleep'} />
+                            <AgentBuddy agentId={previewId} size={72} mood={trimmed ? 'idle' : 'asleep'} />
                             <Animated.View key={step} entering={FadeIn.duration(200)}>
                                 <AppText variant="title" style={{ textAlign: 'center' }}>
                                     {t(`stage.${step}`)}
@@ -141,13 +138,6 @@ export default function NewCoworker() {
 
                         <Animated.View key={`${step}-body`} entering={FadeIn.duration(200)}>
                             {step === 'name' && <TextField id="coworker-name" label={t('nameLabel')} value={name} onChangeText={setName} placeholder={t('namePlaceholder')} maxLength={NAME_MAX} autoFocus onSubmit={next} />}
-                            {step === 'look' && (
-                                <View style={{ gap: spacing.lg }}>
-                                    <LookActions shown={worn} draft={look} onChange={setLook} />
-                                    {/* No page after page of stickers here: Next stays in reach, and the search finds the rest. */}
-                                    <CoworkerLookChoices agentId={previewId} shown={worn} onChange={setLook} iconSvgs={drawnIcons} onIconDrawn={(icon, svg) => setDrawnIcons(known => new Map(known).set(icon, svg))} listIcons={(q, offset) => (caller ? listStickerIcons(caller, q, offset) : unreachable())} shrinkPicture={base64 => (caller ? shrinkStickerPicture(caller, base64) : unreachable())} more={0} />
-                                </View>
-                            )}
                             {step === 'box' && boxes && (
                                 <View style={{ borderRadius: radius.lg, borderCurve: 'continuous', backgroundColor: theme.card, overflow: 'hidden' }}>
                                     {boxes.map((box, row) => (

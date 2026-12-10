@@ -228,6 +228,8 @@
             "green": "Green",
             "teal": "Teal",
             "graphite": "Graphite"
-        }
+        },
+        "cubeHint": "Each coworker wears one of our cube agents. To give it another one, open Crew Cubed on the web, then this coworker's Appearance.",
+        "openWeb": "Open on the web"
     }
 }
