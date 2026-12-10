@@ -11,6 +11,11 @@ export const WEB_ORIGIN = 'https://app.crewcubed.com'
 export const WEB_HOST = 'app.crewcubed.com'
 export const PRIVACY_URL = `${WEB_ORIGIN}/privacy`
 export const TERMS_URL = `${WEB_ORIGIN}/terms`
+// The website people buy from, put where Rerun's strings name rerun.build.
+export const BRAND_SITE = 'crewcubed.com'
+// AGPL-3.0 section 13: people who use the app over a network can get its source.
+export const SOURCE_URL = 'https://github.com/jayzizi/crewcubed'
+export const SOURCE_LICENSE = 'AGPL-3.0'
 
 export const DEFAULT_API_URL = WEB_ORIGIN
 export const DEFAULT_SUPABASE_URL = 'https://sucqmcejnrnvcdnrwhld.supabase.co'

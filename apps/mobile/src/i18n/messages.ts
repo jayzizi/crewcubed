@@ -1,4 +1,4 @@
-import { BRAND_NAME } from '@/config/brand'
+import { BRAND_NAME, BRAND_SITE } from '@/config/brand'
 import { DEFAULT_LOCALE, fillBrand, mergeMessages, type Locale } from '@rerun/i18n'
 
 import enChatErrors from '@rerun/i18n/messages/en/chatErrors.json'
@@ -242,10 +242,10 @@ import viMobileSteps from '@rerun/i18n/messages/vi/mobileSteps.json'
 import viSubRuns from '@rerun/i18n/messages/vi/subRuns.json'
 import viTools from '@rerun/i18n/messages/vi/tools.json'
 
-// `{brand}` and any leftover product name in a pack become Crew Cubed when the pack loads. The
+// `{brand}` and any leftover product name in a pack become Crew Cubed, and rerun.build becomes crewcubed.com, when the pack loads. The
 // source strings stay in @rerun/i18n, shared with the web app.
 function brandTree<T>(value: T): T {
-    if (typeof value === 'string') return value.replaceAll('Rerun', BRAND_NAME) as T
+    if (typeof value === 'string') return value.replaceAll('rerun.build', BRAND_SITE).replaceAll('Rerun', BRAND_NAME) as T
     if (Array.isArray(value)) return value.map(item => brandTree(item)) as T
     if (value !== null && typeof value === 'object') return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, brandTree(item)])) as T
     return value
