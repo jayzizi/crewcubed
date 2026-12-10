@@ -23,7 +23,6 @@ const en = {
     floor: 'Floor {n}',
     coreCrew: 'Core Crew',
     notSeated: 'In the lobby (building full)',
-    openChat: 'Open chat',
     close: 'Close',
     showList: 'Show the list',
     hideList: 'Hide the list',
@@ -33,6 +32,16 @@ const en = {
     someone: 'Someone',
     noWebgl: '3D view is off on this computer.',
     hint: 'Drag to turn, scroll or pinch to zoom.',
+    finishTitle: 'Finish in the main app: {action}',
+    steps: {
+        onBoard: 'In the main app, right-click {name} on the board, then {action}.',
+        newBox: 'In the main app, use {action} at the top of the {list} list.',
+        deleteBox: 'The main app explains what happens to its agents.',
+        greyed: 'If it’s greyed out, the main app tells you why.',
+    },
+    goToMain: 'Go to the main app',
+    cancel: 'Cancel',
+    inMainApp: 'In the main app',
 }
 
 export type BlocksStrings = typeof en

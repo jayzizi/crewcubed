@@ -26,6 +26,7 @@ const api: CrewBlocksApi = {
         return () => ipcRenderer.removeListener(CREW_BLOCKS_EVENTS.windowStatus, listener)
     },
     openAgent: (agentId) => void ipcRenderer.invoke(CREW_BLOCKS_IPC.openAgent, String(agentId)),
+    takeMeThere: (destination) => void ipcRenderer.invoke(CREW_BLOCKS_IPC.takeMeThere, destination),
     locale: () => ipcRenderer.invoke(CREW_BLOCKS_IPC.locale) as Promise<string>,
 }
 
