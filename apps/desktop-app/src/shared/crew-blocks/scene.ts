@@ -15,7 +15,7 @@ export const WALK = CELL / 2 - 1.2
 
 export type Point = readonly [number, number, number]
 
-export type SceneSeat = Seat & { desk: Point }
+type SceneSeat = Seat & { desk: Point }
 
 export type SceneBuilding = {
     key: string
@@ -30,7 +30,7 @@ export type SceneBuilding = {
     hq: boolean
 }
 
-export type Crosswalk = { at: Point; walk: 'ns' | 'ew' }
+type Crosswalk = { at: Point; walk: 'ns' | 'ew' }
 
 export type SceneSpec = {
     buildings: SceneBuilding[]

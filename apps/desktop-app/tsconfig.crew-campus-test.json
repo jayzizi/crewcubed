@@ -1,4 +1,29 @@
 {
     "extends": "./tsconfig.node.json",
-    "include": ["src/env.d.ts", "src/main/**/*", "src/preload/**/*", "src/shared/**/*", "crew-campus-test/**/*", "vitest.crew-campus.config.ts"]
+    "compilerOptions": {
+        "lib": [
+            "ES2023",
+            "DOM",
+            "DOM.Iterable"
+        ],
+        "jsx": "react-jsx",
+        "paths": {
+            "@rerun/cloud/ui-icons": [
+                "../ui/cloud-oss/ui-icons.ts"
+            ],
+            "@rerun/cloud/sticker-icons": [
+                "../ui/cloud-oss/sticker-icons.ts"
+            ]
+        }
+    },
+    "include": [
+        "src/env.d.ts",
+        "src/main/**/*",
+        "src/preload/**/*",
+        "src/shared/**/*",
+        "src/renderer/src/crew-blocks/campus/**/*",
+        "src/renderer/src/crew-blocks/vendor/*.d.ts",
+        "crew-campus-test/**/*",
+        "vitest.crew-campus.config.ts"
+    ]
 }

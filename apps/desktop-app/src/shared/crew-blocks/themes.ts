@@ -3,7 +3,7 @@
 // The office look of each building: floor, walls, desks, rug and wall decor. A Box's look is picked
 // from its id, so it never changes when the Box is renamed. Colours come from the approved mockup.
 
-export type DeskStyle = 'glass' | 'wood' | 'round' | 'steel' | 'standing'
+type DeskStyle = 'glass' | 'wood' | 'round' | 'steel' | 'standing'
 export type DecorKind = 'tv' | 'art' | 'neon' | 'shelf' | 'board' | 'clock' | 'rack'
 export type OfficeTheme = { name: string; floor: number; wall: number; desk: number; deskStyle: DeskStyle; rug: number; decor: readonly DecorKind[] }
 
@@ -21,16 +21,16 @@ export const THEMES: readonly OfficeTheme[] = [
     { name: 'loft', floor: 0xd8d2c4, wall: 0x2f4858, desk: 0xf4f1ea, deskStyle: 'standing', rug: 0xff7a59, decor: ['art', 'board', 'tv', 'neon'] },
 ]
 
-// FNV-1a over the id: the same id gives the same look on every computer.
-function themeIndex(boxId: string): number {
+// FNV-1a: the same text gives the same number on every computer.
+export function fnv1a(text: string): number {
     let hash = 0x811c9dc5
-    for (let i = 0; i < boxId.length; i++) {
-        hash ^= boxId.charCodeAt(i)
+    for (let i = 0; i < text.length; i++) {
+        hash ^= text.charCodeAt(i)
         hash = Math.imul(hash, 0x01000193) >>> 0
     }
-    return hash % THEMES.length
+    return hash
 }
 
 export function themeFor(boxId: string): OfficeTheme {
-    return THEMES[themeIndex(boxId)]
+    return THEMES[fnv1a(boxId) % THEMES.length]
 }

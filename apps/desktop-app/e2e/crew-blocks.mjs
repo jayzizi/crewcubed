@@ -1,8 +1,10 @@
-// [CREW-CUBED] Blocks. Added by Crew Cubed to its fork of Rerun (AGPL-3.0-only); not part of Rerun.
+// [CREW-CUBED] Crew Campus. Added by Crew Cubed to its fork of Rerun (AGPL-3.0-only); not part of Rerun.
 //
-// Blocks drawn from fixture snapshots, with no hub: a local server answers 401 to every /api/v1
-// read, so the window first shows "Signed out", then each fixture is pushed to it the way the main
-// process does. Captures at 480, 768 and 1280 px wide, light and dark.
+// Crew Campus against a fake hub: a local server answers the four GET routes Crew Campus reads from
+// fixtures (load A, then load B), so the window draws the town through the real read path, pictures
+// included. Checks: no console errors, the 3D canvas, every agent in the list, GPU memory flat after
+// 100 pushed snapshots, and a second run without a GPU showing the list only. Captures at 480, 768
+// and 1280 px wide, light and dark.
 //
 //   pnpm --filter rerun-desktop build   (RERUN_DESKTOP_CHANNEL=dev)
 //   node apps/desktop-app/e2e/crew-blocks.mjs [outDir]
@@ -20,65 +22,154 @@ const { _electron: electron } = require('playwright')
 const outDir = process.argv[2] ?? join(DESKTOP_DIR, '../../.context/verify/crew-blocks')
 mkdirSync(outDir, { recursive: true })
 
-const chief = `data:image/png;base64,${readFileSync(join(DESKTOP_DIR, 'src/renderer/src/crew-blocks/chief.png')).toString('base64')}`
+const picture = readFileSync(join(DESKTOP_DIR, 'src/renderer/src/crew-blocks/chief.png'))
+const STATUSES = ['working', 'idle', 'waiting', 'error', 'working', 'idle']
+const NAMES = ['Sales', 'Support', null, 'Marketing', 'Ops', 'Finance', 'Legal', 'Design', 'Hiring', 'Research', 'Success', 'Product']
+const FIRST = ['Ava', 'Max', 'Iris', 'Theo', 'Nina', 'Ruby', 'Zed', 'Lou', 'Kai', 'Mara']
+
+function load(boxCount, agentCount) {
+    const boxes = Array.from({ length: boxCount }, (_, i) => ({ id: `box-${i}`, name: NAMES[i % NAMES.length] ?? null, createdAt: `2026-01-01T00:${String(Math.floor(i / 60)).padStart(2, '0')}:${String(i % 60).padStart(2, '0')}Z` }))
+    const agents = Array.from({ length: agentCount }, (_, i) => ({
+        id: `agent-${i}`,
+        name: `${FIRST[i % FIRST.length]} ${i}`,
+        spaceId: boxes[i % boxCount].id,
+        status: STATUSES[i % STATUSES.length],
+        disabledAt: null,
+        templateId: null,
+        look: i % 4 === 3 ? null : { eyes: 'dot', mouth: 'smile', color: '#3fa7ff', image: { id: `img-${i}`, url: `/coworker-images/${i}.png` } },
+    }))
+    return { boxes, agents }
+}
+const LOADS = { A: load(12, 45), B: load(40, 500) }
+let current = LOADS.A
 
 const server = createServer((request, response) => {
-    if (request.url?.startsWith('/api/')) {
-        response.writeHead(401, { 'content-type': 'application/json' }).end('{"error":"Unauthorized"}')
-        return
-    }
+    const url = request.url ?? ''
+    const json = (body) => response.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify(body))
+    if (url.startsWith('/coworker-images/')) return void response.writeHead(200, { 'content-type': 'image/png', 'content-length': picture.length }).end(picture)
+    if (url === '/api/v1/workspaces') return json([{ id: 7, name: 'Acme', slug: 'acme' }])
+    if (url === '/api/v1/boxes') return json(current.boxes)
+    if (url === '/api/v1/agents') return json(current.agents)
+    if (url === '/api/v1/agents/conversations') return json([])
+    if (url.startsWith('/api/')) return void response.writeHead(404).end()
     response.writeHead(200, { 'content-type': 'text/html' }).end('<!doctype html><title>hub</title><p>fixture hub</p>')
 })
 await new Promise((done) => server.listen(0, '127.0.0.1', done))
 const base = `http://127.0.0.1:${server.address().port}`
 
-const looks = ['working', 'waiting', 'error', 'idle', 'offline']
-function fixture(boxCount, agentCount) {
-    const boxes = Array.from({ length: boxCount }, (_, i) => ({ id: `box-${i}`, name: i === 2 ? null : ['Sales', 'Support', null, 'Marketing', 'Ops', 'Finance', 'Legal', 'Design', 'Hiring', 'Research', 'Success', 'Product'][i], createdAt: `2026-01-${String(i + 1).padStart(2, '0')}T00:00:00Z` }))
-    const agents = Array.from({ length: agentCount }, (_, i) => ({ id: `agent-${i}`, name: ['Ava Reed', 'Max Cole', 'Iris', 'Theo', 'Nina Park', 'Ruby', 'Zed', 'Lou'][i % 8], boxId: boxes[i % boxCount].id, createdOrder: i, status: looks[i % 5], disabled: i % 5 === 4, pictureUrl: i % 3 === 0 ? chief : null }))
-    return { workspaceId: '7', boxes, agents, chief: { status: 'working' }, fetchedAt: new Date().toISOString(), note: null }
+async function launch(extraArgs) {
+    const userData = mkdtempSync(join(tmpdir(), 'crew-campus-e2e-'))
+    const app = await electron.launch({ executablePath: require('electron'), args: [...extraArgs, DESKTOP_DIR], env: { ...process.env, RERUN_DESKTOP_URL: base, RERUN_DESKTOP_USER_DATA: userData } })
+    await app.firstWindow()
+    return app
 }
 
-const userData = mkdtempSync(join(tmpdir(), 'crew-blocks-e2e-'))
-const app = await electron.launch({ executablePath: require('electron'), args: [DESKTOP_DIR], env: { ...process.env, RERUN_DESKTOP_URL: base, RERUN_DESKTOP_USER_DATA: userData } })
-const errors = []
-try {
-    await app.firstWindow()
+async function openCampus(app, errors) {
     const opened = app.waitForEvent('window', (page) => page.url().includes('crew-blocks.html'))
     await app.evaluate(({ Menu }) => Menu.getApplicationMenu()?.getMenuItemById('crew-blocks')?.click())
     const page = await opened
     page.on('console', (message) => message.type() === 'error' && errors.push(message.text()))
     page.on('pageerror', (error) => errors.push(String(error)))
-    await page.waitForSelector('[role="status"]')
-    // Let the window's own reads (on open and on show) finish before fixtures replace their answer.
-    await page.waitForTimeout(2000)
-    await page.screenshot({ path: join(outDir, 'signed-out.png') })
-    console.log(`[e2e] signed-out line: ${await page.textContent('[role="status"]')}`)
+    return page
+}
 
-    const push = (snapshot) => app.evaluate(({ BrowserWindow }, snap) => {
-        const blocks = BrowserWindow.getAllWindows().find((window) => window.webContents.getURL().includes('crew-blocks.html'))
-        blocks?.webContents.send('crew-blocks:event:snapshot', snap)
-    }, snapshot)
+const resize = (app, width) =>
+    app.evaluate(({ BrowserWindow }, w) => {
+        const campus = BrowserWindow.getAllWindows().find((window) => window.webContents.getURL().includes('crew-blocks.html'))
+        campus?.setContentSize(w, Math.round(w * 0.66))
+    }, width)
 
-    for (const [name, snapshot] of [['small', fixture(3, 12)], ['full', fixture(12, 45)], ['tall', fixture(1, 16)]]) {
-        await push(snapshot)
-        for (const theme of ['light', 'dark']) {
-            await page.emulateMedia({ colorScheme: theme })
-            for (const width of [480, 768, 1280]) {
-                await app.evaluate(({ BrowserWindow }, w) => {
-                    const blocks = BrowserWindow.getAllWindows().find((window) => window.webContents.getURL().includes('crew-blocks.html'))
-                    blocks?.setContentSize(w, Math.round(w * 0.66))
-                }, width)
-                await page.waitForTimeout(300)
-                await page.screenshot({ path: join(outDir, `${name}-${theme}-${width}.png`) })
-            }
+async function captures(app, page, name) {
+    for (const theme of ['light', 'dark']) {
+        await page.emulateMedia({ colorScheme: theme })
+        for (const width of [480, 768, 1280]) {
+            await resize(app, width)
+            await page.waitForTimeout(600)
+            await page.screenshot({ path: join(outDir, `${name}-${theme}-${width}.png`) })
         }
     }
-    const buttons = await page.locator('[role="button"]').count()
-    console.log(`[e2e] agent targets drawn on the last town: ${buttons}`)
-    console.log(errors.length ? `[e2e] console errors:\n${errors.join('\n')}` : '[e2e] no console errors')
-    console.log(`[e2e] captures in ${outDir}`)
+    await resize(app, 1280)
+}
+
+const expectRows = async (page, agents) => {
+    await page.waitForFunction((n) => document.querySelectorAll('.campus-list-scroll section:not([aria-labelledby="campus-needs-you"]) .campus-row').length === n, agents + 1, { timeout: 20000 })
+    console.log(`[e2e] list shows all ${agents} agents and the Chief`)
+}
+
+let failed = false
+const errors = []
+const app = await launch([])
+try {
+    const page = await openCampus(app, errors)
+    await page.waitForSelector('.campus-canvas canvas', { timeout: 20000 })
+    console.log('[e2e] 3D canvas present')
+    await expectRows(page, LOADS.A.agents.length)
+    await page.waitForTimeout(1500)
+    await captures(app, page, 'load-a')
+
+    await resize(app, 480)
+    await page.waitForTimeout(400)
+    const closedDrawer = await page.evaluate(() => document.querySelector('.campus-panel')?.hasAttribute('inert'))
+    console.log(`[e2e] closed drawer at 480 px is out of the tab order: ${closedDrawer}`)
+    if (!closedDrawer) failed = true
+    await resize(app, 1280)
+    await page.waitForTimeout(400)
+
+    await page.click('.campus-row[data-agent="agent-2"]')
+    await page.waitForSelector('.campus-card')
+    await page.screenshot({ path: join(outDir, 'card.png') })
+    console.log(`[e2e] card: ${(await page.textContent('.campus-card'))?.replace(/\s+/g, ' ')}`)
+
+    current = LOADS.B
+    await page.close()
+    const reopened = await openCampus(app, errors)
+    await reopened.waitForSelector('.campus-canvas canvas', { timeout: 20000 })
+    await expectRows(reopened, LOADS.B.agents.length)
+    await reopened.waitForTimeout(3000)
+    await captures(app, reopened, 'load-b')
+
+    const snapshot = await reopened.evaluate(() => window.crewBlocks.snapshot())
+    const statusRound = async (from, to) => {
+        for (let i = from; i < to; i++) {
+            const statuses = ['working', 'waiting', 'error', 'idle', 'offline']
+            const next = { ...snapshot, agents: snapshot.agents.map((agent, k) => ({ ...agent, status: statuses[(k + i) % 5] })) }
+            await app.evaluate(({ BrowserWindow }, snap) => {
+                const campus = BrowserWindow.getAllWindows().find((window) => window.webContents.getURL().includes('crew-blocks.html'))
+                campus?.webContents.send('crew-blocks:event:snapshot', snap)
+            }, i === to - 1 ? snapshot : next)
+            await reopened.waitForTimeout(16)
+        }
+        await reopened.waitForTimeout(1500)
+    }
+    // A first round shows every status once, so textures used for the first time are on the GPU.
+    await statusRound(0, 5)
+    const before = await reopened.evaluate(() => window.crewCampusDebug?.memory())
+    await statusRound(0, 100)
+    const after = await reopened.evaluate(() => window.crewCampusDebug?.memory())
+    console.log(`[e2e] GPU memory before ${JSON.stringify(before)}, after 100 snapshots ${JSON.stringify(after)}`)
+    if (!before || before.geometries !== after.geometries || before.textures !== after.textures) failed = true
 } finally {
     await app.close()
+}
+
+// Without a GPU, three.js logs that it couldn't create a WebGL context: that is the expected path.
+const noGpuErrors = []
+const noGpu = await launch(['--disable-gpu', '--disable-software-rasterizer'])
+try {
+    current = LOADS.A
+    const page = await openCampus(noGpu, noGpuErrors)
+    await page.waitForSelector('.campus.no-3d', { timeout: 20000 })
+    await expectRows(page, LOADS.A.agents.length)
+    const note = await page.textContent('[role="status"]')
+    console.log(`[e2e] without a GPU: ${note}`)
+    if (note !== '3D view is off on this computer.') failed = true
+    await captures(noGpu, page, 'no-gpu')
+} finally {
+    await noGpu.close()
     server.close()
 }
+
+const real = [...errors, ...noGpuErrors.filter((text) => !/WebGL context/i.test(text))]
+console.log(real.length ? `[e2e] console errors:\n${real.join('\n')}` : '[e2e] no console errors')
+console.log(`[e2e] captures in ${outDir}`)
+if (failed || real.length) process.exitCode = 1
