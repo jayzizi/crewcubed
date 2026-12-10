@@ -236,6 +236,8 @@
     "endpointUnreachable": "このエンドポイントに接続できませんでした",
     "setDefaultModelFailed": "ワークスペースのデフォルトモデルを設定できませんでした",
     "setBackupModelsFailed": "バックアップモデルを保存できませんでした",
+    "setModelPinFailed": "モデルをピン留めできませんでした",
+    "modelPinsFull": "固定できるモデルは最大 {max} 個です。先にどれかの固定を解除してください。",
     "trialToConnectClaude": "自分のClaudeプランまたはAPIキーを接続するには、無料トライアルを開始してください。",
     "createConnectionFailed": "接続を作成できませんでした",
     "updateConnectionFailed": "接続を更新できませんでした",
@@ -274,6 +276,8 @@
     "activateCoworkerFailed": "このコワーカーを有効にできませんでした",
     "deactivateCoworkerFailed": "このコワーカーをオフにできませんでした",
     "updateCoworkerFailed": "コワーカーを更新できませんでした",
+    "stickerPictureUnreadable": "このファイルは画像として読み込めません。",
+    "stickerPictureTooLarge": "この画像は細かすぎて表示できません。もっとシンプルな画像をお試しください。",
     "updateMcpServersFailed": "MCPサーバーを更新できませんでした",
     "updateCoworkerVariablesFailed": "コワーカーの変数を更新できませんでした",
     "saveCredentialsFailed": "認証情報を保存できませんでした",
@@ -303,6 +307,7 @@
     "browserSitesNeedUpdate": "このワークスペースのマシンは、まだブラウザをサイトのリストに制限できません。次回のアップデートで可能になります。",
     "browserSettingNeedsUpdate": "このワークスペースのマシンは、まだブラウザの Cookie の扱いを変更できません。次回のアップデートで可能になります。",
     "backupsNeedUpdate": "このワークスペースのマシンは、まだコワーカーごとのバックアップモデルを保持できません。次回のアップデートで可能になります。",
+    "readOnlyNeedsUpdate": "このワークスペースのマシンは、まだコワーカーを読み取りだけに制限できません。次回のアップデートで可能になります。",
     "describeSchedule": "タスクを実行するタイミングを説明してください",
     "scheduleNotUnderstood": "そのスケジュールを理解できませんでした。言い換えてみてください。",
     "runScheduleFailed": "スケジュールを実行できませんでした",
@@ -502,7 +507,6 @@
     "noPlanSubscription": "プランのサブスクリプションが見つかりません。",
     "invalidAddonQuantity": "無効なアドオン数量です。",
     "invalidMachineSize": "無効なマシンサイズです。",
-    "machineAfterTrial": "マシンサイズとストレージは有料プランに含まれます。選ぶには今すぐProを開始してください。",
     "machineNotOffered": "このプランではマシンサイズを販売していません。",
     "lifetimeMachineDuringTrial": "アプリのトライアルはまだ継続中です。終了後にマシンサイズを選んでください。",
     "machineDataTooBig": "マシンには{used} GBのデータがあり、{size} GBのディスクには収まりません。先に空き容量を確保してください。",
@@ -748,5 +752,5 @@
     "workspaceModelsNoneAllowed": "少なくとも1つのモデルを許可してください。",
     "modelNotAllowed": "組織はこのワークスペースでこのモデルを提供していません。",
     "organizationModelUnknown": "OpenRouterに{model}という名前のモデルはありません。名前を確認してください。",
-    "readOnlyNeedsUpdate": "このワークスペースのマシンは、まだコワーカーを読み取りだけに制限できません。次回のアップデートで可能になります。"
+    "proAppsBelowAccounts": "このワークスペースは、すでにそれ以上のアカウントを使用しています。先にワークスペースでアカウントを1つ切断してください。"
 }

@@ -49,6 +49,14 @@ function form(): FormData {
     return data
 }
 
+// One picture of the Brand page, as the browser sends it.
+function imageForm(): FormData {
+    const data = new FormData()
+    data.append('folder', 'library')
+    data.append('image', new File([new Uint8Array([0x89, 0x50, 0x4e, 0x47])], 'coworker.png', { type: 'image/png' }))
+    return data
+}
+
 // Every action of the console, what it takes and what it asks of the caller. An action missing here
 // fails the first test: it must say where it stands before it ships.
 const CONSOLE: Record<string, { args: Call; reads?: true; min: 'admin' | 'owner'; workspace: boolean }> = {
@@ -82,6 +90,7 @@ const CONSOLE: Record<string, { args: Call; reads?: true; min: 'admin' | 'owner'
     removeOrganizationTeamMemberAction: { args: (_id, person) => [person], min: 'owner', workspace: false },
     loadOrganizationBrandAction: { args: () => [], reads: true, min: 'admin', workspace: false },
     updateOrganizationBrandAction: { args: () => [form()], min: 'owner', workspace: false },
+    uploadOrganizationCoworkerImageAction: { args: () => [imageForm()], min: 'owner', workspace: false },
     saveOrganizationThemeAction: { args: () => [form()], min: 'owner', workspace: false },
     listOrganizationDomainsAction: { args: () => [], reads: true, min: 'admin', workspace: false },
     addOrganizationDomainAction: { args: () => ['app.acme.com'], min: 'owner', workspace: false },
@@ -101,13 +110,15 @@ const CONSOLE: Record<string, { args: Call; reads?: true; min: 'admin' | 'owner'
     saveOrganizationModelsAction: { args: () => [{ monthlyCapUsd: 50 }], min: 'owner', workspace: false },
     loadWorkspaceModelsAction: { args: id => [id], reads: true, min: 'admin', workspace: true },
     saveWorkspaceModelsAction: { args: id => [id, { settings: null }], min: 'owner', workspace: true },
+    loadWorkspaceProAppsAction: { args: id => [id], reads: true, min: 'admin', workspace: true },
+    saveWorkspaceProAppsAction: { args: id => [id, { whatsapp: 0, linkedin: 0 }, REQUEST], min: 'owner', workspace: true },
 }
 // Open to whoever holds the link, and to the person it was sent to.
 const BY_INVITATION = ['loadOrganizationInvitationAction', 'acceptOrganizationInvitationAction']
 
 const names = Object.keys(CONSOLE)
 // Act on the caller's own organization, whatever they are given.
-const ON_ITSELF = ['inviteOrganizationTeamMemberAction', 'updateOrganizationBrandAction', 'saveOrganizationThemeAction', 'addOrganizationDomainAction', 'setOrganizationEmailDomainAction', 'checkOrganizationEmailDomainAction', 'removeOrganizationEmailDomainAction', 'createOrganizationApiKeyAction', 'saveOrganizationModelsAction', 'saveWorkspaceModelsAction']
+const ON_ITSELF = ['inviteOrganizationTeamMemberAction', 'updateOrganizationBrandAction', 'uploadOrganizationCoworkerImageAction', 'saveOrganizationThemeAction', 'addOrganizationDomainAction', 'setOrganizationEmailDomainAction', 'checkOrganizationEmailDomainAction', 'removeOrganizationEmailDomainAction', 'createOrganizationApiKeyAction', 'saveOrganizationModelsAction', 'saveWorkspaceModelsAction', 'saveWorkspaceProAppsAction']
 const writes = names.filter(name => !CONSOLE[name].reads)
 const onWorkspaces = names.filter(name => CONSOLE[name].workspace)
 const ownerOnly = names.filter(name => CONSOLE[name].min === 'owner')
@@ -326,9 +337,22 @@ describe('an invitation to the team', () => {
 })
 
 describe("the console's What's new", () => {
-    const entry = (slug: string, audience: string, published_at: string | null) => ({ id: slug, slug, title: slug, body_md: 'Body.', image_url: null, image_dark_url: null, dialog_image_url: null, dialog_image_dark_url: null, image_alt: null, audience, published_at })
+    const entry = (slug: string, audience: string, published_at: string | null, level = 'highlight') => ({
+        id: slug,
+        slug,
+        title: slug,
+        body_md: 'Body.',
+        image_url: null,
+        image_dark_url: null,
+        dialog_image_url: null,
+        dialog_image_dark_url: null,
+        image_alt: null,
+        audience,
+        level,
+        published_at,
+    })
 
-    it('reads the entries meant for organizations, never the app’s nor a draft, with the console’s own cursor', async () => {
+    it('reads the announcements meant for organizations, never the app’s, a draft nor a fix, with the console’s own cursor', async () => {
         const seen = '2026-12-01T00:00:00.000Z'
         // Read in the app after every entry here: the console keeps its own cursor.
         Object.assign(world.rows('users').find(row => row.id === ADMIN)!, { signed_up_at: seen, changelog_seen_at: '2026-12-10T00:00:00.000Z', organization_changelog_seen_at: seen })
@@ -337,6 +361,7 @@ describe("the console's What's new", () => {
             entry('for-agencies', 'white_label', '2026-12-03T00:00:00.000Z'),
             entry('for-everyone', 'both', '2026-12-02T00:00:00.000Z'),
             entry('a-draft', 'white_label', null),
+            entry('a-fix', 'both', '2026-12-03T12:00:00.000Z', 'fix'),
         )
         signedIn(ADMIN)
 

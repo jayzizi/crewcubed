@@ -1,7 +1,5 @@
 {
     "loading": "불러오는 중…",
-    "theme": "테마",
-    "language": "언어",
     "signIn": "로그인",
     "purchaseCancelled": "구매가 취소되었어요",
     "help": {
@@ -16,7 +14,9 @@
         "shortcuts": "단축키",
         "installApp": "앱 설치",
         "desktopApp": "데스크톱 앱 받기",
-        "hireExpert": "전문가 고용"
+        "hireExpert": "전문가 고용",
+        "mobileApp": "모바일 앱 받기",
+        "academy": "{brand} Academy"
     },
     "power": {
         "menuItem": "머신 다시 시작",
@@ -81,6 +81,7 @@
     },
     "workspaceMenu": {
         "defaultName": "워크스페이스",
+        "rename": "워크스페이스 이름 바꾸기",
         "summary": {
             "sandbox": "전문가 샌드박스",
             "seats": "{count, plural, other {좌석 #개}}",
@@ -95,8 +96,7 @@
             "settings": "관리자만 워크스페이스 설정을 바꿀 수 있어요",
             "servers": "관리자만 서버를 관리할 수 있어요",
             "billing": "관리자만 결제를 관리할 수 있어요",
-            "auditLog": "관리자만 감사 로그를 볼 수 있어요",
-            "webhooks": "관리자만 웹훅을 관리할 수 있어요"
+            "auditLog": "관리자만 감사 로그를 볼 수 있어요"
         },
         "needsPlan": "무료 체험을 시작하면 사용할 수 있어요",
         "apiKeys": "API 키 및 MCP",
@@ -108,10 +108,7 @@
         "vault": "Vault",
         "vaultSignedOut": "Vault의 앱 하나가 로그아웃되었어요",
         "computers": "컴퓨터",
-        "usage": "사용량",
-        "auditLog": "감사 로그",
         "servers": "서버",
-        "billing": "결제",
         "inviteFriends": "친구 초대",
         "freeMonth": "무료 1개월",
         "newWorkspace": "새 워크스페이스",
@@ -124,7 +121,6 @@
         "publicProfile": "공개 프로필",
         "admin": "관리자",
         "adminPanel": "관리자 패널",
-        "notifications": "알림",
         "account": "계정",
         "signOut": "로그아웃",
         "webhooks": "웹훅"
@@ -287,5 +283,105 @@
         "summary": "<strong>머신 포화 누적 {duration}</strong><extra> (최근 24시간){count, plural, =0 {} other { · 작업 #개 실패}}</extra>",
         "action": "{size} 머신으로 변경",
         "dismiss": "닫기"
+    },
+    "mobileApp": {
+        "title": "모바일 앱 받기",
+        "description": "휴대폰 속 내 동료",
+        "scan": "휴대폰 카메라로 스캔하세요",
+        "qrLabel": "모바일 앱 다운로드 QR 코드",
+        "appStore": "App Store",
+        "playStore": "Google Play"
+    },
+    "academy": {
+        "title": "{brand} Academy",
+        "description": "동료를 더 잘 활용하는 짧은 동영상.",
+        "openOnSite": "Academy 열기",
+        "play": "{title} 재생",
+        "meta": "{topic} · {duration}",
+        "next": "다음 영상",
+        "readGuide": "가이드 읽기",
+        "empty": "아직 동영상이 없습니다.",
+        "loadFailed": "Academy를 불러오지 못했습니다."
+    },
+    "settings": {
+        "title": "설정",
+        "description": "워크스페이스와 내 계정을 한곳에서 관리해요.",
+        "scopes": {
+            "workspace": "워크스페이스",
+            "account": "내 계정"
+        },
+        "entries": {
+            "general": {
+                "label": "일반",
+                "description": "이름, 로고, 언어, 시간대예요."
+            },
+            "members": {
+                "label": "멤버",
+                "description": "워크스페이스에 누가 있고 어떤 역할인지예요."
+            },
+            "billing": {
+                "label": "결제",
+                "description": "요금제, 크레딧, 청구서예요."
+            },
+            "usage": {
+                "label": "사용량",
+                "description": "동료가 하루하루 쓴 내역이에요."
+            },
+            "developers": {
+                "label": "API 및 MCP",
+                "description": "API 키, MCP, 웹훅이에요."
+            },
+            "apiKeys": {
+                "label": "API 키",
+                "title": "API 키 및 MCP",
+                "description": "도구에서 쓸 키와 MCP 서버예요."
+            },
+            "webhooks": {
+                "label": "웹훅",
+                "title": "웹훅",
+                "description": "내 엔드포인트로 보내는 이벤트예요."
+            },
+            "auditLog": {
+                "label": "감사 로그",
+                "description": "누가 무엇을 언제 바꿨는지예요."
+            },
+            "profile": {
+                "label": "프로필",
+                "description": "사진, 이름, 로그인 방법이에요."
+            },
+            "security": {
+                "label": "보안",
+                "description": "2단계 인증, 패스키, 세션이에요."
+            },
+            "emails": {
+                "label": "이메일",
+                "description": "받을 계정 이메일을 고르세요."
+            },
+            "notifications": {
+                "label": "알림",
+                "description": "어떤 알림을 어디로 받을지예요."
+            },
+            "coworkerNotifications": {
+                "label": "동료",
+                "title": "동료 알림",
+                "description": "알림을 받을 만한 일을 고르세요. 바로 저장돼요."
+            },
+            "alerts": {
+                "label": "알림 규칙",
+                "title": "실행 알림",
+                "description": "실행이 실패하거나 승인이 쌓이면 알려드려요."
+            },
+            "preferences": {
+                "label": "환경설정",
+                "description": "언어, 테마, 글자 크기예요."
+            }
+        },
+        "signOut": "로그아웃",
+        "dangerZone": "위험 구역",
+        "sections": {
+            "signIn": "로그인",
+            "display": "화면 표시",
+            "desktop": "데스크톱 앱"
+        }
     }
 }

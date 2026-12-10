@@ -5,154 +5,23 @@ import { vi } from 'vitest'
 
 process.env.RERUN_PORT = '3000'
 
-const state = vi.hoisted(() => ({
-    available: true,
-    calls: [] as Array<[string, ...unknown[]]>,
-    captures: 0,
-    view: () => Buffer.alloc(400),
-    failure: null as Error | null,
-    failAfterCalls: null as number | null,
-    onCall: null as ((name: string) => unknown) | null,
-    screenHolds: 0,
-    browserHolds: 0,
-    openBrowser: false,
-    openBrowserHolds: 0,
-    browserUrls: [] as Array<string | undefined>,
-    apps: [] as string[],
-    sleeps: [] as number[],
-    driving: false,
-    drivingAfterTyped: null as number | null,
-    drivingForPolls: 0,
-    parkLongSleeps: false,
-    browserGate: null as Promise<void> | null,
-    captureGate: null as Promise<void> | null,
-    vaultEnv: {} as Record<string, string>,
-}))
-
-vi.mock('../../vault/runtime.js', () => ({
-    vaultEnvFor: () => state.vaultEnv,
-}))
-
-vi.mock('node:timers/promises', () => ({
-    setTimeout: async (ms: number, _value: unknown, options?: { signal?: AbortSignal }) => {
-        state.sleeps.push(ms)
-        if (state.parkLongSleeps && ms >= 60_000) {
-            await new Promise((_, reject) => options?.signal?.addEventListener('abort', () => reject(new Error('aborted')), { once: true }))
-        }
-        await Promise.resolve()
-        if (options?.signal?.aborted) throw new Error('aborted')
-    },
-}))
-
-vi.mock('../../desktop/control.js', () => {
-    class ControlRefusal extends Error {}
-    const record =
-        (name: string) =>
-        async (_control: unknown, ...args: unknown[]) => {
-            if (state.failure) throw state.failure
-            if (state.failAfterCalls !== null && state.calls.length >= state.failAfterCalls) throw new Error('xdotool is gone')
-            state.calls.push([name, ...args])
-            state.onCall?.(name)
-        }
-    return {
-        ControlRefusal,
-        controlScreen: async (agentId: string, signal?: AbortSignal) => ({ agentId, signal }),
-        captureScreen: async () => {
-            const image = Buffer.from(`shot-${++state.captures}`)
-            await state.captureGate
-            return { image, mediaType: 'image/jpeg', width: 1280, height: 720, view: state.view() }
-        },
-        click: record('click'),
-        drag: record('drag'),
-        movePointer: record('move'),
-        pressKeys: record('key'),
-        scroll: record('scroll'),
-        typeText: record('type'),
-    }
-})
-
-vi.mock('../../desktop/session.js', () => ({
-    computerAvailable: () => state.available,
-    humanDriving: () => state.driving || state.sleeps.filter(ms => ms === 500).length < state.drivingForPolls || (state.drivingAfterTyped !== null && state.calls.filter(([name]) => name === 'type').length >= state.drivingAfterTyped),
-    holdDesktop: () => {
-        state.screenHolds++
-        return () => {
-            state.screenHolds--
-        }
-    },
-}))
-
-vi.mock('../../desktop/takeover.js', () => ({
-    holdOpenBrowser: () => {
-        if (!state.openBrowser) return () => {}
-        state.openBrowserHolds++
-        return () => {
-            state.openBrowserHolds--
-        }
-    },
-    holdBrowser: async (_agentId: string, url?: string) => {
-        state.browserHolds++
-        state.browserUrls.push(url)
-        await state.browserGate
-        return () => {
-            state.browserHolds--
-        }
-    },
-}))
-
-vi.mock('../../desktop/apps.js', () => ({
-    openDesktopApp: async (_agentId: string, app: string) => {
-        state.apps.push(app)
-    },
-}))
+const state = await vi.hoisted(async () => (await import('./__fixtures__/computer-fakes.js')).createComputerState())
+vi.mock('../../vault/runtime.js', async () => (await import('./__fixtures__/computer-fakes.js')).vaultRuntimeMock(state))
+vi.mock('node:timers/promises', async () => (await import('./__fixtures__/computer-fakes.js')).timersMock(state))
+vi.mock('../../desktop/control.js', async () => (await import('./__fixtures__/computer-fakes.js')).controlMock(state))
+vi.mock('../../desktop/session.js', async () => (await import('./__fixtures__/computer-fakes.js')).sessionMock(state))
+vi.mock('../../desktop/takeover.js', async () => (await import('./__fixtures__/computer-fakes.js')).takeoverMock(state))
+vi.mock('../../desktop/apps.js', async () => (await import('./__fixtures__/computer-fakes.js')).appsMock(state))
 
 const { afterEach, beforeEach, describe, expect, it } = await import('vitest')
+const { resetComputerState } = await import('./__fixtures__/computer-fakes.js')
+const { act, build, ctxWith, openApp, releaseAll, settled, toolOf } = await import('./__fixtures__/computer-calls.js')
 const { agentConfigSchema } = await import('../../agents/types.js')
 const { ControlRefusal } = await import('../../desktop/control.js')
-const { agentsOnScreen, computerTools, offersComputer } = await import('./computer.js')
+const { agentsOnScreen, offersComputer } = await import('./computer.js')
 
-type Built = ReturnType<typeof computerTools>
-const open: Built[] = []
-
-function ctxWith(id = 'a1', tools: Record<string, boolean> = {}, extra: Record<string, unknown> = {}, env: Record<string, string> = {}) {
-    return { agent: { id, env, config: agentConfigSchema.parse({ name: 'x', tools: { computer: true, ...tools } }) }, sessionId: 's', ...extra } as any
-}
-
-function build(ctx: any): Built {
-    const built = computerTools(ctx)
-    open.push(built)
-    return built
-}
-
-const act = (built: Built, input: Record<string, unknown>): Promise<any> => (built.tools.computer as any).execute(input, { toolCallId: 'c', messages: [] })
-const openApp = (built: Built, input: Record<string, unknown>): Promise<any> => (built.tools.computer_open_app as any).execute(input, { toolCallId: 'c', messages: [] })
-
-beforeEach(() => {
-    state.available = true
-    state.calls.length = 0
-    state.captures = 0
-    state.view = () => Buffer.alloc(400)
-    state.failure = null
-    state.failAfterCalls = null
-    state.onCall = null
-    state.browserUrls.length = 0
-    state.apps.length = 0
-    state.sleeps.length = 0
-    state.driving = false
-    state.drivingAfterTyped = null
-    state.drivingForPolls = 0
-    state.openBrowser = false
-    state.parkLongSleeps = false
-    state.browserGate = null
-    state.captureGate = null
-    state.vaultEnv = {}
-})
-
-afterEach(() => {
-    for (const built of open.splice(0)) built.release()
-})
-
-const settled = <T>(work: Promise<T>): Promise<T> => work
+beforeEach(() => resetComputerState(state))
+afterEach(releaseAll)
 
 describe('offersComputer', () => {
     const config = (input: Record<string, unknown> = {}) => agentConfigSchema.parse({ name: 'x', tools: { computer: true }, ...input })
@@ -175,7 +44,7 @@ describe('computer', () => {
         const ctx = ctxWith()
         const result = await settled(act(build(ctx), { action: 'screenshot' }))
         expect(result).toEqual({ status: 'done', screenshotId: expect.any(String), screen: [1280, 720] })
-        expect(ctx.screenshots.get(result.screenshotId).image.toString()).toBe('shot-1')
+        expect(ctx.screenshots!.get(result.screenshotId!)!.image.toString()).toBe('shot-1')
         expect(state.calls).toEqual([])
         expect(state.sleeps).toEqual([])
     })
@@ -390,62 +259,6 @@ describe('computer', () => {
         expect(state.calls).toHaveLength(1)
     })
 
-    it('types a long text in pieces and stops where a person takes the screen', async () => {
-        const built = build(ctxWith())
-        const text = 'x'.repeat(100)
-        expect((await settled(act(built, { action: 'type', text }))).status).toBe('done')
-        expect(state.calls.map(([, chunk]) => (chunk as string).length)).toEqual([40, 40, 20])
-        state.calls.length = 0
-        state.drivingAfterTyped = 1
-        expect(await settled(act(built, { action: 'type', text }))).toMatchObject({ status: 'refused', reason: expect.stringContaining('driving your screen') })
-        expect(state.calls).toHaveLength(1)
-    })
-
-    it('types a coworker variable into the page without the value entering the tool call or its result', async () => {
-        const built = build(ctxWith('a1', {}, {}, { ATLANTIC_TOKEN: '839201' }))
-        const result = await settled(act(built, { action: 'type', secret: 'ATLANTIC_TOKEN' }))
-        expect(result.status).toBe('done')
-        expect(state.calls).toEqual([['type', '839201']])
-        expect(JSON.stringify(result)).not.toContain('839201')
-    })
-
-    it('types a variable the Vault gives the coworker the same way', async () => {
-        state.vaultEnv = { BANK_PASSWORD: 'vault-value' }
-        const built = build(ctxWith('a1', {}, {}, { BANK_PASSWORD: 'stale-value' }))
-        expect((await settled(act(built, { action: 'type', secret: 'BANK_PASSWORD' }))).status).toBe('done')
-        expect(state.calls).toEqual([['type', 'vault-value']])
-    })
-
-    it('reads a variable written as ${KEY} like its bare name', async () => {
-        const built = build(ctxWith('a1', {}, {}, { ATLANTIC_TOKEN: '839201' }))
-        expect((await settled(act(built, { action: 'type', secret: '${ATLANTIC_TOKEN}' }))).status).toBe('done')
-        expect(state.calls).toEqual([['type', '839201']])
-    })
-
-    it('refuses a variable that was never filled and points to request_secret', async () => {
-        const built = build(ctxWith('a1', {}, {}, { EMPTY_TOKEN: '' }))
-        for (const secret of ['MISSING_TOKEN', 'EMPTY_TOKEN']) {
-            expect(await settled(act(built, { action: 'type', secret }))).toEqual({ status: 'refused', reason: expect.stringMatching(new RegExp(`${secret}.*request_secret`)) })
-        }
-        expect(state.calls).toEqual([])
-    })
-
-    it('refuses text and secret together instead of guessing which one to type', async () => {
-        const built = build(ctxWith('a1', {}, {}, { ATLANTIC_TOKEN: '839201' }))
-        expect(await settled(act(built, { action: 'type', text: 'hello', secret: 'ATLANTIC_TOKEN' }))).toEqual({ status: 'refused', reason: 'type takes text or secret, not both.' })
-        expect(state.calls).toEqual([])
-    })
-
-    it('types a long secret in pieces and stops where a person takes the screen', async () => {
-        const built = build(ctxWith('a1', {}, {}, { LONG_SECRET: 'y'.repeat(100) }))
-        expect((await settled(act(built, { action: 'type', secret: 'LONG_SECRET' }))).status).toBe('done')
-        expect(state.calls.map(([, chunk]) => (chunk as string).length)).toEqual([40, 40, 20])
-        state.calls.length = 0
-        state.drivingAfterTyped = 1
-        expect(await settled(act(built, { action: 'type', secret: 'LONG_SECRET' }))).toMatchObject({ status: 'refused', reason: expect.stringContaining('driving your screen') })
-        expect(state.calls).toHaveLength(1)
-    })
-
     describe('followed_by', () => {
         const editBlock = { action: 'double_click', coordinate: [10, 20], followed_by: [{ action: 'key', text: 'ctrl+a' }, { action: 'type', text: 'hello' }, { action: 'key', text: 'Escape' }] }
 
@@ -493,13 +306,6 @@ describe('computer', () => {
             expect(await settled(act(built, editBlock))).toEqual({ status: 'failed', reason: expect.stringMatching(/^xdotool is gone Stopped at key, step 2 of 4/) })
         })
 
-        it('types a variable without its value entering the call or its result', async () => {
-            const built = build(ctxWith('a1', {}, {}, { ATLANTIC_TOKEN: '839201' }))
-            const result = await settled(act(built, { action: 'left_click', coordinate: [1, 1], followed_by: [{ action: 'type', secret: 'ATLANTIC_TOKEN' }] }))
-            expect(state.calls.at(-1)).toEqual(['type', '839201'])
-            expect(JSON.stringify(result)).not.toContain('839201')
-        })
-
         it('presses no key once a person has taken the screen', async () => {
             state.drivingAfterTyped = 1
             const result = await settled(act(build(ctxWith()), { action: 'left_click', coordinate: [1, 1], followed_by: [{ action: 'type', text: 'hello' }, { action: 'key', text: 'Tab' }] }))
@@ -524,7 +330,7 @@ describe('computer', () => {
         })
 
         it('takes nothing that needs a look at the screen first, and ten at most', () => {
-            const schema = (build(ctxWith()).tools.computer as any).inputSchema
+            const schema = toolOf(build(ctxWith()), 'computer').inputSchema
             const series = (followed_by: unknown[]) => schema.safeParse({ action: 'left_click', coordinate: [1, 1], followed_by }).success
             expect(series([{ action: 'key', text: 'Tab' }])).toBe(true)
             expect(series([{ action: 'left_click', coordinate: [2, 2] }])).toBe(false)
@@ -562,11 +368,11 @@ describe('computer', () => {
         const first = await settled(act(built, { action: 'screenshot' }))
         const second = await settled(act(built, { action: 'screenshot' }))
         expect(first).toEqual({ status: 'done', screen: [1280, 720], screenshotPath: expect.stringMatching(/rerun-desktop\/screens\/codex-agent\/.+\.jpg$/), next: expect.stringContaining('view_image') })
-        expect(readFileSync(first.screenshotPath).toString()).toBe('shot-1')
+        expect(readFileSync(first.screenshotPath!).toString()).toBe('shot-1')
         expect(second.screenshotPath).not.toBe(first.screenshotPath)
         expect(ctx.screenshots).toBeUndefined()
         built.release()
-        await vi.waitFor(() => expect(existsSync(first.screenshotPath)).toBe(false))
+        await vi.waitFor(() => expect(existsSync(first.screenshotPath!)).toBe(false))
     })
 
     it('drops the files of a stretch codex is done with at the first screenshot of the next one', async () => {
@@ -574,10 +380,10 @@ describe('computer', () => {
         const built = build(ctx)
         const before = await settled(act(built, { action: 'screenshot' }))
         const alsoBefore = await settled(act(built, { action: 'screenshot' }))
-        ctx.screenBudget.nextStretch()
+        ctx.screenBudget!.nextStretch()
         const after = await settled(act(built, { action: 'screenshot' }))
         const alsoAfter = await settled(act(built, { action: 'screenshot' }))
-        expect([before, alsoBefore, after, alsoAfter].map(shot => existsSync(shot.screenshotPath))).toEqual([false, false, true, true])
+        expect([before, alsoBefore, after, alsoAfter].map(shot => existsSync(shot.screenshotPath!))).toEqual([false, false, true, true])
     })
 
     it('tells a run on a CLI to note where it got to once a stretch is used up, since it carries on by itself', async () => {
@@ -586,7 +392,7 @@ describe('computer', () => {
         const built = build(ctx)
         for (let i = 0; i < 60; i++) expect((await settled(act(built, { action: 'screenshot' }))).status).toBe('done')
         expect(await settled(act(built, { action: 'screenshot' }))).toMatchObject({ status: 'refused', reason: expect.stringMatching(/60 screenshots of this stretch.*you carry on by yourself/) })
-        expect(ctx.screenBudget.carriesOn()).toBe(true)
+        expect(ctx.screenBudget!.carriesOn()).toBe(true)
     })
 
     it('tells a run on a CLI whose screen stopped moving to stop there', async () => {
@@ -594,54 +400,12 @@ describe('computer', () => {
         const built = build(ctx)
         for (let i = 0; i < 60; i++) expect((await settled(act(built, { action: 'screenshot' }))).status).toBe('done')
         expect(await settled(act(built, { action: 'screenshot' }))).toMatchObject({ status: 'refused', reason: expect.stringContaining('going in circles') })
-        expect(ctx.screenBudget.carriesOn()).toBe(false)
+        expect(ctx.screenBudget!.carriesOn()).toBe(false)
     })
 
     it('ends a run that would click forever', async () => {
         const built = build(ctxWith())
         for (let i = 0; i < 200; i++) expect((await settled(act(built, { action: 'screenshot' }))).status).toBe('done')
         expect(await settled(act(built, { action: 'screenshot' }))).toMatchObject({ status: 'refused', reason: expect.stringContaining('200 screenshots') })
-    })
-})
-
-describe('computer_open_app', () => {
-    it('opens the browser as a window the run holds open, on the page it asked for', async () => {
-        const built = build(ctxWith())
-        expect((await settled(openApp(built, { app: 'browser', url: 'https://site.example/' }))).status).toBe('done')
-        expect(state.browserUrls).toEqual(['https://site.example/'])
-        expect(state.apps).toEqual(['browser'])
-        expect(state.browserHolds).toBe(1)
-        built.release()
-        expect(state.browserHolds).toBe(0)
-    })
-
-    it('refuses to open the engine itself in the browser, saying so (RER-782)', async () => {
-        const built = build(ctxWith())
-        expect(await settled(openApp(built, { app: 'browser', url: 'http://127.0.0.1:3000/' }))).toEqual({ status: 'refused', reason: expect.stringContaining('is the Rerun engine of this machine') })
-        expect(state.browserHolds).toBe(0)
-        expect(state.browserUrls).toEqual([])
-        expect(state.apps).toEqual([])
-    })
-
-    it('takes only an http(s) page for the browser', () => {
-        const schema = (build(ctxWith()).tools.computer_open_app as any).inputSchema
-        expect(schema.safeParse({ app: 'browser', url: 'https://site.example/' }).success).toBe(true)
-        expect(schema.safeParse({ app: 'browser' }).success).toBe(true)
-        expect(schema.safeParse({ app: 'browser', url: 'file:///etc/passwd' }).success).toBe(false)
-        expect(schema.safeParse({ app: 'browser', url: 'javascript:alert(1)' }).success).toBe(false)
-    })
-
-    it('opens the files and the terminal without holding a browser', async () => {
-        const built = build(ctxWith())
-        await settled(openApp(built, { app: 'files' }))
-        await settled(openApp(built, { app: 'terminal' }))
-        expect(state.apps).toEqual(['files', 'terminal'])
-        expect(state.browserHolds).toBe(0)
-    })
-
-    it('keeps the terminal and the files behind the switches that already govern them', async () => {
-        expect(await settled(openApp(build(ctxWith('a1', { shell: false })), { app: 'terminal' }))).toMatchObject({ status: 'refused', reason: expect.stringContaining('shell tool is disabled') })
-        expect(await settled(openApp(build(ctxWith('a2', { filesystem: false })), { app: 'files' }))).toMatchObject({ status: 'refused', reason: expect.stringContaining('filesystem tool is disabled') })
-        expect(state.apps).toEqual([])
     })
 })

@@ -1,7 +1,5 @@
 {
     "loading": "Laden...",
-    "theme": "Thema",
-    "language": "Taal",
     "signIn": "Inloggen",
     "purchaseCancelled": "Aankoop geannuleerd",
     "help": {
@@ -16,7 +14,9 @@
         "shortcuts": "Sneltoetsen",
         "installApp": "App installeren",
         "desktopApp": "Desktop-app downloaden",
-        "hireExpert": "Een expert inhuren"
+        "hireExpert": "Een expert inhuren",
+        "mobileApp": "Mobiele app downloaden",
+        "academy": "{brand} Academy"
     },
     "power": {
         "menuItem": "Machine herstarten",
@@ -81,6 +81,7 @@
     },
     "workspaceMenu": {
         "defaultName": "Workspace",
+        "rename": "Workspace hernoemen",
         "summary": {
             "sandbox": "Expert-sandbox",
             "seats": "{count, plural, one {# plek} other {# plekken}}",
@@ -92,7 +93,6 @@
         },
         "adminOnly": {
             "apiKeys": "Alleen een admin kan API-sleutels beheren",
-            "webhooks": "Alleen een admin kan webhooks beheren",
             "settings": "Alleen een admin kan de workspace-instellingen wijzigen",
             "servers": "Alleen een admin kan servers beheren",
             "billing": "Alleen een admin kan de facturering beheren",
@@ -109,10 +109,7 @@
         "vault": "Vault",
         "vaultSignedOut": "Een app in de Vault is uitgelogd",
         "computers": "Computers",
-        "usage": "Gebruik",
-        "auditLog": "Auditlog",
         "servers": "Servers",
-        "billing": "Facturatie",
         "inviteFriends": "Vrienden uitnodigen",
         "freeMonth": "Gratis maand",
         "newWorkspace": "Nieuwe workspace",
@@ -125,7 +122,6 @@
         "publicProfile": "Openbaar profiel",
         "admin": "Admin",
         "adminPanel": "Adminpaneel",
-        "notifications": "Meldingen",
         "account": "Account",
         "signOut": "Uitloggen"
     },
@@ -287,5 +283,105 @@
         "summary": "<strong>Machine {duration} overbelast</strong><extra> in de afgelopen 24 uur{count, plural, =0 {} one { · # taak mislukt} other { · # taken mislukt}}</extra>",
         "action": "Overstappen naar {size}",
         "dismiss": "Sluiten"
+    },
+    "mobileApp": {
+        "title": "Mobiele app downloaden",
+        "description": "Je coworkers op je telefoon",
+        "scan": "Scan met de camera van je telefoon",
+        "qrLabel": "QR-code om de mobiele app te downloaden",
+        "appStore": "App Store",
+        "playStore": "Google Play"
+    },
+    "academy": {
+        "title": "{brand} Academy",
+        "description": "Korte video's om meer uit je coworkers te halen.",
+        "openOnSite": "Academy openen",
+        "play": "{title} afspelen",
+        "meta": "{topic} · {duration}",
+        "next": "Hierna",
+        "readGuide": "Lees de gids",
+        "empty": "Nog geen video's.",
+        "loadFailed": "De Academy kon niet worden geladen."
+    },
+    "settings": {
+        "title": "Instellingen",
+        "description": "Je workspace en je account, op één plek.",
+        "scopes": {
+            "workspace": "Workspace",
+            "account": "Mijn account"
+        },
+        "entries": {
+            "general": {
+                "label": "Algemeen",
+                "description": "Naam, logo, taal en tijdzone."
+            },
+            "members": {
+                "label": "Leden",
+                "description": "Wie er in de workspace zit, en welke rol."
+            },
+            "billing": {
+                "label": "Facturatie",
+                "description": "Abonnement, tegoed en facturen."
+            },
+            "usage": {
+                "label": "Gebruik",
+                "description": "Wat de coworkers hebben uitgegeven, dag voor dag."
+            },
+            "developers": {
+                "label": "API & MCP",
+                "description": "API-sleutels, MCP en webhooks."
+            },
+            "apiKeys": {
+                "label": "API-sleutels",
+                "title": "API-sleutels & MCP",
+                "description": "Sleutels en MCP-server voor je tools."
+            },
+            "webhooks": {
+                "label": "Webhooks",
+                "title": "Webhooks",
+                "description": "Events die naar je eigen endpoints worden gestuurd."
+            },
+            "auditLog": {
+                "label": "Auditlog",
+                "description": "Wie wat wanneer heeft gewijzigd."
+            },
+            "profile": {
+                "label": "Profiel",
+                "description": "Je foto, je naam en hoe je inlogt."
+            },
+            "security": {
+                "label": "Beveiliging",
+                "description": "Verificatie in twee stappen, passkeys en sessies."
+            },
+            "emails": {
+                "label": "E-mails",
+                "description": "Kies welke account-e-mails je ontvangt."
+            },
+            "notifications": {
+                "label": "Meldingen",
+                "description": "Wat je bereikt, en waar."
+            },
+            "coworkerNotifications": {
+                "label": "Coworkers",
+                "title": "Coworker-meldingen",
+                "description": "Waarvoor je gestoord mag worden. Wordt meteen opgeslagen."
+            },
+            "alerts": {
+                "label": "Waarschuwingen",
+                "title": "Waarschuwingen voor runs",
+                "description": "Hoor het als runs mislukken of goedkeuringen blijven liggen."
+            },
+            "preferences": {
+                "label": "Voorkeuren",
+                "description": "Taal, thema en tekstgrootte."
+            }
+        },
+        "signOut": "Uitloggen",
+        "dangerZone": "Gevarenzone",
+        "sections": {
+            "signIn": "Inloggen",
+            "display": "Weergave",
+            "desktop": "Desktop-app"
+        }
     }
 }

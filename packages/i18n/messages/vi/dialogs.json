@@ -289,12 +289,24 @@
         "nameTooLong": "Tên tối đa {max} ký tự"
     },
     "newAgent": {
-        "title": "Coworker mới",
-        "description": "Mô tả công việc, hoặc bắt đầu từ một gợi ý hay một mẫu.",
         "headingNamed": "{name} nên làm gì?",
         "heading": "Coworker mới của bạn nên làm gì?",
         "suggestionsForBox": "Hoặc bắt đầu từ gợi ý dành cho {boxName}",
         "model": "Model: {model}"
+    },
+    "newCoworker": {
+        "title": "Coworker mới",
+        "description": "Đặt tên, chọn diện mạo và Box cho coworker. Sau đó coworker sẽ hỏi bạn về công việc ngay trong khung chat.",
+        "nameLabel": "Tên",
+        "namePlaceholder": "Ada",
+        "next": "Tiếp theo",
+        "back": "Quay lại",
+        "create": "Trò chuyện với {name}",
+        "stage": {
+            "name": "Tên tôi là gì?",
+            "look": "Tôi trông thế nào?",
+            "box": "Tôi làm việc ở đâu?"
+        }
     },
     "renameAgent": {
         "title": "Đổi tên coworker",
@@ -354,7 +366,6 @@
     },
     "apiKeys": {
         "title": "Khóa API",
-        "description": "Kết nối Claude Code hoặc bất kỳ ứng dụng khách MCP nào với workspace này.",
         "connectSection": "Kết nối một ứng dụng khách",
         "keysSection": "Khóa",
         "docsLink": "Khóa API",
@@ -418,7 +429,6 @@
     },
     "webhooks": {
         "title": "Webhook",
-        "description": "Gửi sự kiện lượt chạy và phê duyệt đến công cụ của riêng bạn.",
         "adminOnly": "Chỉ quản trị viên mới quản lý được webhook",
         "endpointsSection": "Endpoint",
         "emptyTitle": "Chưa có webhook nào",
@@ -617,17 +627,6 @@
         "confirm": "Dọn sạch"
     },
     "notifications": {
-        "title": "Thông báo",
-        "tabs": {
-            "coworkers": "Coworker",
-            "alerts": "Cảnh báo",
-            "account": "Tài khoản"
-        },
-        "descriptions": {
-            "coworkers": "Những việc đáng để làm phiền bạn. Tự động lưu khi bạn chọn.",
-            "alerts": "Nhận tin khi các lượt chạy thất bại hoặc yêu cầu phê duyệt dồn lại.",
-            "account": "Chọn những email tài khoản bạn muốn nhận."
-        },
         "pickCoworker": "Chọn một coworker"
     },
     "notificationPermission": {
@@ -656,6 +655,7 @@
         "actions": {
             "controlCenter": "Mở trung tâm điều khiển",
             "askRerun": "{named, select, yes {Hỏi {name}, ngoài cuộc trò chuyện} other {Hỏi Chief of Staff của bạn, ngoài cuộc trò chuyện}}",
+            "askRerunAnywhere": "{named, select, yes {Hỏi {name}, từ bất cứ đâu} other {Hỏi Chief of Staff của bạn, từ bất cứ đâu}}",
             "holdToTalk": "{named, select, yes {Nhấn giữ để nói chuyện với {name}} other {Nhấn giữ để nói chuyện với Chief of Staff của bạn}}",
             "searchInPage": "Tìm trong trang",
             "newConversation": "Cuộc trò chuyện mới",

@@ -289,12 +289,24 @@
         "nameTooLong": "请控制在 {max} 个字符以内"
     },
     "newAgent": {
-        "title": "新同事",
-        "description": "描述这份工作，或从建议或模板开始。",
         "headingNamed": "{name} 应该做什么？",
         "heading": "您的新同事应该做什么？",
         "suggestionsForBox": "或从为 {boxName} 挑选的建议开始",
         "model": "模型：{model}"
+    },
+    "newCoworker": {
+        "title": "新同事",
+        "description": "为它取个名字，选个外观，再选一个 Box。接着它会在聊天中问您这份工作的具体内容。",
+        "nameLabel": "名称",
+        "namePlaceholder": "Ada",
+        "next": "下一步",
+        "back": "返回",
+        "create": "与 {name} 聊天",
+        "stage": {
+            "name": "我叫什么名字？",
+            "look": "我长什么样？",
+            "box": "我在哪里工作？"
+        }
     },
     "renameAgent": {
         "title": "重命名同事",
@@ -354,7 +366,6 @@
     },
     "apiKeys": {
         "title": "API 密钥",
-        "description": "将 Claude Code 或任何 MCP 客户端连接到此工作区。",
         "connectSection": "连接客户端",
         "keysSection": "密钥",
         "docsLink": "API 密钥",
@@ -418,7 +429,6 @@
     },
     "webhooks": {
         "title": "Webhook",
-        "description": "将运行和审批事件发送到您自己的工具。",
         "adminOnly": "只有管理员可以管理 Webhook",
         "endpointsSection": "端点",
         "emptyTitle": "还没有 Webhook",
@@ -617,17 +627,6 @@
         "confirm": "清空"
     },
     "notifications": {
-        "title": "通知",
-        "tabs": {
-            "coworkers": "同事",
-            "alerts": "提醒",
-            "account": "账号"
-        },
-        "descriptions": {
-            "coworkers": "哪些事值得打扰您。更改会自动保存。",
-            "alerts": "运行失败或审批积压时通知您。",
-            "account": "选择您要接收哪些账号邮件。"
-        },
         "pickCoworker": "选择一位同事"
     },
     "notificationPermission": {
@@ -656,6 +655,7 @@
         "actions": {
             "controlCenter": "打开控制中心",
             "askRerun": "{named, select, yes {在聊天之外询问 {name}} other {在聊天之外询问您的 Chief of Staff}}",
+            "askRerunAnywhere": "{named, select, yes {随时随地询问 {name}} other {随时随地询问您的 Chief of Staff}}",
             "holdToTalk": "{named, select, yes {按住与 {name} 对话} other {按住与您的 Chief of Staff 对话}}",
             "searchInPage": "在页面中搜索",
             "newConversation": "新对话",

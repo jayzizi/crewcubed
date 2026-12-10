@@ -7,6 +7,7 @@
     "list": {
         "label": "Coworker",
         "search": "Tìm kiếm",
+        "templates": "Mẫu",
         "empty": "Chưa có coworker nào",
         "newBox": "Box mới",
         "emptyBox": "Chưa có coworker",
@@ -15,10 +16,10 @@
     "tile": {
         "more": "Thêm cho {name}",
         "newConversation": "Cuộc trò chuyện mới",
-        "allConversations": "Tất cả cuộc trò chuyện",
         "card": "Thẻ coworker",
         "pin": "Ghim lên đầu",
-        "unpin": "Bỏ ghim"
+        "unpin": "Bỏ ghim",
+        "clearError": "Xóa lỗi"
     },
     "chat": {
         "allConversations": "Tất cả cuộc trò chuyện",

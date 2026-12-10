@@ -1,7 +1,5 @@
 {
     "loading": "جارٍ التحميل...",
-    "theme": "المظهر",
-    "language": "اللغة",
     "signIn": "تسجيل الدخول",
     "purchaseCancelled": "تم إلغاء الشراء",
     "help": {
@@ -16,7 +14,9 @@
         "shortcuts": "الاختصارات",
         "installApp": "تثبيت التطبيق",
         "desktopApp": "احصل على تطبيق سطح المكتب",
-        "hireExpert": "استعن بخبير"
+        "hireExpert": "استعن بخبير",
+        "mobileApp": "احصل على تطبيق الجوال",
+        "academy": "أكاديمية {brand}"
     },
     "power": {
         "menuItem": "إعادة تشغيل الجهاز",
@@ -81,6 +81,7 @@
     },
     "workspaceMenu": {
         "defaultName": "مساحة العمل",
+        "rename": "إعادة تسمية مساحة العمل",
         "summary": {
             "sandbox": "بيئة اختبار الخبير",
             "seats": "{count, plural, zero {لا مقاعد} one {مقعد واحد} two {مقعدان} few {# مقاعد} many {# مقعدًا} other {# مقعد}}",
@@ -95,8 +96,7 @@
             "settings": "وحده المسؤول يمكنه تغيير إعدادات مساحة العمل",
             "servers": "وحده المسؤول يمكنه إدارة الخوادم",
             "billing": "وحده المسؤول يمكنه إدارة الفوترة",
-            "auditLog": "وحده المسؤول يمكنه قراءة سجل التدقيق",
-            "webhooks": "لا يمكن إدارة خطافات الويب إلا لمشرف"
+            "auditLog": "وحده المسؤول يمكنه قراءة سجل التدقيق"
         },
         "needsPlan": "متاح بمجرد بدء تجربتك المجانية",
         "apiKeys": "مفاتيح API و MCP",
@@ -108,10 +108,7 @@
         "vault": "Vault",
         "vaultSignedOut": "تم تسجيل الخروج من أحد تطبيقات Vault",
         "computers": "أجهزة الكمبيوتر",
-        "usage": "الاستخدام",
-        "auditLog": "سجل التدقيق",
         "servers": "الخوادم",
-        "billing": "الفوترة",
         "inviteFriends": "ادعُ أصدقاءك",
         "freeMonth": "شهر مجاني",
         "newWorkspace": "مساحة عمل جديدة",
@@ -124,7 +121,6 @@
         "publicProfile": "الملف العام",
         "admin": "الإدارة",
         "adminPanel": "لوحة الإدارة",
-        "notifications": "الإشعارات",
         "account": "الحساب",
         "signOut": "تسجيل الخروج",
         "webhooks": "خطافات الويب"
@@ -287,5 +283,105 @@
         "summary": "<strong>الجهاز مُثقل لمدة {duration}</strong><extra> خلال آخر 24 ساعة{count, plural, =0 {} zero {} one { · فشلت مهمة واحدة} two { · فشلت مهمتان} few { · فشلت # مهام} many { · فشلت # مهمة} other { · فشلت # مهمة}}</extra>",
         "action": "انتقل إلى {size}",
         "dismiss": "إغلاق"
+    },
+    "mobileApp": {
+        "title": "احصل على تطبيق الجوال",
+        "description": "زملاؤك، على هاتفك",
+        "scan": "امسحه بكاميرا هاتفك",
+        "qrLabel": "رمز QR لتنزيل تطبيق الجوال",
+        "appStore": "App Store",
+        "playStore": "Google Play"
+    },
+    "academy": {
+        "title": "أكاديمية {brand}",
+        "description": "فيديوهات قصيرة لتستفيد أكثر من زملائك.",
+        "openOnSite": "فتح الأكاديمية",
+        "play": "تشغيل {title}",
+        "meta": "{topic} · {duration}",
+        "next": "التالي",
+        "readGuide": "قراءة الدليل",
+        "empty": "لا توجد فيديوهات بعد.",
+        "loadFailed": "تعذّر تحميل الأكاديمية."
+    },
+    "settings": {
+        "title": "الإعدادات",
+        "description": "مساحة عملك وحسابك في مكان واحد.",
+        "scopes": {
+            "workspace": "مساحة العمل",
+            "account": "حسابي"
+        },
+        "entries": {
+            "general": {
+                "label": "عام",
+                "description": "الاسم والشعار واللغة والمنطقة الزمنية."
+            },
+            "members": {
+                "label": "الأعضاء",
+                "description": "من في مساحة العمل ودور كل منهم."
+            },
+            "billing": {
+                "label": "الفوترة",
+                "description": "الخطة والرصيد والفواتير."
+            },
+            "usage": {
+                "label": "الاستخدام",
+                "description": "ما أنفقه الزملاء يومًا بيوم."
+            },
+            "developers": {
+                "label": "API و MCP",
+                "description": "مفاتيح API وMCP وخطافات الويب."
+            },
+            "apiKeys": {
+                "label": "مفاتيح API",
+                "title": "مفاتيح API و MCP",
+                "description": "المفاتيح وخادم MCP لأدواتك."
+            },
+            "webhooks": {
+                "label": "خطافات الويب",
+                "title": "خطافات الويب",
+                "description": "أحداث تُرسل إلى نقاط النهاية الخاصة بك."
+            },
+            "auditLog": {
+                "label": "سجل التدقيق",
+                "description": "من غيّر ماذا ومتى."
+            },
+            "profile": {
+                "label": "الملف الشخصي",
+                "description": "صورتك واسمك وطريقة تسجيل دخولك."
+            },
+            "security": {
+                "label": "الأمان",
+                "description": "التحقق بخطوتين ومفاتيح المرور والجلسات."
+            },
+            "emails": {
+                "label": "البريد الإلكتروني",
+                "description": "اختر رسائل الحساب التي تتلقاها."
+            },
+            "notifications": {
+                "label": "الإشعارات",
+                "description": "ما يصلك وأين."
+            },
+            "coworkerNotifications": {
+                "label": "الزملاء",
+                "title": "إشعارات الزملاء",
+                "description": "ما يستحق مقاطعتك من أجله. يُحفظ تلقائيًا."
+            },
+            "alerts": {
+                "label": "التنبيهات",
+                "title": "تنبيهات التشغيل",
+                "description": "اعرف متى تفشل عمليات التشغيل أو تتراكم الموافقات."
+            },
+            "preferences": {
+                "label": "التفضيلات",
+                "description": "اللغة والمظهر وحجم النص."
+            }
+        },
+        "signOut": "تسجيل الخروج",
+        "dangerZone": "منطقة الخطر",
+        "sections": {
+            "signIn": "تسجيل الدخول",
+            "display": "العرض",
+            "desktop": "تطبيق سطح المكتب"
+        }
     }
 }

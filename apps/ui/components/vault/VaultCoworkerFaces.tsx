@@ -1,8 +1,8 @@
 'use client'
 
 import { useTranslations } from 'next-intl'
+import type { VaultEntryView } from '@rerun/contracts'
 
-import type { VaultEntryView } from '@/app/api/_services/vault.service'
 import { cn } from '@/lib/utils'
 import { AgentBuddy } from '@rerun/ui/iso-grid'
 import { Badge } from '@rerun/ui/primitives'
@@ -12,7 +12,7 @@ export type VaultUsage = Pick<VaultEntryView, 'sharedWithAll' | 'coworkers' | 'h
 
 const SHOWN_FACES = 3
 
-function useUsedByText(): UsedByText {
+export function useUsedByText(): UsedByText {
     const t = useTranslations('vault')
     return {
         everyone: t('row.everyone'),

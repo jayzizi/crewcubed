@@ -21,6 +21,8 @@ import {
     grokSignInPollSchema,
     grokSignInStartSchema,
     connectionUsageSchema,
+    modelPinInputSchema,
+    modelPinsSchema,
     createAiConnectionInputSchema,
     replaceAiConnectionKeyInputSchema,
     setAgentModelSchema,
@@ -29,7 +31,8 @@ import {
 } from './connection.js'
 import { activeRunSchema, agentConversationsOverviewSchema, conversationHitSchema, conversationMessageSchema, conversationPageQuerySchema, conversationPageSchema, generalThreadPageQuerySchema, generalThreadPageSchema, conversationReplyResultSchema, conversationReplySchema, conversationSchema, inboxSchema, markHandledSchema, renameConversationSchema, sessionKindSchema } from './conversation.js'
 import { desktopSocketRequestSchema, desktopSocketSchema, takeoverRequestSchema, takeoverResultSchema } from './desktop.js'
-import { stickerIconSchema } from './coworker-look.js'
+import { coworkerStickerSchema, stickerIconSchema } from './coworker-look.js'
+import { savedCoworkerLookSchema, stickerIconPageQuerySchema, stickerIconPageSchema, stickerPictureSchema } from './sticker-catalog.js'
 import { coworkerFilesSchema } from './file.js'
 import {
     foremanEngineConversationSchema,
@@ -52,7 +55,7 @@ import { paidDataAlwaysAllowSchema } from './paid-data.js'
 import { makePublishedPublicSchema, publishedLinkChangedSchema, publishedLinkReadSchema, publishedPageOpenSchema } from './published.js'
 import { remoteComputerRuleSchema } from './remote-computer.js'
 import { routinesViewSchema, updateRoutineSchema } from './routine.js'
-import { connectTargetSchema, installedServiceSchema, installResultSchema, installServiceInputSchema, mcpServerViewSchema, resolvedServiceSchema, resolveServicesInputSchema, signInClaimSchema } from './service.js'
+import { connectTargetSchema, installedServiceSchema, installResultSchema, installServiceInputSchema, mcpServerViewSchema, resolvedServiceSchema, resolveServicesInputSchema, serviceSearchQuerySchema, serviceSearchResultSchema, signInClaimSchema } from './service.js'
 import { sessionSourceSchema } from './session.js'
 import { skillProposalDecideRequestSchema, skillProposalSchema, skillProposalsListSchema } from './skill-proposal.js'
 import { skillSummariesViewSchema } from './skill.js'
@@ -186,9 +189,15 @@ export const mobileApi = {
     listBoxes: hubEndpoint({ method: 'GET', path: '/api/v1/boxes', response: z.array(boxSchema) }),
     // The icon a coworker's sticker names, in the pack of the install: 404 for a name it does not know.
     getStickerIcon: hubEndpoint({ method: 'GET', path: '/api/v1/sticker-icons/{name}', response: stickerIconSchema, errors: { 404: hubErrorSchema } }),
+    // The icons a sticker is picked from, a page at a time, the popular ones first or the ones `q` finds.
+    listStickerIcons: hubEndpoint({ method: 'GET', path: '/api/v1/sticker-icons', query: stickerIconPageQuerySchema, response: stickerIconPageSchema }),
+    // A picture picked for a sticker, shrunk by the hub: 422 for one it cannot read or that stays too detailed.
+    shrinkStickerPicture: hubEndpoint({ method: 'POST', path: '/api/v1/sticker-pictures', body: stickerPictureSchema, response: coworkerStickerSchema, errors: { 422: hubErrorSchema } }),
 
     getAgent: hubEndpoint({ method: 'GET', path: '/api/v1/agents/{id}', response: agentViewSchema }),
     renameAgent: hubEndpoint({ method: 'PATCH', path: '/api/v1/agents/{id}', body: updateCoworkerSchema, response: 'none' }),
+    // The look as it is saved, never adapted to an older build: what the appearance editor starts from.
+    getAgentLook: hubEndpoint({ method: 'GET', path: '/api/v1/agents/{id}/look', response: savedCoworkerLookSchema }),
     deleteAgent: hubEndpoint({ method: 'DELETE', path: '/api/v1/agents/{id}', response: 'none' }),
     listAgentFiles: hubEndpoint({ method: 'GET', path: '/api/v1/agents/{id}/files', response: coworkerFilesSchema }),
     listAgentServices: hubEndpoint({ method: 'GET', path: '/api/v1/agents/{id}/services', response: z.array(installedServiceSchema) }),
@@ -215,6 +224,8 @@ export const mobileApi = {
     getMcpServer: hubEndpoint({ method: 'GET', path: '/api/v1/agents/{id}/mcp/{name}', response: mcpServerViewSchema }),
     connectMcpServer: hubEndpoint({ method: 'POST', path: '/api/v1/agents/{id}/mcp/{name}/connect', response: connectTargetSchema }),
     claimMcpSignIn: hubEndpoint({ method: 'POST', path: '/api/v1/agents/{id}/mcp/{name}/authorized', body: signInClaimSchema, response: 'none' }),
+    // The catalog an app is added from, each app marked when the coworker already has it.
+    searchServices: hubEndpoint({ method: 'GET', path: '/api/v1/services', query: serviceSearchQuerySchema, response: z.array(serviceSearchResultSchema) }),
     resolveServices: hubEndpoint({ method: 'POST', path: '/api/v1/agents/{id}/services/resolve', body: resolveServicesInputSchema, response: z.array(resolvedServiceSchema) }),
     getService: hubEndpoint({ method: 'GET', path: '/api/v1/agents/{id}/services/{slug}', response: resolvedServiceSchema }),
     installService: hubEndpoint({ method: 'POST', path: '/api/v1/agents/{id}/services/{slug}/install', body: installServiceInputSchema, response: installResultSchema }),
@@ -273,6 +284,7 @@ export const mobileApi = {
     replaceAiConnectionKey: hubEndpoint({ method: 'PUT', path: '/api/v1/ai-connections/{id}/keys', body: replaceAiConnectionKeyInputSchema, response: 'none', errors: NO_PLAN }),
     getAiConnectionUsage: hubEndpoint({ method: 'GET', path: '/api/v1/ai-connections/{id}/usage', response: connectionUsageSchema, errors: NO_PLAN }),
     setWorkspaceDefaultModel: hubEndpoint({ method: 'PUT', path: '/api/v1/ai-connections/default', body: workspaceDefaultInputSchema, response: 'none', errors: NO_PLAN }),
+    setModelPin: hubEndpoint({ method: 'PUT', path: '/api/v1/ai-connections/pins', body: modelPinInputSchema, response: modelPinsSchema }),
     startClaudeSignIn: hubEndpoint({ method: 'POST', path: '/api/v1/ai-connections/claude/start', response: claudeSignInStartSchema, errors: NO_PLAN }),
     finishClaudeSignIn: hubEndpoint({ method: 'POST', path: '/api/v1/ai-connections/claude/finish', body: claudeSignInFinishInputSchema, response: aiConnectionCreatedSchema, errors: NO_PLAN }),
     startCodexSignIn: hubEndpoint({ method: 'POST', path: '/api/v1/ai-connections/codex/start', response: codexSignInStartSchema }),

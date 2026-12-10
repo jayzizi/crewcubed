@@ -20,6 +20,18 @@ The card shows the coworker's name and Box, a thumbnail of its computer, and a d
 | **Activity** | **Monitoring**, **Logs** | Runs, cost, tokens, errors and the detail of every tool call |
 | **Settings** | **General**, **Capabilities**, **Install** | Everything on this page. **Install** shows only to template authors, see [Create a template](/templates/create) |
 
+## Create a coworker
+
+Click **New coworker**, in the board's toolbar or the sidebar, or right-click a Box on the board. The coworker asks you three questions, one after the other:
+
+1. **What's my name?** Type its name, up to 60 characters, then press Enter or click **Next**. Under the field, pick a suggestion to start from a ready-made coworker: it takes that name, the look of its card and its apps, and its job becomes its first message. **Browse templates** opens the template library.
+2. **How do I look?** The same editor as on its card, see [Appearance](#appearance). Click **Next** to keep the look drawn for it.
+3. **Where do I work?** Pick its Box among the ones you manage. Opened from a Box, that Box is already picked, and so is the only one you manage.
+
+**Chat with** and its name creates the coworker on a free cell of that Box and opens its chat. Nothing is created before that. A coworker without a job speaks first: it says hello and asks what you want it to take care of, in the language you read the app in. Your answer becomes its job. A coworker started from a suggestion starts on that suggestion's job instead. **Back** returns to the question before, with your answers kept.
+
+In a workspace with no Box yet, the third question is skipped and the first Box is made as it is for any coworker. In a white label workspace, the second question is skipped: the coworker gets its picture from its card once it exists, see [Coworker images](/organizations#coworker-images). The [iPhone and Android app](/iphone-app) asks the same three questions.
+
 ## The soul
 
 The soul is the coworker system prompt. It is the single most important field: it defines who the coworker is, what it owns, how it works and what it must never do.
@@ -48,7 +60,7 @@ You do not have to write it yourself. A coworker created from a description writ
 - **Access**: who can use and manage the coworker, through its Box. **Manage access** changes it.
 - **Notifications**: **Choose what reaches you** opens your notification settings for this coworker. See [Human in the loop](/agents/human-in-the-loop#notifications).
 
-Click **Save changes** to save the name, the soul and the verbosity; the backups are saved as you change them. **Delete coworker** removes it for good, after you type its name (click the name to copy it, then paste it); **Delete** in its right-click menu, on the board or in the list of the classic view, does the same. Deleting a coworker first stops its running conversations, and those its calls started on other coworkers, so nothing it set off keeps running after it is gone.
+Click **Save changes** to save the name, the soul and the verbosity; the backups are saved as you change them. To change only the name, right-click the coworker on the board or in the list of the classic view (or open the **…** of its line there), pick **Rename** and type the new one. That menu is the same in both places: **New conversation**, **Coworker card**, **Rename**, **Share**, **Duplicate**, **Move to Box** and **Delete**. **Delete coworker** removes it for good, after you type its name (click the name to copy it, then paste it); **Delete** in its right-click menu, on the board or in the list of the classic view, does the same. Deleting a coworker first stops its running conversations, and those its calls started on other coworkers, so nothing it set off keeps running after it is gone.
 
 <Shot src="/images/agents/configure/settings" alt="The General settings of Lead Scout: its name, the Switched on switch, its soul, the verbosity, its access and Save changes" />
 
@@ -60,17 +72,24 @@ A coworker your plan no longer covers stays on the board as inactive in the same
 
 Click the model pill in the message box to change the model. The picker lists:
 
-- **Workspace default**, with the model it stands for. A check marks it when the coworker follows it.
+- **Workspace default**, with the model it stands for. A check on the left marks it when the coworker follows it.
+- **Pinned**, the models you pinned, whatever their provider. See [Pin your models to the top](#pin-your-models-to-the-top).
 - One group per AI connection of the workspace, under its name, with what is left of its credit or of its plan beside it. A brain at the end of each row rates the model's intelligence: the more of its four lines are lit, from the bottom up, the more capable the model. Hover it for the level (**Light**, **Balanced**, **Smart** or **Smartest**, out of 6).
 - **Add a provider**, to connect a **Subscription** (**Claude Pro or Max**, **ChatGPT Plus or Pro**, **SuperGrok**) or an **API key** (Anthropic, OpenAI, Google, OpenRouter, or a **Custom endpoint** for your own model), and **Manage connections**.
 
-When you create a coworker, the model on the left of **Create** is the one it runs by default, its first message included. Leave it on the workspace default and the coworker follows the workspace's default model. The list is the same as in the chat, and you can still change the model afterwards.
+When you create a coworker, the model on the left of **Next**, under its name, is the one it runs by default, its first message included. Leave it on the workspace default and the coworker follows the workspace's default model. The list is the same as in the chat, and you can still change the model afterwards.
 
 Picking a model from the chat changes the model the coworker runs, in every conversation with it, on the web, the desktop app and the [iPhone and Android app](/iphone-app). Pick **Workspace default** to make it follow the workspace again. For a few seconds the pill says **Default for** and the coworker's name, then shows the model again. If the change cannot be saved, the pill goes back to the model the coworker had and a message says why. Only an admin or a manager of the coworker's Box can change its model: for anyone else the rows of the picker are greyed, with the reason when you point at one.
 
+### Pin your models to the top
+
+With several connections, the model you use most can sit far down the list. Point at a model's row and click the pin that shows before its brain: the model moves to **Pinned**, at the top of the list, under **Workspace default**. Pinned models keep the order you pinned them in, each with its provider's logo, and with the connection's name when two connections of one provider are plugged in. Click the pin again to put the model back in its group.
+
+Your pins are your own: nobody else in the workspace sees them, and you find them in the model picker of the chat and of the New coworker dialog, on the web, the desktop app and the [iPhone and Android app](/iphone-app). The model fields of a routine or a trigger, and the workspace default and backup models of **AI providers**, list the models by connection, without pins. In the app, tap the **…** at the end of a model's row, then **Pin to top** or **Unpin**. You can pin up to 20 models: past that, unpin one first. Pinning a model does not change the model a coworker runs, so you can pin models on a coworker whose model you are not allowed to change, and unpin a model greyed out since you pinned it. A pinned model whose connection is removed leaves the list, and comes back if the connection does.
+
 ### Reasoning effort
 
-A model that can think for more or less time has a settings icon on its row. Click it to open **Reasoning** and pick how long the model thinks before it answers. The menu lists the levels that model takes, so it changes from one model to another:
+A model that can think for more or less time has an arrow at the very end of its row, shown when you point at the row. Rest the pointer on the arrow, or click it, to open **Reasoning** and pick how long the model thinks before it answers. The menu lists the levels that model takes, so it changes from one model to another:
 
 | Level | What it does |
 | --- | --- |
@@ -86,7 +105,7 @@ A model that can think for more or less time has a settings icon on its row. Cli
 
 Picking a level also picks that model, and saves the model with its level as the coworker's, for every conversation. The pill shows the level next to the model's name (**Opus 5.5 · Max**), as does the model's row in the picker. Switching the coworker to another model resets its level to **Default**. Through the [API and the MCP tools](/api/tools/agents#update_agent), `update_agent` sets the model and its level in one call, and a new model named without a level keeps the one already saved, brought down to the deepest level the new model takes.
 
-In the [iPhone and Android app](/iphone-app), the same settings icon sits on the model's row of the picker. Tapping a model or a level there sets the coworker's model and level for every conversation with it, as on the web: the model pill of the message box says **Default for** and the coworker's name for a few seconds, and the level shows under the model's name.
+In the [iPhone and Android app](/iphone-app), the levels are in the **…** menu at the end of the model's row of the picker. Tapping a model or a level there sets the coworker's model and level for every conversation with it, as on the web: the model pill of the message box says **Default for** and the coworker's name for a few seconds, and the level shows under the model's name.
 
 #### Levels per model, and what Rerun sends
 
@@ -106,7 +125,7 @@ Each level goes to the provider under the same name, in the field its API or com
 | Google key | Gemini | Low, Medium, High | `thinkingLevel` of the Gemini API |
 | OpenRouter | Claude (except Haiku 4.5), OpenAI and Google models | Low, Medium, High | `reasoning.effort` of the OpenRouter request |
 
-The **Rerun** models, OpenCode and custom endpoints have no settings icon: they run at the level their provider picks.
+The **Rerun** models, OpenCode and custom endpoints have no **Reasoning** levels: they run at the level their provider picks.
 
 <Note>
   Connecting your own subscription or API key needs an active plan or a running trial. The picker offers **Start free trial** or **Subscribe** until then.
@@ -125,7 +144,7 @@ A model running in Ollama on your own computer can run your coworkers through a 
    ```
 
    A quick tunnel like this one gets a new address each time it starts, and the connection stops answering with "Could not reach" until you type the new one. A named tunnel on your own domain keeps its address.
-4. In **AI providers**, click **Add API key**, pick **Custom endpoint** and paste the tunnel's address followed by `/v1` (`https://your-tunnel.trycloudflare.com/v1`). Leave the key empty and click **Connect**. If you typed `http` or left out `/v1`, Rerun finds the address that answers and saves that one.
+4. In **AI providers**, open **API keys**, click the **Custom endpoint** tile and paste the tunnel's address followed by `/v1` (`https://your-tunnel.trycloudflare.com/v1`). Leave the key empty and click **Connect**. If you typed `http` or left out `/v1`, Rerun finds the address that answers and saves that one.
 
 Your computer has to stay on, with Ollama and the tunnel running, for your coworkers to work on it.
 
@@ -141,15 +160,15 @@ Rerun sends these headers with every request to the server: the model list, the 
 
 ### The AI providers dialog
 
-Open the workspace menu and click **AI providers**. Only an admin can change it. The [Chief of Staff](/chief-of-staff#run-your-coworkers-on-your-own-plan) also opens it on a plan, from the card it leaves after your first coworker. The dialog lists:
+Open the workspace menu and click **AI providers**. Only an admin can change it. The [Chief of Staff](/chief-of-staff#run-your-coworkers-on-your-own-plan) also opens it on a plan, from the card it leaves after your first coworker. A menu on the side (tabs on a phone) holds its sections:
 
 | Section | What it holds |
 | --- | --- |
-| **Default model** | What every coworker with no model of its own runs on. Click **Change** to pick another one |
-| **Backups** | Where a coworker carries on when a subscription hits its usage limit, in order. Click **Add backup**, then move or remove each one |
-| **Included** | On Rerun Cloud, the **Rerun** model, paid from the monthly credit of your plan. No key, nothing to set up |
-| **Your subscriptions** | A Claude, ChatGPT or Grok plan you already pay for. Click **Add subscription** and sign in once |
-| **Your API keys** | Your own Anthropic, OpenAI, Google or OpenRouter key, or a custom endpoint. Click **Add API key** |
+| **Routing** | **Default model**: what every coworker with no model of its own runs on, click **Change** to pick another one. **Backups**: where a coworker carries on when a subscription hits its usage limit, in order; click **Add backup**, then move or remove each one. **Last resort**: the **Rerun credit as last resort** switch |
+| **Subscriptions** | A Claude, ChatGPT or Grok plan you already pay for. Your plans, then one tile per provider under **Add subscription**: click one and sign in once |
+| **API keys** | Your own Anthropic, OpenAI, Google or OpenRouter key, or a custom endpoint. Your keys, then one tile per provider under **Add API key** |
+
+Each tile shows the strongest models of its provider. On Rerun Cloud, the foot of the menu shows the **Rerun** model and how much of the monthly credit of your plan is used: click it to open its page, with the credits of the month and **Top up**. No key, nothing to set up.
 
 Open a connection to rename it, sign in again or replace its key, and choose which of its models your coworkers can use. Its page shows them **In the model picker**, as coworkers see it, beside the models **Turned off**. Drag a model from one list to the other to turn it on or off, or click **+** on a turned-off one. Drag the models within the picker to set their order: every model picker lists them in it, and the first one is the model the connection runs when none is named. A subscription's page also shows how much of each of its limits is used and when it resets, at your own local time. Once you sign in again, the conversations its sign-out stopped are no longer in error: they leave **To handle** on their own, as soon as no other account of the same provider is still signed out. A fresh workspace has no default of its own and runs on Rerun. Removing a connection moves every coworker and automation that used it back to the workspace default.
 
@@ -366,7 +385,7 @@ Renaming a coworker moves its handle too: the handle is re-derived from the new 
 
 ## Appearance
 
-Every coworker is drawn as a small character, the same on the board, in the sidebar, in its chat, in the inbox, in notifications and in the iPhone app. Until you choose, its look is drawn from the coworker itself, so two coworkers rarely look alike.
+Every coworker is drawn as a small character, the same on the board, in the sidebar, in its chat, in the inbox, in notifications and in the iPhone app. **New coworker** asks for it as you [create one](#create-a-coworker). Until someone chooses, its look is drawn from the coworker itself, so two coworkers rarely look alike.
 
 Click the character at the top of the coworker's card to change it: it stands up and turns to face you, and the editor opens under it (from the bottom of the screen on a phone), in four tabs, **Color**, **Material**, **Face** (17 eyes and 5 mouths, including none) and **Sticker**. Every choice shows on the character as you make it, and everywhere else at once. **Shuffle** draws a look at random and keeps the sticker, **Default** gives back the one it was born with, without a sticker. A coworker nobody dressed yet says **Customize me!** on its card. Only the managers of its Box can change it: for anyone else the character stays still and says why.
 
@@ -380,6 +399,8 @@ On the board the whole character turns amber while it works, red when it is in e
 
 The iPhone and Android apps draw a free color as it is from the version that knows it; an older version shows the closest of the 8 colors coworkers are born with. On a self-hosted install, that version is the one named in [`MOBILE_IOS_FREE_COLOR_BUILD` and `MOBILE_ANDROID_FREE_COLOR_BUILD`](/self-host/mobile).
 
+In the iPhone and Android apps, open a coworker's details and tap its character, the one with a pencil: **Appearance** opens with the same four tabs and the same choices. Nothing changes until you tap **Save**, and the cross leaves the look as it was. The free color is offered on iPhone only; on Android, pick one of the 13 colors. Under **Sticker**, **Icons** and **Emoji** each have their search field, an emoji typed in the emoji field can be worn as it is, and **Picture** picks an image from your photos, which Rerun shrinks to 64×64 pixels.
+
 From the API, pass `look` to [`update_agent`](/api/tools/agents#update_agent).
 
 ## Duplicate a coworker
@@ -390,7 +411,7 @@ Each trigger of the copy gets a URL of its own, and its scheduled tasks start co
 
 ## Share a coworker
 
-Click **Share** on the coworker card, or in its menu on the board, to send a copy to someone outside the workspace. Pick what travels with it:
+Click **Share** on the coworker card, or in its menu on the board or in the list of the classic view, to send a copy to someone outside the workspace. Pick what travels with it:
 
 - **Memories**
 - **Coworker database**, which is not scanned for secrets

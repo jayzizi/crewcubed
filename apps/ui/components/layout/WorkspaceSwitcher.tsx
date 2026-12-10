@@ -10,7 +10,6 @@ import { useWorkspaceFeatures } from '@/components/workspace/workspace-features'
 import { UpgradePill } from '@rerun/cloud/billing.client'
 import { OrganizationMenuItem } from '@rerun/cloud/organizations.client'
 import { usePaidAppsStore } from '@rerun/cloud/apps.client'
-import type { AppSlug } from '@rerun/cloud/apps'
 import { useEnabledPaidApps } from '@/components/layout/FeatureFlagsProvider'
 import { HelpButton } from '@/components/layout/HelpButton'
 import { WhatsNewMenuItem } from '@/components/layout/ToolbarActions'
@@ -20,8 +19,8 @@ import { WorkspaceMenuApps } from '@/components/layout/workspace-menu/WorkspaceM
 import { WorkspaceMenuBilling } from '@/components/layout/workspace-menu/WorkspaceMenuBilling'
 import { WorkspaceMenuDeveloper } from '@/components/layout/workspace-menu/WorkspaceMenuDeveloper'
 import { WorkspaceMenuDialogs } from '@/components/layout/workspace-menu/WorkspaceMenuDialogs'
-import { WorkspaceMenuFooter } from '@/components/layout/workspace-menu/WorkspaceMenuFooter'
-import { WorkspaceMenuHeader } from '@/components/layout/workspace-menu/WorkspaceMenuHeader'
+import { WorkspaceMenuAccount } from '@/components/layout/workspace-menu/WorkspaceMenuAccount'
+import { keepEscapeForName, WorkspaceMenuHeader } from '@/components/layout/workspace-menu/WorkspaceMenuHeader'
 import { WorkspaceMenuMachine } from '@/components/layout/workspace-menu/WorkspaceMenuMachine'
 import { WorkspaceMenuRoles } from '@/components/layout/workspace-menu/WorkspaceMenuRoles'
 import { WorkspaceMenuWorkspaces } from '@/components/layout/workspace-menu/WorkspaceMenuWorkspaces'
@@ -30,7 +29,7 @@ import { PRICING_ICONS, switchableWorkspaces } from '@/components/layout/Workspa
 import { Stripes, useIsMobile } from '@rerun/ui/primitives'
 import { useNeedsPlanToConnect } from '@/components/connections/NoPlanNotice'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
-import { BILLING_ENABLED, isLifetimePlan, isWorkspaceApiEntitled } from '@rerun/cloud/billing'
+import { BILLING_ENABLED, isLifetimePlan } from '@rerun/cloud/billing'
 import { useBrainProposalCount } from '@/hooks/useBrainProposalCount'
 import { useIsAdmin } from '@/hooks/useIsAdmin'
 import { useIsTemplateAuthor } from '@/hooks/useIsTemplateAuthor'
@@ -40,29 +39,9 @@ import { useIsWorkspaceAdmin, useSession } from '@/supabase/session/SessionProvi
 import { ChevronDownIcon } from '@/lib/icons'
 import { cn } from '@/lib/utils'
 import { abortWorkspaceSwitch, beginWorkspaceSwitch, enterActiveWorkspace } from '@/lib/workspace/workspace-switch'
-import { Fragment, useEffect, useState } from 'react'
+import { Fragment, useState } from 'react'
 import { toast } from 'sonner'
 import { useTranslations } from 'next-intl'
-
-// An app joins the Apps section of the menu with its first account: counted by the layout, and again
-// each time the menu opens or a dialog connects or removes one. Kept in this file: its swallowed
-// failures are frozen here by the `rerun/no-floating-catch` ratchet.
-function usePaidAppsCountedByMenu(paidApps: AppSlug[], sandbox: boolean) {
-    const appAccounts = usePaidAppsStore(s => s.accountCounts)
-    const appsRevision = usePaidAppsStore(s => s.revision)
-    const refreshAppAccounts = usePaidAppsStore(s => s.refreshAccountCount)
-
-    useEffect(() => {
-        if (sandbox || appsRevision === 0) return
-        for (const slug of paidApps) refreshAppAccounts(slug).catch(() => {})
-    }, [paidApps, sandbox, appsRevision, refreshAppAccounts])
-
-    function refreshAppsInMenu() {
-        if (!sandbox) for (const slug of paidApps) refreshAppAccounts(slug).catch(() => {})
-    }
-
-    return { appAccounts, refreshAppsInMenu }
-}
 
 // `column`: at the top of the Simple view's list, in the flow, alone: help and the offer sit at its foot.
 export function WorkspaceSwitcher({ placement = 'corner' }: { placement?: 'corner' | 'column' }) {
@@ -96,13 +75,10 @@ export function WorkspaceSwitcher({ placement = 'corner' }: { placement?: 'corne
     const credit = useRerunCredit()
     const isMobile = useIsMobile()
     const [switching, setSwitching] = useState(false)
-    const { appAccounts, refreshAppsInMenu } = usePaidAppsCountedByMenu(paidApps, workspace?.is_sandbox ?? true)
 
     if (!workspace) return null
 
     const isExpert = user?.account_role === 'expert'
-    const apiEntitled = isWorkspaceApiEntitled(workspace)
-    const apiPaused = managed && !apiEntitled
     const needsPlanReason = manager ? tManaged('reason', { manager: manager.name }) : t('needsPlan')
     const sorted = switchableWorkspaces(workspaces)
     const activeIndex = Math.max(0, sorted.findIndex(w => w.id === workspace.id))
@@ -149,12 +125,12 @@ export function WorkspaceSwitcher({ placement = 'corner' }: { placement?: 'corne
 
     const workspaceItemsSection = (
         <>
-            <WorkspaceMenuMachine features={features} whiteLabel={whiteLabel} needsPlan={needsPlan} needsPlanReason={needsPlanReason} workspaceAdmin={workspaceAdmin} brainProposals={brainProposals} vaultSignedOut={vaultSignedOut} />
-            <WorkspaceMenuDeveloper features={features} workspaceAdmin={workspaceAdmin} apiEntitled={apiEntitled} apiPaused={apiPaused} managed={managed} needsPlanReason={needsPlanReason} onOpenServers={() => setServersOpen(true)} />
-            <WorkspaceMenuBilling manager={manager} sandbox={workspace.is_sandbox} workspaceAdmin={workspaceAdmin} billingFeature={features.billing} canRefer={canRefer} />
+            <WorkspaceMenuMachine features={features} whiteLabel={whiteLabel} needsPlan={needsPlan} needsPlanReason={needsPlanReason} brainProposals={brainProposals} vaultSignedOut={vaultSignedOut} />
+            <WorkspaceMenuDeveloper workspaceAdmin={workspaceAdmin} onOpenServers={() => setServersOpen(true)} />
+            <WorkspaceMenuBilling workspaceAdmin={workspaceAdmin} canRefer={canRefer} />
             <WhatsNewMenuItem />
-            {!workspace.is_sandbox && <WorkspaceMenuApps apps={paidApps} countedByMenu={appAccounts} onOpen={slug => openApp(slug)} />}
             <OrganizationMenuItem offer={!managed && !workspace.is_sandbox} />
+            {!workspace.is_sandbox && <WorkspaceMenuApps apps={paidApps} onOpen={slug => openApp(slug)} />}
         </>
     )
 
@@ -175,7 +151,7 @@ export function WorkspaceSwitcher({ placement = 'corner' }: { placement?: 'corne
         />
     )
 
-    const footerSection = <WorkspaceMenuFooter onSignOut={signOut} />
+    const footerSection = <WorkspaceMenuAccount onSignOut={signOut} />
 
     // From the workspace and what runs on it to the person using it. The other workspaces hang off the header.
     const sections = (listInPlace ? [headerSection, workspacesSection] : [headerSection, workspaceItemsSection, rolesSection, footerSection]).filter(Boolean)
@@ -190,7 +166,6 @@ export function WorkspaceSwitcher({ placement = 'corner' }: { placement?: 'corne
                     if (!open) return setSwitching(false)
                     void refreshBrainProposals()
                     refreshVaultSignedOut()
-                    refreshAppsInMenu()
                 }}
             >
                 {placement === 'column' ? (
@@ -217,6 +192,7 @@ export function WorkspaceSwitcher({ placement = 'corner' }: { placement?: 'corne
                     align="start"
                     side="bottom"
                     className="w-64 max-h-[calc(100dvh-5rem)] overflow-y-auto"
+                    onEscapeKeyDown={keepEscapeForName}
                 >
                     {sections.map((section, index) => (
                         <Fragment key={index}>
@@ -237,7 +213,6 @@ export function WorkspaceSwitcher({ placement = 'corner' }: { placement?: 'corne
             <WorkspaceMenuDialogs
                 features={features}
                 workspaceName={name}
-                workspaceAdmin={workspaceAdmin}
                 isExpert={isExpert}
                 activeIcon={activeIcon}
                 paidApps={paidApps}

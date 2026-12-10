@@ -1,7 +1,5 @@
 {
     "loading": "טוען...",
-    "theme": "ערכת נושא",
-    "language": "שפה",
     "signIn": "התחברות",
     "purchaseCancelled": "הרכישה בוטלה",
     "help": {
@@ -16,7 +14,9 @@
         "shortcuts": "קיצורי מקלדת",
         "installApp": "להתקין את האפליקציה",
         "desktopApp": "להוריד את אפליקציית המחשב",
-        "hireExpert": "לשכור מומחה"
+        "hireExpert": "לשכור מומחה",
+        "mobileApp": "להוריד את האפליקציה לנייד",
+        "academy": "האקדמיה של {brand}"
     },
     "power": {
         "menuItem": "להפעיל מחדש את המכונה",
@@ -81,6 +81,7 @@
     },
     "workspaceMenu": {
         "defaultName": "סביבת עבודה",
+        "rename": "שינוי שם סביבת העבודה",
         "summary": {
             "sandbox": "Sandbox של מומחה",
             "seats": "{count, plural, one {מושב אחד} two {שני מושבים} other {# מושבים}}",
@@ -95,8 +96,7 @@
             "settings": "רק מנהל יכול לשנות את הגדרות סביבת העבודה",
             "servers": "רק מנהל יכול לנהל שרתים",
             "billing": "רק מנהל יכול לנהל את החיוב",
-            "auditLog": "רק מנהל יכול לקרוא את יומן הביקורת",
-            "webhooks": "רק מנהל יכול לנהל וובהוקים"
+            "auditLog": "רק מנהל יכול לקרוא את יומן הביקורת"
         },
         "needsPlan": "זמין כשתקופת הניסיון החינמית שלך מתחילה",
         "apiKeys": "מפתחות API ו-MCP",
@@ -108,10 +108,7 @@
         "vault": "Vault",
         "vaultSignedOut": "אפליקציה ב-Vault מנותקת",
         "computers": "מחשבים",
-        "usage": "שימוש",
-        "auditLog": "יומן ביקורת",
         "servers": "שרתים",
-        "billing": "חיוב",
         "inviteFriends": "להזמין חברים",
         "freeMonth": "חודש חינם",
         "newWorkspace": "סביבת עבודה חדשה",
@@ -124,7 +121,6 @@
         "publicProfile": "פרופיל ציבורי",
         "admin": "ניהול",
         "adminPanel": "לוח ניהול",
-        "notifications": "התראות",
         "account": "חשבון",
         "signOut": "להתנתק",
         "webhooks": "וובהוקים"
@@ -287,5 +283,105 @@
         "summary": "<strong>המכונה עמוסה מדי במשך {duration}</strong><extra> ב-24 השעות האחרונות{count, plural, =0 {} one { · משימה אחת נכשלה} two { · שתי משימות נכשלו} other { · # משימות נכשלו}}</extra>",
         "action": "לעבור למכונה {size}",
         "dismiss": "לסגור"
+    },
+    "mobileApp": {
+        "title": "להוריד את האפליקציה לנייד",
+        "description": "העמיתים שלך, בטלפון שלך",
+        "scan": "לסרוק במצלמה של הטלפון",
+        "qrLabel": "קוד QR להורדת האפליקציה לנייד",
+        "appStore": "App Store",
+        "playStore": "Google Play"
+    },
+    "academy": {
+        "title": "האקדמיה של {brand}",
+        "description": "סרטונים קצרים כדי להפיק יותר מהעמיתים שלך.",
+        "openOnSite": "פתיחת האקדמיה",
+        "play": "הפעלת {title}",
+        "meta": "{topic} · {duration}",
+        "next": "הבא בתור",
+        "readGuide": "קריאת המדריך",
+        "empty": "עדיין אין סרטונים.",
+        "loadFailed": "לא ניתן לטעון את האקדמיה."
+    },
+    "settings": {
+        "title": "הגדרות",
+        "description": "סביבת העבודה והחשבון שלך, במקום אחד.",
+        "scopes": {
+            "workspace": "סביבת העבודה",
+            "account": "החשבון שלי"
+        },
+        "entries": {
+            "general": {
+                "label": "כללי",
+                "description": "שם, לוגו, שפה ואזור זמן."
+            },
+            "members": {
+                "label": "חברים",
+                "description": "מי נמצא בסביבת העבודה, ומה התפקיד שלו."
+            },
+            "billing": {
+                "label": "חיוב",
+                "description": "תוכנית, קרדיט וחשבוניות."
+            },
+            "usage": {
+                "label": "שימוש",
+                "description": "כמה העמיתים הוציאו, יום אחרי יום."
+            },
+            "developers": {
+                "label": "API ו-MCP",
+                "description": "מפתחות API, MCP ו-Webhooks."
+            },
+            "apiKeys": {
+                "label": "מפתחות API",
+                "title": "מפתחות API ו-MCP",
+                "description": "מפתחות ושרת MCP לכלים שלך."
+            },
+            "webhooks": {
+                "label": "וובהוקים",
+                "title": "וובהוקים",
+                "description": "אירועים שנשלחים לנקודות הקצה שלך."
+            },
+            "auditLog": {
+                "label": "יומן ביקורת",
+                "description": "מי שינה מה, ומתי."
+            },
+            "profile": {
+                "label": "פרופיל",
+                "description": "התמונה והשם שלך ואיך אתה מתחבר."
+            },
+            "security": {
+                "label": "אבטחה",
+                "description": "אימות דו-שלבי, מפתחות גישה והתחברויות פעילות."
+            },
+            "emails": {
+                "label": "אימיילים",
+                "description": "לבחור אילו אימיילים של החשבון לקבל."
+            },
+            "notifications": {
+                "label": "התראות",
+                "description": "מה מגיע אליך, ולאן."
+            },
+            "coworkerNotifications": {
+                "label": "עמיתים",
+                "title": "התראות עמיתים",
+                "description": "על מה שווה להפריע לך. נשמר תוך כדי."
+            },
+            "alerts": {
+                "label": "התרעות",
+                "title": "התרעות הרצה",
+                "description": "לדעת מתי הרצות נכשלות או אישורים מצטברים."
+            },
+            "preferences": {
+                "label": "העדפות",
+                "description": "שפה, ערכת נושא וגודל טקסט."
+            }
+        },
+        "signOut": "להתנתק",
+        "dangerZone": "אזור מסוכן",
+        "sections": {
+            "signIn": "התחברות",
+            "display": "תצוגה",
+            "desktop": "אפליקציית מחשב"
+        }
     }
 }

@@ -289,12 +289,24 @@
         "nameTooLong": "Houd het onder {max} tekens"
     },
     "newAgent": {
-        "title": "Nieuwe coworker",
-        "description": "Beschrijf de taak, of begin met een suggestie of een template.",
         "headingNamed": "Wat moet {name} doen?",
         "heading": "Wat moet je nieuwe coworker doen?",
         "suggestionsForBox": "Of begin met een suggestie voor {boxName}",
         "model": "Model: {model}"
+    },
+    "newCoworker": {
+        "title": "Nieuwe coworker",
+        "description": "Geef je coworker een naam, een uiterlijk en een Box. Daarna vraagt die je in de chat naar het werk.",
+        "nameLabel": "Naam",
+        "namePlaceholder": "Ada",
+        "next": "Volgende",
+        "back": "Terug",
+        "create": "Chat met {name}",
+        "stage": {
+            "name": "Hoe heet ik?",
+            "look": "Hoe zie ik eruit?",
+            "box": "Waar werk ik?"
+        }
     },
     "renameAgent": {
         "title": "Naam van coworker wijzigen",
@@ -354,7 +366,6 @@
     },
     "apiKeys": {
         "title": "API-sleutels",
-        "description": "Koppel Claude Code of een andere MCP-client aan deze workspace.",
         "connectSection": "Client koppelen",
         "keysSection": "Sleutels",
         "docsLink": "API-sleutels",
@@ -418,7 +429,6 @@
     },
     "webhooks": {
         "title": "Webhooks",
-        "description": "Stuur gebeurtenissen over runs en goedkeuringen naar je eigen tools.",
         "adminOnly": "Alleen een admin kan webhooks beheren",
         "endpointsSection": "Endpoints",
         "emptyTitle": "Nog geen webhook",
@@ -617,17 +627,6 @@
         "confirm": "Leegmaken"
     },
     "notifications": {
-        "title": "Meldingen",
-        "tabs": {
-            "coworkers": "Coworkers",
-            "alerts": "Waarschuwingen",
-            "account": "Account"
-        },
-        "descriptions": {
-            "coworkers": "Waarvoor je gestoord mag worden. Wordt meteen opgeslagen.",
-            "alerts": "Hoor het als runs mislukken of goedkeuringen blijven liggen.",
-            "account": "Kies welke account-e-mails je ontvangt."
-        },
         "pickCoworker": "Kies een coworker"
     },
     "notificationPermission": {
@@ -656,6 +655,7 @@
         "actions": {
             "controlCenter": "Controlecentrum openen",
             "askRerun": "{named, select, yes {{name} iets vragen, buiten een chat} other {Je Chief of Staff iets vragen, buiten een chat}}",
+            "askRerunAnywhere": "{named, select, yes {{name} iets vragen, waar je ook bent} other {Je Chief of Staff iets vragen, waar je ook bent}}",
             "holdToTalk": "{named, select, yes {Ingedrukt houden om met {name} te praten} other {Ingedrukt houden om met je Chief of Staff te praten}}",
             "searchInPage": "Zoeken op de pagina",
             "newConversation": "Nieuw gesprek",

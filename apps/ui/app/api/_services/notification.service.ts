@@ -15,7 +15,7 @@ import { suppressesErrorEmail } from '@/lib/notifications/budget-notice'
 import { recipientLocale } from '@/lib/i18n/recipient-locale'
 import { ALERT_STATE_OF_KIND, awaitedApp, holdsARun, incidentMessage, opensConversation } from '@/lib/notifications/incident-email'
 import { incidentKeyFor, resolvedIncidentKeysFor } from '@/lib/notifications/incidents'
-import { agentReplyOf, automatedRunOutcome, automatedRunReport, completionStatus, isQuietCompletion, isRunCompletion, isSilentRoutineEnd, limitResumesAt, storedKind, type StoredNotification } from '@/lib/notifications/inbound'
+import { agentReplyOf, automatedRunOutcome, automatedRunReport, completionStatus, endsWell, isCancelled, isQuietCompletion, isRunCompletion, isSilentRoutineEnd, limitResumesAt, storedKind, type StoredNotification } from '@/lib/notifications/inbound'
 import { coworkerRuleOf, normalizeNotificationPrefs } from '@/lib/notifications/prefs'
 import { isPresent } from '@/lib/notifications/presence'
 import { emailReasonSentence } from '@/lib/notifications/reason-copy'
@@ -35,7 +35,8 @@ import { ensureSessionRow } from './chat.service'
 import { attempted, sendWithinCap } from './email-cap.service'
 import { recordAgentReply } from './session-preview.service'
 import { alertOnRunEnd } from './run-alert.service'
-import { participantIdOf, recordSessionParticipant, writeNotificationPrefs } from './notification-audience.service'
+import { participantIdOf, recordSessionParticipant } from './notification-audience.service'
+import { readMembersNotificationPrefs, writeNotificationPrefs } from './notification-prefs.service'
 import { loadPresence } from './presence.service'
 import { authenticateEngineToken } from './workspace-engine.service'
 import { ensureForemanAgentRow } from '@/lib/foreman/agent-row'
@@ -251,10 +252,6 @@ export async function liftLimitPause(workspaceId: number, engineAgentId: string,
     if (agent.kind === 'foreman') for (const row of updated ?? []) await copyToShippedForemanRow(row.id)
 }
 
-function isCancelled(notification: StoredNotification): boolean {
-    return (notification.metadata as { status?: unknown } | null)?.status === 'cancelled'
-}
-
 async function applySessionStatus(supabase: ServiceRoleClient, agent: { id: string; kind: AgentKind } | null, notification: StoredNotification): Promise<void> {
     const status = completionStatus(notification)
     const agentId = agent?.id
@@ -273,9 +270,19 @@ async function applySessionStatus(supabase: ServiceRoleClient, agent: { id: stri
         // Postgres does not fail an UPDATE that matches nothing, so an unmirrored session would
         // silently keep whatever status it ends up with.
         else if (count === 0 && status !== 'idle') console.warn('[notification] no session row for', { agentId, engineSessionId: notification.sessionId, status })
+        if (agent.kind !== 'foreman' && endsWell(notification)) await releaseEarlierErrors(supabase, agentId)
     } catch (err) {
         console.error('[notification] failed to update session status', err)
     }
+}
+
+// An error says how a coworker is doing only while it is the last thing it did, as the Chief of Staff
+// reads it (teamMemberStatus): a run that ended well puts its conversations in error behind it, which
+// would otherwise stay red until someone opened each of them (RER-884). The Chief of Staff keeps its
+// own: each conversation of its is one member's, and another member's run says nothing about it.
+async function releaseEarlierErrors(supabase: ServiceRoleClient, agentId: string): Promise<void> {
+    const { error } = await supabase.from('sessions').update<SessionUpdate>({ status: 'idle' }).eq('agent_id', agentId).eq('status', 'error')
+    if (error) console.error('[notification] failed to release the earlier errors', error)
 }
 
 // A schedule or a trigger opens its session under the routine's name, and every run of it would
@@ -320,9 +327,14 @@ async function resolveAudience(supabase: ServiceRoleClient, workspaceId: number,
             ? (memberships ?? []).filter(m => m.user_id === session?.owner_user_id)
             : await membersReachingBox(supabase, workspaceId, agent?.space_id ?? null, memberships ?? [])
     const memberIds = new Set(reaching.map(m => m.user_id))
-    const [{ data: participants }, { data: users }] = await Promise.all([
+    const [{ data: participants }, members] = await Promise.all([
         session ? selectMany(supabase, 'session_participants', ['user_id'] as const, { session_id: session.id }, { column: 'last_message_at', ascending: false }) : Promise.resolve({ data: [] }),
-        memberIds.size ? selectMany(supabase, 'users', ['id', 'email_notification_prefs'] as const, { id: [...memberIds] }) : Promise.resolve({ data: [] }),
+        // Unread settings reach nobody: the account's in their place would send what a workspace turned
+        // off, and the owner's follow below would write them over its settings there.
+        readMembersNotificationPrefs(supabase, workspaceId, [...memberIds]).catch((err: unknown): RoutedMember[] => {
+            console.error('[notification] failed to read the settings of the members', workspaceId, err)
+            return []
+        }),
     ])
 
     const claimed = notification.metadata?.authorId
@@ -341,7 +353,6 @@ async function resolveAudience(supabase: ServiceRoleClient, workspaceId: number,
 
     const slug = notification.metadata?.scheduleSlug ?? notification.metadata?.triggerSlug
     const event: RoutedEvent = { agentId: agent?.address ?? null, kind: notification.kind, source, authorId, participantIds, taskSlug: typeof slug === 'string' ? slug : null }
-    const members = (users ?? []).map(u => ({ id: u.id, prefs: u.email_notification_prefs }))
     return { event, source, members: await withOwnerFollow(workspaceId, event, members), conversationId: session?.id ?? null }
 }
 
@@ -354,7 +365,7 @@ async function withOwnerFollow(workspaceId: number, event: RoutedEvent, members:
         if (!member) return members
         const prefs = normalizeNotificationPrefs(member.prefs)
         const followed = { ...prefs, coworkers: { ...prefs.coworkers, [event.agentId]: { ...coworkerRuleOf(prefs, event.agentId), follow: true } } }
-        await writeNotificationPrefs(member.id, followed)
+        await writeNotificationPrefs(member.id, workspaceId, followed)
         return members.map(m => (m.id === member.id ? { ...m, prefs: followed } : m))
     } catch (err) {
         console.error('[notification] failed to hand the scheduled task to the owner', err)

@@ -7,6 +7,7 @@
     "list": {
         "label": "同事",
         "search": "搜尋",
+        "templates": "範本",
         "empty": "還沒有同事",
         "newBox": "新增 Box",
         "emptyBox": "沒有同事",
@@ -15,10 +16,10 @@
     "tile": {
         "more": "{name} 的更多選項",
         "newConversation": "新對話",
-        "allConversations": "所有對話",
         "card": "同事卡片",
         "pin": "置頂",
-        "unpin": "取消置頂"
+        "unpin": "取消置頂",
+        "clearError": "清除錯誤"
     },
     "chat": {
         "allConversations": "所有對話",

@@ -88,7 +88,8 @@
         "organizationModelUnknown": "An agency typed the id of an AI model that OpenRouter does not list. {model} is that id, like anthropic/claude-sonnet-4.5: keep it as it is.",
         "twoStepSetupUncertain": "Shown when turning two-step verification on failed half way and could not be undone: the account may ask for a second step the person never got backup codes for, so they must reach support before signing out.",
         "coworkerSwitchedOffByHand": "Shown in the chat when someone sends a message to a coworker a member switched off by hand.",
-        "coworkerInactiveNoSlot": "Shown in the chat when someone sends a message to a coworker the plan switched off because it has no free coworker slot."
+        "coworkerInactiveNoSlot": "Shown in the chat when someone sends a message to a coworker the plan switched off because it has no free coworker slot.",
+        "proAppsBelowAccounts": "Said to an agency that tries to give a client workspace fewer WhatsApp/LinkedIn accounts than the client has already connected."
     },
     "generic": "Something went wrong. Please try again.",
     "notAuthenticated": "Not authenticated",
@@ -327,6 +328,8 @@
     "endpointUnreachable": "Could not reach this endpoint",
     "setDefaultModelFailed": "Failed to set the workspace default model",
     "setBackupModelsFailed": "Failed to save the backup models",
+    "setModelPinFailed": "Failed to pin the model",
+    "modelPinsFull": "You can pin up to {max} models. Unpin one first.",
     "trialToConnectClaude": "Start your free trial to connect your own Claude plan or API key.",
     "createConnectionFailed": "Failed to create the connection",
     "updateConnectionFailed": "Failed to update the connection",
@@ -365,6 +368,8 @@
     "activateCoworkerFailed": "Failed to activate this coworker",
     "deactivateCoworkerFailed": "Failed to switch off this coworker",
     "updateCoworkerFailed": "Failed to update coworker",
+    "stickerPictureUnreadable": "This file can't be read as a picture.",
+    "stickerPictureTooLarge": "This picture is too detailed to print. Try a simpler one.",
     "updateMcpServersFailed": "Failed to update MCP servers",
     "updateCoworkerVariablesFailed": "Failed to update coworker variables",
     "saveCredentialsFailed": "Could not save the credentials",
@@ -594,7 +599,6 @@
     "noPlanSubscription": "No plan subscription found.",
     "invalidAddonQuantity": "Invalid add-on quantity.",
     "invalidMachineSize": "Invalid machine size.",
-    "machineAfterTrial": "Machine sizes and storage come with the paid plan. Start Pro now to pick one.",
     "machineNotOffered": "Machine sizes are not sold on this plan.",
     "lifetimeMachineDuringTrial": "Your app trial is still running. Pick a machine size once it ends.",
     "machineDataTooBig": "Your machine holds {used} GB, too much for a {size} GB disk. Free some space first.",
@@ -839,5 +843,6 @@
     "organizationModelKeyMissing": "Add an OpenRouter key before using it.",
     "workspaceModelsNoneAllowed": "Allow at least one model.",
     "modelNotAllowed": "Your organization does not offer this model in this workspace.",
-    "organizationModelUnknown": "OpenRouter has no model named {model}. Check its name."
+    "organizationModelUnknown": "OpenRouter has no model named {model}. Check its name.",
+    "proAppsBelowAccounts": "This workspace already uses more accounts than that. Disconnect one in the workspace first."
 }

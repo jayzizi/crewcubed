@@ -5,14 +5,13 @@ import { z } from 'zod'
 import type { WorkspaceContext } from '@/app/api/_auth/ownership'
 import type { Database } from '@/app/api/database.types'
 import type { ServiceRegistry } from '@/lib/services/registry'
-import { CONTRACT_WORKSPACE, callRoute, contractContext, contractSessionUser, expectContract } from '@/test/mobile-contract'
+import { CONTRACT_WORKSPACE, callRoute, contractContext, expectContract } from '@/test/mobile-contract'
 import { shippedIosAgentModelsSchema, shippedIosAgentViewSchema } from '@/test/shipped-ios'
 import { fakeSupabase, tableResolver, type FakeSupabase, type SupabaseResolver } from '@/test/supabase-fake'
 
 type Tables = Database['public']['Tables']
 type Rows<T extends keyof Tables> = Partial<Tables[T]['Row']>[]
 type Engine = typeof import('@/lib/engine/client')
-type SessionWorkspace = Awaited<ReturnType<typeof import('@/supabase/session/getServerSession').getSessionWorkspace>>
 
 // One coworker as the app opens it: its sheet, its model, its keys, its files, its apps, its
 // routines, its conversations and its screen. The services and actions run for real on a fake
@@ -47,25 +46,11 @@ const engine = vi.hoisted(() => ({
 }))
 
 vi.mock('@/lib/engine/client', async importOriginal => ({ ...(await importOriginal<Engine>()), ...engine }))
-vi.mock('@/app/api/_auth/ownership', async importOriginal => ({
-    ...(await importOriginal<typeof import('@/app/api/_auth/ownership')>()),
-    requireWorkspaceContext: async () => state.ctx,
-    requireAdminContext: async () => state.ctx,
-}))
+vi.mock('@/app/api/_auth/ownership', async importOriginal => (await import('@/test/mobile-contract')).ownershipMock(state, importOriginal, { admin: true }))
 vi.mock('@/supabase/serviceRole', () => ({ createServiceRoleClient: () => state.db?.client }))
-vi.mock('@/supabase/server', () => ({
-    createClient: async () => ({ ...state.db?.client, auth: { getUser: async () => ({ data: { user: state.ctx?.authUser } }) } }),
-    getRequestAccessToken: async () => 'token',
-}))
+vi.mock('@/supabase/server', async () => (await import('@/test/mobile-contract')).serverClientMock(state))
 // The actions (desktop, sub-run) and the kickoff resolve their caller from the session, as the web does.
-vi.mock('@/supabase/session/getServerSession', async importOriginal => ({
-    ...(await importOriginal<typeof import('@/supabase/session/getServerSession')>()),
-    getAuthUser: async () => state.ctx?.authUser,
-    getSessionWorkspace: async (): Promise<SessionWorkspace> => {
-        const ctx = state.ctx as WorkspaceContext
-        return { supabase: ctx.supabase, user: contractSessionUser(ctx.userId, ctx.workspace.id), workspaceRefused: false, membership: { role: ctx.role, box_scope: ctx.boxScope, organization_staff: false } }
-    },
-}))
+vi.mock('@/supabase/session/getServerSession', async importOriginal => (await import('@/test/mobile-contract')).workspaceSessionMock(state, importOriginal))
 vi.mock('@rerun/cloud/billing', async importOriginal => ({
     ...(await importOriginal<typeof import('@rerun/cloud/billing')>()),
     activeAgentLimitFor: ((maxAgents: number | null) => maxAgents) satisfies typeof import('@rerun/cloud/billing').activeAgentLimitFor,
@@ -118,6 +103,7 @@ function database(): FakeSupabase {
         notifications,
         space_members: [],
         users: [{ id: 'user-ada', locale: null }] satisfies Rows<'users'>,
+        workspace_members: [{ workspace_id: 7, user_id: 'user-ada', role: 'admin', pinned_models: [{ connectionId: 'rerun', model: 'rerun-fast' }, { connectionId: 'cnx-gone', model: 'gpt-5' }] }] satisfies Rows<'workspace_members'>,
         services: [{ slug: 'hubspot', name: 'HubSpot', icon: 'https://cdn.rerun.build/services/hubspot.svg', category: 'crm', enabled: true }] satisfies Rows<'services'>,
         engine_pool: [{ id: 'pool-1', engine_host: 'box-001.rerun.internal', engine_api_key: 'box-key', provider_server_id: 'srv-1', host_id: 'host-01', box_index: 3, claimed_by_workspace_id: 7 }] satisfies Rows<'engine_pool'>,
         workspaces: [workspace(10)],
@@ -175,7 +161,7 @@ const schedules: Awaited<ReturnType<Engine['listSchedules']>> = [
     { slug: 'weekly-leads', name: 'Weekly leads', description: '', enabled: true, cron: '0 9 * * 1', runAt: null, timezone: 'Europe/Paris', lastRunAt: '2026-11-17T08:00:00.000Z', connectionId: null, provider: null, model: null, effort: null, kind: 'instruction', script: null, body: 'List 20 new bakeries in Lyon.', createdAt: '2026-11-06T11:00:00.000Z' },
 ]
 const triggers: Awaited<ReturnType<Engine['listTriggers']>> = [
-    { slug: 'new-lead', name: 'New lead', description: '', enabled: false, token: 'tok_9f8e7d', methods: ['POST'], lastFiredAt: null, fireCount: 0, connectionId: null, provider: null, model: null, effort: null, verification: null, unreadableVerification: false, deliveryHeader: null, body: 'Qualify the lead in the payload.', createdAt: '2026-11-07T11:00:00.000Z' },
+    { slug: 'new-lead', name: 'New lead', description: '', enabled: false, token: 'tok_9f8e7d', methods: ['POST'], lastFiredAt: null, fireCount: 0, connectionId: null, provider: null, model: null, effort: null, verification: null, unreadableVerification: false, deliveryHeader: null, conversationKey: null, body: 'Qualify the lead in the payload.', createdAt: '2026-11-07T11:00:00.000Z' },
 ]
 
 const filesByFolder: Record<string, Awaited<ReturnType<Engine['listFiles']>>> = {
@@ -325,6 +311,14 @@ describe('a coworker in the mobile app', () => {
             expect(res.ok).toBe(false)
         })
 
+        it('reads the look as it is saved for the appearance editor, even for a build the board adapts it for', async () => {
+            const look = { eyes: 'star', mouth: 'smile', color: '#ff6a13', material: 'clay', sticker: { kind: 'icon', icon: 'Rocket' } } as const
+            Object.assign(state.rows.agents.find(row => (row as { id: string }).id === SCOUT)!, { look })
+            const { GET } = await import('@/app/api/v1/agents/[id]/look/route')
+            expect(await expectContract(mobileApi.getAgentLook, await callRoute(GET, mobileApi.getAgentLook, { params: { id: SCOUT }, client: OLD_IOS }))).toEqual({ look })
+            await expectContract(mobileApi.getAgentLook, await callRoute(GET, mobileApi.getAgentLook, { params: { id: STRANGER } }), 404)
+        })
+
         it('refuses a body that changes nothing, a colour that is not a hex, or a material it does not know', async () => {
             const { PATCH } = await import('@/app/api/v1/agents/[id]/route')
             await expectContract(mobileApi.renameAgent, await callRoute(PATCH, mobileApi.renameAgent, { params: { id: SCOUT }, body: {} }), 400)
@@ -369,25 +363,22 @@ describe('a coworker in the mobile app', () => {
             expect(await backups()).toEqual({ own: true, chain: [{ connectionId: 'cnx-oc', model: 'go/deepseek-v4-pro' }], rerunCredit: false })
         })
 
+        it('says which models the caller keeps at the top of the picker, a pin of a connection gone since included', async () => {
+            const { GET } = await import('@/app/api/v1/agents/[id]/models/route')
+            const models = (await expectContract(mobileApi.getAgentModels, await callRoute(GET, mobileApi.getAgentModels, { params: { id: SCOUT }, client: CURRENT_IOS }))) as z.infer<typeof agentModelsSchema>
+            expect(models.pinnedToTop).toEqual([{ connectionId: 'rerun', model: 'rerun-fast' }, { connectionId: 'cnx-gone', model: 'gpt-5' }])
+            const res = await callRoute(GET, mobileApi.getAgentModels, { params: { id: SCOUT }, client: OLD_IOS })
+            expect(shippedIosAgentModelsSchema.safeParse(await res.json()).success).toBe(true)
+        })
+
         it('shows how much of each subscription and of the Rerun credit of the month is used, and when it resets', async () => {
             const inTwoHours = new Date(Date.now() + 2 * 3_600_000).toISOString()
-            const withUsage = connectionsListSchema.parse({
-                ...connections,
-                connections: connections.connections.map(connection =>
-                    connection.id === 'cnx-oc'
-                        ? {
-                              ...connection,
-                              planLimits: {
-                                  windows: [
-                                      { kind: 'session', label: null, usedPercent: 42, resetsAt: inTwoHours },
-                                      { kind: 'weekly', label: null, usedPercent: 68, resetsAt: null },
-                                  ],
-                                  capturedAt: new Date().toISOString(),
-                              },
-                          }
-                        : connection
-                ),
-            })
+            const windows = [
+                { kind: 'session', label: null, usedPercent: 42, resetsAt: inTwoHours },
+                { kind: 'weekly', label: null, usedPercent: 68, resetsAt: null },
+            ]
+            const planLimits = { windows, capturedAt: new Date().toISOString() }
+            const withUsage = connectionsListSchema.parse({ ...connections, connections: connections.connections.map(connection => (connection.id === 'cnx-oc' ? { ...connection, planLimits } : connection)) })
             engine.listConnections.mockResolvedValue(withUsage)
             state.ctx = contractContext(state.db as FakeSupabase, { workspace: { ...CONTRACT_WORKSPACE, rerun_budget_micros: 10_000_000, rerun_used_micros: 2_300_000 } })
             const { GET } = await import('@/app/api/v1/agents/[id]/models/route')
@@ -395,10 +386,12 @@ describe('a coworker in the mobile app', () => {
             expect(models.groups.map(group => group.planWindows)).toEqual([
                 [{ name: 'Monthly credit', usedPercent: 23, reset: 'resets Dec 19' }],
                 [
-                    { name: '5-hour', usedPercent: 42, reset: expect.stringMatching(/^resets in /) },
-                    { name: 'Weekly', usedPercent: 68, reset: null },
+                    { name: '5-hour', usedPercent: 42, reset: expect.stringMatching(/^resets in /), kind: 'session' },
+                    { name: 'Weekly', usedPercent: 68, reset: null, kind: 'weekly' },
                 ],
             ])
+            const shipped = await callRoute(GET, mobileApi.getAgentModels, { params: { id: SCOUT }, client: OLD_IOS })
+            expect(shippedIosAgentModelsSchema.safeParse(await shipped.json()).success).toBe(true)
         })
 
         it('shows no gauge for a paused credit nor for a plan not read yet', async () => {

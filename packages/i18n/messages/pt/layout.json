@@ -1,7 +1,5 @@
 {
     "loading": "Carregando...",
-    "theme": "Tema",
-    "language": "Idioma",
     "signIn": "Entrar",
     "purchaseCancelled": "Compra cancelada",
     "help": {
@@ -16,7 +14,9 @@
         "shortcuts": "Atalhos",
         "installApp": "Instalar o app",
         "desktopApp": "Baixar o app para desktop",
-        "hireExpert": "Contratar um expert"
+        "hireExpert": "Contratar um expert",
+        "mobileApp": "Baixar o app para celular",
+        "academy": "{brand} Academy"
     },
     "power": {
         "menuItem": "Reiniciar a máquina",
@@ -81,6 +81,7 @@
     },
     "workspaceMenu": {
         "defaultName": "Workspace",
+        "rename": "Renomear o workspace",
         "summary": {
             "sandbox": "Sandbox de expert",
             "seats": "{count, plural, one {# assento} other {# assentos}}",
@@ -95,8 +96,7 @@
             "settings": "Só um admin pode alterar as configurações do workspace",
             "servers": "Só um admin pode gerenciar os servidores",
             "billing": "Só um admin pode gerenciar a cobrança",
-            "auditLog": "Só um admin pode ler o registro de auditoria",
-            "webhooks": "Só um admin pode gerenciar os webhooks"
+            "auditLog": "Só um admin pode ler o registro de auditoria"
         },
         "needsPlan": "Disponível assim que seu teste grátis começar",
         "apiKeys": "Chaves de API e MCP",
@@ -108,10 +108,7 @@
         "vault": "Vault",
         "vaultSignedOut": "Um app do Vault está desconectado",
         "computers": "Computadores",
-        "usage": "Consumo",
-        "auditLog": "Registro de auditoria",
         "servers": "Servidores",
-        "billing": "Cobrança",
         "newWorkspace": "Novo workspace",
         "templates": "Templates",
         "myTemplates": "Meus templates",
@@ -122,7 +119,6 @@
         "publicProfile": "Perfil público",
         "admin": "Admin",
         "adminPanel": "Painel de admin",
-        "notifications": "Notificações",
         "account": "Conta",
         "signOut": "Sair",
         "inviteFriends": "Convidar amigos",
@@ -287,5 +283,105 @@
         "summary": "<strong>Máquina saturada por {duration}</strong><extra> nas últimas 24 h{count, plural, =0 {} one { · # tarefa falhou} other { · # tarefas falharam}}</extra>",
         "action": "Mudar para {size}",
         "dismiss": "Fechar"
+    },
+    "mobileApp": {
+        "title": "Baixar o app para celular",
+        "description": "Seus coworkers, no seu celular",
+        "scan": "Escaneie com a câmera do celular",
+        "qrLabel": "QR code para baixar o app para celular",
+        "appStore": "App Store",
+        "playStore": "Google Play"
+    },
+    "academy": {
+        "title": "{brand} Academy",
+        "description": "Vídeos curtos para tirar mais dos seus coworkers.",
+        "openOnSite": "Abrir a Academy",
+        "play": "Reproduzir {title}",
+        "meta": "{topic} · {duration}",
+        "next": "A seguir",
+        "readGuide": "Ler o guia",
+        "empty": "Ainda não há vídeos.",
+        "loadFailed": "Não foi possível carregar a Academy."
+    },
+    "settings": {
+        "title": "Configurações",
+        "description": "Seu workspace e sua conta, em um só lugar.",
+        "scopes": {
+            "workspace": "Workspace",
+            "account": "Minha conta"
+        },
+        "entries": {
+            "general": {
+                "label": "Geral",
+                "description": "Nome, logo, idioma e fuso horário."
+            },
+            "members": {
+                "label": "Membros",
+                "description": "Quem está no workspace e a função de cada um."
+            },
+            "billing": {
+                "label": "Cobrança",
+                "description": "Plano, crédito e faturas."
+            },
+            "usage": {
+                "label": "Consumo",
+                "description": "O que os coworkers gastaram, dia a dia."
+            },
+            "developers": {
+                "label": "API e MCP",
+                "description": "Chaves de API, MCP e webhooks."
+            },
+            "apiKeys": {
+                "label": "Chaves de API",
+                "title": "Chaves de API e MCP",
+                "description": "Chaves e servidor MCP para suas ferramentas."
+            },
+            "webhooks": {
+                "label": "Webhooks",
+                "title": "Webhooks",
+                "description": "Eventos enviados para seus próprios endpoints."
+            },
+            "auditLog": {
+                "label": "Registro de auditoria",
+                "description": "Quem mudou o quê e quando."
+            },
+            "profile": {
+                "label": "Perfil",
+                "description": "Sua foto, seu nome e como você entra."
+            },
+            "security": {
+                "label": "Segurança",
+                "description": "Verificação em duas etapas, chaves de acesso e sessões."
+            },
+            "emails": {
+                "label": "E-mails",
+                "description": "Escolha quais e-mails da conta você recebe."
+            },
+            "notifications": {
+                "label": "Notificações",
+                "description": "O que chega até você e onde."
+            },
+            "coworkerNotifications": {
+                "label": "Coworkers",
+                "title": "Notificações de coworkers",
+                "description": "O que vale a pena interromper você. Salvo automaticamente."
+            },
+            "alerts": {
+                "label": "Alertas",
+                "title": "Alertas de execução",
+                "description": "Saiba quando execuções falharem ou aprovações se acumularem."
+            },
+            "preferences": {
+                "label": "Preferências",
+                "description": "Idioma, tema e tamanho do texto."
+            }
+        },
+        "signOut": "Sair",
+        "dangerZone": "Zona de perigo",
+        "sections": {
+            "signIn": "Login",
+            "display": "Exibição",
+            "desktop": "App para desktop"
+        }
     }
 }

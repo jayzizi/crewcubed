@@ -7,6 +7,7 @@
     "list": {
         "label": "동료",
         "search": "검색",
+        "templates": "템플릿",
         "empty": "아직 동료가 없어요",
         "newBox": "새 Box",
         "emptyBox": "동료 없음",
@@ -15,10 +16,10 @@
     "tile": {
         "more": "{name} 더 보기",
         "newConversation": "새 대화",
-        "allConversations": "모든 대화",
         "card": "동료 카드",
         "pin": "맨 위에 고정",
-        "unpin": "고정 해제"
+        "unpin": "고정 해제",
+        "clearError": "오류 지우기"
     },
     "chat": {
         "allConversations": "모든 대화",

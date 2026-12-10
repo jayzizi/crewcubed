@@ -17,8 +17,6 @@ import { isTeamSession, TEAM_SESSION_COOKIE } from '@/lib/auth/team-session'
 import { getServerSession } from '@/supabase/session/getServerSession'
 import { supportChatTokenOf } from '@/app/api/_services/support-token.service'
 import { vaultSignedOutCount } from '@/app/api/_services/vault.service'
-import { readAppAccountCounts } from '@/lib/apps/account-counts'
-import { APP_SLUGS } from '@/lib/apps/types'
 import { createServiceRoleClient } from '@/supabase/serviceRole'
 import { SessionProvider, type InitialSession } from '@/supabase/session/SessionProvider'
 import { getBrand } from '@/lib/brand/server'
@@ -42,7 +40,12 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
     // Once per server process, on the first board anyone opens: the crons a self-hosted app runs itself.
     startBackgroundSchedules()
-    const [apps, session, hostBrand, hostScope] = await Promise.all([paidAppFlags(), getServerSession(), getBrand(), requestHostScope()])
+    // A client workspace's apps are read from the database: a failed read hides them, never the board.
+    const flags = paidAppFlags().catch((err): Awaited<ReturnType<typeof paidAppFlags>> => {
+        console.error('[apps] could not read the paid apps offered', err)
+        return {}
+    })
+    const [apps, session, hostBrand, hostScope] = await Promise.all([flags, getServerSession(), getBrand(), requestHostScope()])
     if (hostScope?.organizationId && session.session && !session.user) return <NoHostAccess organizationId={hostScope.organizationId} userId={session.session.id} />
     const cookieStore = await cookies()
     // The team on a customer's account must not open that customer's conversation. On Rerun's address the
@@ -57,7 +60,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
     ])
     const initialFeatures: InitialWorkspaceFeatures = managedWorkspace && features ? { workspaceId: managedWorkspace.id, features, modelsOnOrganizationKey } : null
     // The session this request already verified, so the browser does not read it again before the board.
-    const initialSession: InitialSession | null = session.user && session.workspace && session.membership ? { user: session.user, workspace: session.workspace, role: session.membership.role, boxScope: session.membership.box_scope, organizationStaff: session.membership.organization_staff } : null
+    const initialSession: InitialSession | null = session.user && session.workspace && session.membership ? { user: session.user, workspace: session.workspace, role: session.membership.role, boxScope: session.membership.box_scope, organizationStaff: session.membership.organization_staff, notificationPrefs: session.membership.notification_prefs } : null
     // The mirrors of the column's preferences, open state and placement, to render it already in place.
     const foremanOpen = parseForemanOpen(cookieStore.get(FOREMAN_OPEN_COOKIE)?.value)
     const foremanPlacement = parseForemanPlacement(cookieStore.get(FOREMAN_PLACEMENT_COOKIE)?.value)
@@ -67,10 +70,6 @@ export default async function DashboardLayout({ children }: { children: React.Re
     const menuReads: WorkspaceMenuReads = {
         workspaceId: menuWorkspace?.id ?? null,
         vaultSignedOut: menuWorkspace ? vaultSignedOutCount() : Promise.resolve(0),
-        appAccounts:
-            menuWorkspace && !menuWorkspace.is_sandbox && !managedWorkspace
-                ? readAppAccountCounts(createServiceRoleClient(), menuWorkspace.id, APP_SLUGS.filter(slug => apps[slug])).catch(() => ({}))
-                : Promise.resolve({}),
     }
 
     return (

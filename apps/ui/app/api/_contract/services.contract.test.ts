@@ -38,16 +38,9 @@ const remote = vi.hoisted(() => ({
     addRemoteComputerRule: vi.fn<typeof import('@/lib/engine/remote-client').addRemoteComputerRule>(),
 }))
 
-vi.mock('@/app/api/_auth/ownership', async importOriginal => ({
-    ...(await importOriginal<typeof import('@/app/api/_auth/ownership')>()),
-    requireWorkspaceContext: async () => state.ctx,
-    requireAdminContext: async () => state.ctx,
-}))
+vi.mock('@/app/api/_auth/ownership', async importOriginal => (await import('@/test/mobile-contract')).ownershipMock(state, importOriginal, { admin: true }))
 vi.mock('@/supabase/serviceRole', () => ({ createServiceRoleClient: () => state.db?.client }))
-vi.mock('@/supabase/server', () => ({
-    createClient: async () => ({ ...state.db?.client, auth: { getUser: async () => ({ data: { user: state.ctx?.authUser } }) } }),
-    getRequestAccessToken: async () => 'token',
-}))
+vi.mock('@/supabase/server', async () => (await import('@/test/mobile-contract')).serverClientMock(state))
 vi.mock('@/supabase/session/getServerSession', async importOriginal => ({ ...(await importOriginal<typeof import('@/supabase/session/getServerSession')>()), getAuthUser: async () => state.ctx?.authUser }))
 vi.mock('@/lib/engine/client', async importOriginal => ({ ...(await importOriginal<typeof import('@/lib/engine/client')>()), ...engine }))
 vi.mock('@/lib/engine/remote-client', async importOriginal => ({ ...(await importOriginal<typeof import('@/lib/engine/remote-client')>()), ...remote }))
@@ -285,6 +278,24 @@ describe('the apps of the catalog on a coworker', () => {
         const res = await callRoute(POST, mobileApi.resolveServices, { params: { id: AGENT_ID }, body: { services: [] } })
         expect(res.status).toBe(400)
         await expectContract(mobileApi.resolveServices, res, 400)
+    })
+
+    it('lists the catalog an app is added from, each app marked as the coworker holds it', async () => {
+        const { GET } = await import('@/app/api/v1/services/route')
+        const list = (await expectContract(mobileApi.searchServices, await callRoute(GET, mobileApi.searchServices, { query: { agentId: AGENT_ID } }))) as { slug: string; installed: boolean; installStatus: string | null; requiresSecrets: boolean }[]
+        expect(list.map(app => [app.slug, app.installed, app.installStatus, app.requiresSecrets])).toEqual([
+            ['stripe', true, 'active', true],
+            ['linear', false, 'needs_auth', false],
+            ['notion', false, null, false],
+        ])
+    })
+
+    it('reads the catalog a page at a time, an empty page past its end', async () => {
+        const { GET } = await import('@/app/api/v1/services/route')
+        const page = async (offset: number) => (await expectContract(mobileApi.searchServices, await callRoute(GET, mobileApi.searchServices, { query: { agentId: AGENT_ID, offset, limit: 2 } }))) as { slug: string }[]
+        expect((await page(0)).map(app => app.slug)).toEqual(['stripe', 'linear'])
+        expect((await page(2)).map(app => app.slug)).toEqual(['notion'])
+        expect(await page(4)).toEqual([])
     })
 
     it('reads one app with the coworker’s own install of it', async () => {

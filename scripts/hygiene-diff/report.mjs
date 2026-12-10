@@ -5,7 +5,8 @@ import { fileUsedByCloud, nameUsedByCloud } from '../audit-weekly/report.mjs'
 const SMALL_CHANGE_LINES = 150
 const DETAIL_LIMIT = 40
 const SOURCE_FILE = /\.(tsx?|mts|cts|mjs|cjs|jsx?)$/
-const TEST_FILE = /\.test\.[cm]?[jt]sx?$/
+// A test, or a file only tests read: the harness beside them, a fixtures folder, apps/ui/test.
+const TEST_FILE = /\.(test|harness)\.[cm]?[jt]sx?$|(^|\/)__fixtures__\/|^apps\/ui\/test\//
 // Files a person does not write: they say nothing about the size of a change.
 const GENERATED = [
     /(^|\/)pnpm-lock\.yaml$/,
@@ -127,6 +128,13 @@ export function declaredNames(changes) {
         }
     }
     return byName
+}
+
+// The `git grep -E` line of a declaration of `name`, at the start of a statement: the `type X` of an
+// `import { type X }` or an `export type { X } from` only names it.
+export function definitionPattern(name) {
+    const keywords = '(export[[:space:]]+(default[[:space:]]+)?)?(declare[[:space:]]+)?(async[[:space:]]+)?(function\\*?|const|let|class|type|interface|enum)'
+    return `^[[:space:]]*${keywords}[[:space:]]+${name.replace(/\$/g, '\\$')}([^A-Za-z0-9_$]|$)`
 }
 
 // `definitions`: name -> every file that declares the name, the change's own included.

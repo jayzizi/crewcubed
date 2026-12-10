@@ -7,6 +7,7 @@
     "list": {
         "label": "Coworkers",
         "search": "Rechercher",
+        "templates": "Templates",
         "empty": "Aucun coworker pour l'instant",
         "newBox": "Nouvelle Box",
         "emptyBox": "Aucun coworker",
@@ -15,10 +16,10 @@
     "tile": {
         "more": "Plus pour {name}",
         "newConversation": "Nouvelle conversation",
-        "allConversations": "Toutes les conversations",
         "card": "Fiche du coworker",
         "pin": "Épingler en haut",
-        "unpin": "Désépingler"
+        "unpin": "Désépingler",
+        "clearError": "Effacer l'erreur"
     },
     "chat": {
         "allConversations": "Toutes les conversations",

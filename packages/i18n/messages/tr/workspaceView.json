@@ -7,6 +7,7 @@
     "list": {
         "label": "Coworker'lar",
         "search": "Ara",
+        "templates": "Şablonlar",
         "empty": "Henüz coworker yok",
         "newBox": "Yeni Box",
         "emptyBox": "Coworker yok",
@@ -15,10 +16,10 @@
     "tile": {
         "more": "Diğer: {name}",
         "newConversation": "Yeni konuşma",
-        "allConversations": "Tüm konuşmalar",
         "card": "Coworker kartı",
         "pin": "Başa sabitle",
-        "unpin": "Sabitlemeyi kaldır"
+        "unpin": "Sabitlemeyi kaldır",
+        "clearError": "Hatayı temizle"
     },
     "chat": {
         "allConversations": "Tüm konuşmalar",

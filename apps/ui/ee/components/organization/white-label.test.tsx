@@ -1,35 +1,15 @@
 // @vitest-environment happy-dom
-import { act, type ReactNode } from 'react'
-import { createRoot, type Root } from 'react-dom/client'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { act } from 'react'
+import { describe, expect, it, vi } from 'vitest'
 
-import { TooltipProvider } from '@/components/ui/tooltip'
+import { mountsConsoleView, button, render, text } from './console-view.harness'
 import type { OrganizationBilling } from '@/ee/services/organization-billing.service'
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn(), replace: vi.fn() }), usePathname: () => '/organization', useSearchParams: () => new URLSearchParams() }))
 
 const { BillingView } = await import('./BillingView')
 
-let container: HTMLDivElement
-let root: Root
-
-beforeEach(() => {
-    ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
-    container = document.createElement('div')
-    document.body.appendChild(container)
-    root = createRoot(container)
-})
-
-afterEach(() => {
-    act(() => root.unmount())
-    document.body.innerHTML = ''
-    vi.useRealTimers()
-})
-
-const render = (node: ReactNode) => act(async () => root.render(<TooltipProvider>{node}</TooltipProvider>))
-const text = () => document.body.textContent ?? ''
-const buttons = () => [...document.querySelectorAll<HTMLButtonElement>('button')]
-const button = (name: string) => buttons().find(candidate => candidate.textContent?.trim() === name || candidate.getAttribute('aria-label') === name)
+mountsConsoleView()
 
 describe('the console’s Billing', () => {
     const stripe = (overrides: Partial<Extract<OrganizationBilling, { mode: 'stripe' }>> = {}): OrganizationBilling => ({
@@ -38,6 +18,7 @@ describe('the console’s Billing', () => {
         seats: 10,
         activeWorkspaces: 7,
         workspaceCents: 1500,
+        proAppsCents: 0,
         monthlyCents: 15_000,
         periodEnd: '2027-01-01T00:00:00.000Z',
         cancelAt: null,
@@ -56,6 +37,12 @@ describe('the console’s Billing', () => {
         expect(text()).toContain('Renews on')
         expect(text()).toContain('Visa ending in 4242')
         expect(button('Change')!.disabled).toBe(false)
+    })
+
+    it('splits the total between its workspaces and the Pro apps accounts it gives', async () => {
+        await render(<BillingView billing={stripe({ proAppsCents: 2_700, monthlyCents: 17_700 })} block={null} {...handlers()} />)
+        expect(text()).toContain('$177 per month')
+        expect(text()).toContain('$15 per workspace and $27 for Pro apps')
     })
 
     it('says an organization billed by hand is', async () => {

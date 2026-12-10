@@ -289,12 +289,24 @@
         "nameTooLong": "En fazla {max} karakter kullanın"
     },
     "newAgent": {
-        "title": "Yeni coworker",
-        "description": "İşi tarif edin veya bir öneriden ya da şablondan başlayın.",
         "headingNamed": "{name} ne yapmalı?",
         "heading": "Yeni coworker'ınız ne yapmalı?",
         "suggestionsForBox": "Veya {boxName} için seçilenlerden biriyle başlayın",
         "model": "Model: {model}"
+    },
+    "newCoworker": {
+        "title": "Yeni coworker",
+        "description": "Ona bir ad, bir görünüm ve bir Box verin. Ardından işi sohbetinde size sorar.",
+        "nameLabel": "Ad",
+        "namePlaceholder": "Ada",
+        "next": "İleri",
+        "back": "Geri",
+        "create": "{name} ile sohbet et",
+        "stage": {
+            "name": "Adım ne?",
+            "look": "Nasıl görünüyorum?",
+            "box": "Nerede çalışıyorum?"
+        }
     },
     "renameAgent": {
         "title": "Coworker'ı yeniden adlandır",
@@ -354,7 +366,6 @@
     },
     "apiKeys": {
         "title": "API anahtarları",
-        "description": "Claude Code'u veya herhangi bir MCP istemcisini bu çalışma alanına bağlayın.",
         "connectSection": "İstemci bağla",
         "keysSection": "Anahtarlar",
         "docsLink": "API anahtarları",
@@ -418,7 +429,6 @@
     },
     "webhooks": {
         "title": "Webhook'lar",
-        "description": "Çalıştırma ve onay olaylarını kendi araçlarınıza gönderin.",
         "adminOnly": "Webhook'ları yalnızca bir yönetici yönetebilir",
         "endpointsSection": "Uç noktalar",
         "emptyTitle": "Henüz webhook yok",
@@ -617,17 +627,6 @@
         "confirm": "Boşalt"
     },
     "notifications": {
-        "title": "Bildirimler",
-        "tabs": {
-            "coworkers": "Coworker'lar",
-            "alerts": "Uyarılar",
-            "account": "Hesap"
-        },
-        "descriptions": {
-            "coworkers": "Sizi rahatsız etmeye değecek şeyler. Siz değiştirdikçe kaydedilir.",
-            "alerts": "Çalıştırmalar başarısız olduğunda veya onaylar biriktiğinde haberdar olun.",
-            "account": "Hangi hesap e-postalarını alacağınızı seçin."
-        },
         "pickCoworker": "Bir coworker seçin"
     },
     "notificationPermission": {
@@ -656,6 +655,7 @@
         "actions": {
             "controlCenter": "Kontrol merkezini aç",
             "askRerun": "{named, select, yes {Sohbet dışında {name} ile konuşun} other {Sohbet dışında Chief of Staff'ınıza sorun}}",
+            "askRerunAnywhere": "{named, select, yes {Her yerden {name} ile konuşun} other {Her yerden Chief of Staff'ınıza sorun}}",
             "holdToTalk": "{named, select, yes {{name} ile konuşmak için basılı tutun} other {Chief of Staff'ınızla konuşmak için basılı tutun}}",
             "searchInPage": "Sayfada ara",
             "newConversation": "Yeni konuşma",
