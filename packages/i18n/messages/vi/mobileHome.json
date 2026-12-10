@@ -175,5 +175,8 @@
         "title": "Máy đầy trong {duration}",
         "details": "trong 24 giờ qua{count, plural, =0 {} other { · # tác vụ thất bại}}",
         "dismiss": "Đóng"
+    },
+    "split": {
+        "pick": "Chọn một coworker ở bên trái."
     }
 }

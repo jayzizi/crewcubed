@@ -175,5 +175,8 @@
         "title": "Máquina saturada por {duration}",
         "details": "nas últimas 24 h{count, plural, =0 {} one { · # tarefa falhou} other { · # tarefas falharam}}",
         "dismiss": "Fechar"
+    },
+    "split": {
+        "pick": "Escolha um coworker à esquerda."
     }
 }
