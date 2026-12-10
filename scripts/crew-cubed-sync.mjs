@@ -28,6 +28,7 @@ const BRAND_RULES = [
     ['apps/desktop-app/src/shared/channels.ts', /DEFAULT_SERVER_URL = 'https:\/\/app\.crewcubed\.com'/, 'the desktop app opens app.crewcubed.com'],
     ['apps/desktop-app/src/shared/channels.ts', /GITHUB_RELEASE = \{ owner: 'jayzizi', repo: 'crewcubed' \}/, 'desktop updates come from jayzizi/crewcubed'],
     ['apps/desktop-app/src/main/updater.ts', /OFFICIAL_RERUN_FEED/, "the desktop app refuses Rerun's own update feed"],
+    ['apps/desktop-app/src/main/index.ts', /^import '\.\/crew-cubed\/hosted-page'/m, "the desktop app adds the sign-in cubes and renames Rerun in the hosted pages"],
     ['apps/mobile/app.json', /"name": "Crew Cubed"/, 'the mobile app is named Crew Cubed'],
     ['apps/mobile/app.json', /"bundleIdentifier": "com\.crewcubed\.app"/, 'the iOS bundle id is com.crewcubed.app'],
     ['apps/mobile/app.json', /"package": "com\.crewcubed\.app"/, 'the Android package is com.crewcubed.app'],

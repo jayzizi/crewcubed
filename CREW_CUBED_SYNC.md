@@ -138,3 +138,23 @@ When a check fails it opens one issue, "Crew Campus canary: a Rerun change break
   ships the change, or Crew Campus may misbehave in the next release.
 
 Close the issue once a run passes.
+
+## Hosted pages
+
+The desktop app adds two things to the pages of the hosted app (Rerun Cloud, at app.crewcubed.com),
+from `apps/desktop-app/src/main/crew-cubed/`, wired by one line in `src/main/index.ts`
+(`import './crew-cubed/hosted-page'`, which `--check` looks for):
+
+- our six cube agents beside the sign-in form, on `/auth`, `/invite`, `/login` and `/sign-in` pages
+  in windows at least 960 px wide (`signin-board.ts`, pictures in `resources/crew-cubed/signin/`);
+- "Crew Cubed" for "Rerun" in the hosted desktop texts (Preferences, Desktop app, and the like), only
+  where a whole text is one of `packages/i18n/messages/*/desktopShell.json` (`rerun-text.ts`), so a
+  sync that changes those texts changes what is matched.
+
+A browser gets the hosted page as Rerun serves it. Rerun can change that page any day, apart from its
+code, so the daily canary's `hosted-pages` job loads the live sign-in page in the desktop app and opens
+an issue when the cubes or the renaming break. Nothing is blocked when they do. The tests:
+
+    pnpm --filter rerun-desktop exec vitest run -c vitest.crew-campus.config.ts crew-cubed-hosted-page
+    node apps/desktop-app/e2e/crew-cubed-hosted-page.mjs
+    HUB=https://app.crewcubed.com node apps/desktop-app/e2e/crew-cubed-hosted-page.mjs

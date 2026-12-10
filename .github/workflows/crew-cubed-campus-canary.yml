@@ -72,6 +72,56 @@ jobs:
           pnpm --filter rerun-desktop exec vitest run -c vitest.crew-campus.config.ts
           pnpm --filter rerun-desktop build
 
+  # What the desktop app adds to Rerun Cloud's pages (apps/desktop-app/src/main/crew-cubed/): checked
+  # against a local page and against the live sign-in page at app.crewcubed.com, signed out, nothing
+  # typed. Rerun can change its hosted page any day, apart from its code, so this runs on Crew Cubed's
+  # own dev. Only a run from dev files an issue.
+  hosted-pages:
+    name: Sign-in cubes and names on the hosted pages
+    if: github.repository == 'jayzizi/crewcubed'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - name: Check
+        shell: bash
+        env:
+          RERUN_DESKTOP_CHANNEL: dev
+        run: |
+          set -euo pipefail
+          pnpm install --frozen-lockfile --ignore-scripts --filter rerun-desktop...
+          pnpm --filter @rerun/contracts build
+          (cd apps/desktop-app && node node_modules/electron/install.js)
+          pnpm --filter rerun-desktop build
+          xvfb-run -a node apps/desktop-app/e2e/crew-cubed-hosted-page.mjs "$RUNNER_TEMP/local"
+          HUB=https://app.crewcubed.com xvfb-run -a node apps/desktop-app/e2e/crew-cubed-hosted-page.mjs "$RUNNER_TEMP/live"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: hosted-pages
+          path: ${{ runner.temp }}/l*/*.png
+          if-no-files-found: ignore
+      - name: Tell a person
+        if: failure() && github.ref == 'refs/heads/dev'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TITLE: 'Hosted pages canary: the sign-in cubes or the renamed texts broke'
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          body="The desktop app's additions to app.crewcubed.com failed a check: ${RUN_URL} (screenshots in the run's hosted-pages artifact). Rerun probably changed its sign-in page. Nothing is blocked: at worst the cubes sit wrong or a text says Rerun. Fix apps/desktop-app/src/main/crew-cubed/ (CREW_CUBED_SYNC.md, \"Hosted pages\")."
+          gh label create crew-campus --repo "$GITHUB_REPOSITORY" --color 5319e7 --description 'Crew Campus canary' --force >/dev/null
+          n="$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --label crew-campus --search "\"$TITLE\" in:title" --json number -q '.[0].number')"
+          if [ -n "$n" ]; then gh issue comment "$n" --repo "$GITHUB_REPOSITORY" --body "$body"
+          else gh issue create --repo "$GITHUB_REPOSITORY" --title "$TITLE" --label crew-campus --body "$body"; fi
+
   # One job after both trial merges, so two failures make one issue, not two.
   report:
     name: Tell a person
