@@ -1,14 +1,16 @@
 // [CREW-CUBED] Blocks. Added by Crew Cubed to its fork of Rerun (AGPL-3.0-only); not part of Rerun.
 import { describe, expect, it } from 'vitest'
-import { BUILDING_SEATS, buildTown, parseLayout, ringCells, stackFloors } from '../src/shared/crew-blocks/layout'
+import { BUILDING_SEATS, ringCells } from '../src/shared/crew-blocks/campus'
+import { buildTown, parseLayout, stackFloors } from '../src/shared/crew-blocks/layout'
 import { CHIEF_ID, HQ_KEY, type Building, type Occupant, type SavedLayout, type Snapshot, type SnapshotAgent } from '../src/shared/crew-blocks/types'
 
 function snapshot(boxes: string[], agents: [id: string, box: string, status?: SnapshotAgent['status']][]): Snapshot {
     return {
         workspaceId: '7',
         boxes: boxes.map((id, index) => ({ id, name: id === 'unnamed' ? null : id.toUpperCase(), createdAt: `2026-01-0${index + 1}T00:00:00Z` })),
-        agents: agents.map(([id, boxId, status], index) => ({ id, name: id, boxId, createdOrder: index, status: status ?? 'idle', disabled: false, pictureUrl: null })),
+        agents: agents.map(([id, boxId, status], index) => ({ id, name: id, boxId, createdOrder: index, status: status ?? 'idle', disabled: false, pictureUrl: null, pictureTile: null, pictureKind: 'buddy' as const, templateId: null, look: null })),
         chief: { status: 'idle' },
+        pending: 0,
         fetchedAt: '2026-12-08T00:00:00Z',
         note: null,
     }
@@ -127,7 +129,7 @@ describe('buildTown', () => {
 describe('stackFloors', () => {
     const occupant = (i: number, look: Occupant['look'] = 'idle'): Occupant => ({ agentId: `o${i}`, name: `o${i}`, look, pictureUrl: null, homeBoxLabel: null, chief: false })
     const many = (n: number, looks: Record<number, Occupant['look']> = {}) => Array.from({ length: n }, (_, i) => occupant(i, looks[i]))
-    const town = (n: number) => buildTown({ workspaceId: '7', boxes: [{ id: 's', name: 'S', createdAt: null }], agents: Array.from({ length: n }, (_, i) => ({ id: `a${i}`, name: `a${i}`, boxId: 's', createdOrder: i, status: 'idle' as const, disabled: false, pictureUrl: null })), chief: { status: 'idle' }, fetchedAt: '', note: null }, null).buildings[1]
+    const town = (n: number) => buildTown({ workspaceId: '7', boxes: [{ id: 's', name: 'S', createdAt: null }], agents: Array.from({ length: n }, (_, i) => ({ id: `a${i}`, name: `a${i}`, boxId: 's', createdOrder: i, status: 'idle' as const, disabled: false, pictureUrl: null, pictureTile: null, pictureKind: 'buddy' as const, templateId: null, look: null })), chief: { status: 'idle' }, pending: 0, fetchedAt: '', note: null }, null).buildings[1]
 
     it('seats one on the top floor and four on each floor under it', () => {
         expect(shape(town(1))).toEqual([1])
@@ -152,7 +154,7 @@ describe('stackFloors', () => {
         expect(stacked.more).toBe(7)
     })
     it('seats the Chief of Staff alone on top of Crew HQ', () => {
-        const hq = buildTown({ workspaceId: '7', boxes: [{ id: 's', name: 'S', createdAt: null }], agents: [{ id: 'a', name: 'a', boxId: 's', createdOrder: 0, status: 'idle', disabled: false, pictureUrl: null }], chief: { status: 'working' }, fetchedAt: '', note: null }, layout({ drawnIn: { a: HQ_KEY } })).buildings[0]
+        const hq = buildTown({ workspaceId: '7', boxes: [{ id: 's', name: 'S', createdAt: null }], agents: [{ id: 'a', name: 'a', boxId: 's', createdOrder: 0, status: 'idle', disabled: false, pictureUrl: null, pictureTile: null, pictureKind: 'buddy' as const, templateId: null, look: null }], chief: { status: 'working' }, pending: 0, fetchedAt: '', note: null }, layout({ drawnIn: { a: HQ_KEY } })).buildings[0]
         expect(hq.floors.map((floor) => floor.map((o) => o.agentId))).toEqual([[CHIEF_ID], ['a']])
     })
 })

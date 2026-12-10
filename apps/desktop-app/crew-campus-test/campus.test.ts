@@ -66,7 +66,8 @@ describe('campusFrom', () => {
         const agents = [agent('a', 'b', 0), agent('zee', 'b', 1, 'idle', 'tpl-zee')]
         const campus = campusFrom({ boxes: [box('b', 'Sales', 1)], agents, chief }, labels, ['tpl-zee'])
         expect(campus.hq.floors).toEqual(['lobby', 'mail', 'lounge', 'four', 'chief'])
-        expect(campus.hq.four).toEqual([{ agentId: 'zee', floor: 3, index: 0 }])
+        expect(campus.hq.four).toEqual([{ agentId: 'zee', index: 0 }])
+        expect(campus.hq.fourLevel).toBe(3)
         expect(campus.buildings[0].seats.map((s) => s.agentId)).toEqual(['a'])
         expect(campus.buildings[0].inHq).toEqual(['zee'])
     })

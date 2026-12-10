@@ -6,7 +6,7 @@
 
 import { contextBridge, ipcRenderer, type IpcRendererEvent } from 'electron'
 import { CREW_BLOCKS_EVENTS, CREW_BLOCKS_IPC } from '../shared/crew-blocks/channels'
-import type { CrewBlocksApi, Snapshot } from '../shared/crew-blocks/types'
+import type { CrewBlocksApi, Handoff, Snapshot, WindowStatus } from '../shared/crew-blocks/types'
 
 const api: CrewBlocksApi = {
     snapshot: () => ipcRenderer.invoke(CREW_BLOCKS_IPC.snapshot) as Promise<Snapshot | null>,
@@ -14,6 +14,16 @@ const api: CrewBlocksApi = {
         const listener = (_event: IpcRendererEvent, snapshot: Snapshot | null) => callback(snapshot)
         ipcRenderer.on(CREW_BLOCKS_EVENTS.snapshot, listener)
         return () => ipcRenderer.removeListener(CREW_BLOCKS_EVENTS.snapshot, listener)
+    },
+    onHandoffs: (callback) => {
+        const listener = (_event: IpcRendererEvent, handoffs: Handoff[]) => callback(handoffs)
+        ipcRenderer.on(CREW_BLOCKS_EVENTS.handoffs, listener)
+        return () => ipcRenderer.removeListener(CREW_BLOCKS_EVENTS.handoffs, listener)
+    },
+    onWindowStatus: (callback) => {
+        const listener = (_event: IpcRendererEvent, status: WindowStatus) => callback(status)
+        ipcRenderer.on(CREW_BLOCKS_EVENTS.windowStatus, listener)
+        return () => ipcRenderer.removeListener(CREW_BLOCKS_EVENTS.windowStatus, listener)
     },
     openAgent: (agentId) => void ipcRenderer.invoke(CREW_BLOCKS_IPC.openAgent, String(agentId)),
     locale: () => ipcRenderer.invoke(CREW_BLOCKS_IPC.locale) as Promise<string>,

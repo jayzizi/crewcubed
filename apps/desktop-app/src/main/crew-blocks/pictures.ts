@@ -1,15 +1,24 @@
 // [CREW-CUBED] Blocks. Added by Crew Cubed to its fork of Rerun (AGPL-3.0-only); not part of Rerun.
 //
-// Agents' chat pictures for the Blocks window. Only addresses that appear in the latest agent list
-// are fetched, through the main window's session, up to 2 MB each, and handed over as data: URLs
-// (the local pages' CSP allows nothing else). Nothing is written to disk.
+// Agents' chat pictures for the Crew Campus window. Only addresses that appear in the latest agent
+// list are fetched, through the main window's session, up to 2 MB each, and handed over as data:
+// URLs (the local pages' CSP allows nothing else) in two sizes: 256 px for the card, 128 px for the
+// 3D atlas. Nothing is written to disk.
+
+import type { PictureKind } from '../../shared/crew-blocks/types'
 
 export const MAX_PICTURE_BYTES = 2 * 1024 * 1024
 const MAX_CACHED = 200
 
 type Fetcher = (url: string) => Promise<Response>
 
-const cache = new Map<string, string>()
+// Resizes a picture to a square of `px`, null when it can't be decoded. register.ts passes one built
+// on nativeImage, which keeps this file free of Electron.
+export type Resizer = (dataUrl: string, px: number) => string | null
+
+export type SizedPicture = { card256: string; tile128: string }
+
+const cache = new Map<string, SizedPicture>()
 const failed = new Set<string>()
 let allowed = new Set<string>()
 
@@ -29,13 +38,21 @@ export function allowPictures(addresses: Iterable<string>): void {
     allowed = new Set(addresses)
 }
 
-export function cachedPicture(address: string): string | null {
+// The library picture it wears is cut out of its background; one the person uploaded is shown flat.
+// An upload it wears is also its `image`, with the same id.
+export function pictureKindOf(imageId: string | null, uploadId: string | null): PictureKind {
+    if (!imageId) return 'buddy'
+    return uploadId === imageId ? 'upload' : 'cutout'
+}
+
+export function cachedPicture(address: string): SizedPicture | null {
     return cache.get(address) ?? null
 }
 
-// Resolves to the data: URL, or null when the address isn't allowed, the answer isn't a picture or
-// it is too big. A failed address isn't asked again until the list changes it.
-export async function loadPicture(address: string, fetcher: Fetcher): Promise<string | null> {
+// Resolves to both sizes, or null when the address isn't allowed, the answer isn't a picture, it is
+// too big or it can't be decoded (the agent is then drawn as its buddy). A failed address isn't
+// asked again until the list changes it.
+export async function loadPicture(address: string, fetcher: Fetcher, resize: Resizer): Promise<SizedPicture | null> {
     if (!allowed.has(address)) return null
     const hit = cache.get(address)
     if (hit) return hit
@@ -48,9 +65,13 @@ export async function loadPicture(address: string, fetcher: Fetcher): Promise<st
         const bytes = Buffer.from(await response.arrayBuffer())
         if (bytes.length > MAX_PICTURE_BYTES) throw new Error('too big')
         const data = `data:${type};base64,${bytes.toString('base64')}`
+        const card256 = resize(data, 256)
+        const tile128 = resize(data, 128)
+        if (!card256 || !tile128) throw new Error('undecodable')
+        const sized = { card256, tile128 }
         if (cache.size >= MAX_CACHED) cache.delete(cache.keys().next().value as string)
-        cache.set(address, data)
-        return data
+        cache.set(address, sized)
+        return sized
     } catch {
         failed.add(address)
         return null
