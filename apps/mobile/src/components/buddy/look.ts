@@ -10,7 +10,9 @@ export type BuddyMaterial = 'classic' | 'fluffy' | 'plush' | 'felt' | 'knit' | '
 // A sticker ready to print: an icon comes as the SVG document the hub drew it into, an emoji and a
 // picture as the coworker wears them.
 export type BuddySticker = { kind: 'icon'; svg: string } | { kind: 'emoji'; emoji: string } | { kind: 'image'; src: string }
-export type BuddyLook = { eyes?: BuddyEyes; mouth?: BuddyMouth; color?: string; material?: BuddyMaterial; sticker?: BuddySticker }
+// `picture` is the full address of the picture its coworker wears in a white label workspace, one of
+// its organization's library or one uploaded for it: shown in place of the buddy, as on the web.
+export type BuddyLook = { eyes?: BuddyEyes; mouth?: BuddyMouth; color?: string; material?: BuddyMaterial; sticker?: BuddySticker; picture?: string }
 
 export const BUDDY_EYES: BuddyEyes[] = ['pill', 'round', 'happy', 'googly', 'visor', 'sleepy', 'wink', 'pixel', 'star', 'heart', 'dot', 'brows', 'cyclops', 'shades', 'glasses', 'sparkle', 'line']
 
