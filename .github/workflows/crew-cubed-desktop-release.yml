@@ -23,6 +23,14 @@ on:
         required: false
         type: boolean
         default: false
+      mac_runner:
+        description: 'Mac that builds both Mac apps. Pick the Apple Silicon one when no Intel Mac is free.'
+        required: false
+        type: choice
+        options:
+          - macos-15-intel
+          - macos-15
+        default: macos-15-intel
 
 permissions:
   contents: write
@@ -67,9 +75,10 @@ jobs:
       matrix:
         include:
           - name: macOS
-            # Intel runner: GitHub's Apple Silicon (arm64) Macs can go a whole day without a free machine.
-            # One Intel Mac still builds both the Intel and the Apple Silicon app (and the universal helper).
-            os: macos-15-intel
+            # Intel runner by default: GitHub's Apple Silicon (arm64) Macs can go a whole day without a free
+            # machine, and at times so can the Intel ones. Either Mac builds both the Intel and the Apple
+            # Silicon app (and the universal helper); a run started by hand can pick the other one.
+            os: ${{ inputs.mac_runner || 'macos-15-intel' }}
             targets: --mac dmg zip --arm64 --x64
           - name: Windows
             os: windows-latest
