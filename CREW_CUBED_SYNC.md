@@ -115,8 +115,9 @@ branch (revert the "without Crew Campus" commit there) and merge it with Jason's
 
 ### The Crew Campus canary
 
-`.github/workflows/crew-cubed-campus-canary.yml` runs every day at 05:47 UTC (and by hand from the Actions
-tab). It trial-merges Rerun's `master` and Rerun's `dev` (what Rerun's next version is made of) into a
+`.github/workflows/crew-cubed-campus-canary.yml` runs once a day, started by the separate repo
+`jayzizi/crewcubed-clock` at its first hourly tick from 05:00 UTC (GitHub runs no scheduled workflow in a fork),
+and by hand from the Actions tab. It trial-merges Rerun's `master` and Rerun's `dev` (what Rerun's next version is made of) into a
 throwaway branch from `dev` with `scripts/crew-cubed-sync.mjs`, then runs `--check`, the desktop typecheck and
 tests (the hourly release's own gate) and Crew Campus's tests. It pushes, tags and releases nothing; both trial merges report to one issue.
 
