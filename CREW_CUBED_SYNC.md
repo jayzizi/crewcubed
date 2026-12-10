@@ -102,7 +102,31 @@ Run them with:
     pnpm --filter rerun-desktop exec vitest run -c vitest.crew-campus.config.ts
     pnpm --filter rerun-desktop exec tsc --noEmit -p tsconfig.crew-campus-test.json
 
-If a release is ever held because of Crew Campus (its source fails the typecheck, or a sync loses one of the
-lines above), Rerun's update comes first: revert the Crew Campus commits on `dev`
-(`git revert --no-edit <first>^..<last>`), and the next hourly run releases Rerun's update. Fix Crew Campus on a
-branch and merge it again with Jason's GO.
+Crew Campus never holds a Rerun update. The hourly job merges with `--or-campus-off`: when a merge only breaks
+Crew Campus's marked lines, it takes Crew Campus out before committing. And when the typecheck, the tests or the
+build fail with Crew Campus in, it runs `node scripts/crew-cubed-sync.mjs --campus-off`, commits, checks again and
+releases Rerun's update without Crew Campus, then opens the issue "Crew Campus was left out of a release"
+(label `crew-campus`).
+
+`--campus-off` deletes every Crew Campus file (`CAMPUS_PATHS` in the script) and the marked lines, keeping
+Rerun's own part of the shared preload line, so Rerun's four files are exactly as Rerun wrote them; `--check`
+then requires that no marked line is left. To bring Crew Campus back, fix it against the new Rerun code on a
+branch (revert the "without Crew Campus" commit there) and merge it with Jason's GO.
+
+### The Crew Campus canary
+
+`.github/workflows/crew-cubed-campus-canary.yml` runs every day at 05:47 UTC (and by hand from the Actions
+tab). It trial-merges Rerun's `master` and Rerun's `dev` (what Rerun's next version is made of) into a
+throwaway branch from `dev` with `scripts/crew-cubed-sync.mjs`, then runs `--check`, the desktop typecheck and
+tests (the hourly release's own gate) and Crew Campus's tests. It pushes, tags and releases nothing; both trial merges report to one issue.
+
+When a check fails it opens one issue, "Crew Campus canary: a Rerun change breaks Crew Campus", labelled
+`crew-campus` (later failures comment on it). What it means:
+
+- **The merge, `--check`, `ts-check`, `test` or `build` failed:** when Rerun ships this change, the hourly
+  release will leave Crew Campus out (see above). On `dev` the warning usually comes days before. Fix Crew
+  Campus (or the lost marked line) first and it stays in.
+- **Only Crew Campus's own tests or typecheck failed:** releases are not held. Fix Crew Campus before Rerun
+  ships the change, or Crew Campus may misbehave in the next release.
+
+Close the issue once a run passes.

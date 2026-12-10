@@ -23,12 +23,12 @@ const failed = new Set<string>()
 let allowed = new Set<string>()
 
 // The picture address of an agent, made absolute against the hub. null for anything that isn't an
-// http(s) address or a /coworker-images/ path on the hub.
+// https address or a /coworker-images/ path on the hub (plain http only on the hub itself: a local install).
 export function pictureAddress(raw: string | null | undefined, hubOrigin: string): string | null {
     if (!raw) return null
     try {
         const url = raw.startsWith('/coworker-images/') ? new URL(raw, hubOrigin) : new URL(raw)
-        return url.protocol === 'https:' || url.protocol === 'http:' ? url.toString() : null
+        return url.protocol === 'https:' || (url.protocol === 'http:' && url.origin === new URL(hubOrigin).origin) ? url.toString() : null
     } catch {
         return null
     }
@@ -62,8 +62,7 @@ export async function loadPicture(address: string, fetcher: Fetcher, resize: Res
         const type = (response.headers.get('content-type') ?? '').split(';')[0].trim()
         const length = Number(response.headers.get('content-length') ?? 0)
         if (!response.ok || !/^image\/(png|jpeg|webp|gif|avif)$/.test(type) || length > MAX_PICTURE_BYTES) throw new Error('refused')
-        const bytes = Buffer.from(await response.arrayBuffer())
-        if (bytes.length > MAX_PICTURE_BYTES) throw new Error('too big')
+        const bytes = await readCapped(response, MAX_PICTURE_BYTES)
         const data = `data:${type};base64,${bytes.toString('base64')}`
         const card256 = resize(data, 256)
         const tile128 = resize(data, 128)
@@ -76,6 +75,25 @@ export async function loadPicture(address: string, fetcher: Fetcher, resize: Res
         failed.add(address)
         return null
     }
+}
+
+// Stops reading as soon as the body passes the cap, whatever content-length claimed.
+async function readCapped(response: Response, max: number): Promise<Buffer> {
+    if (!response.body) throw new Error('empty')
+    const reader = response.body.getReader()
+    const chunks: Uint8Array[] = []
+    let total = 0
+    for (;;) {
+        const { done, value } = await reader.read()
+        if (done) break
+        total += value.byteLength
+        if (total > max) {
+            await reader.cancel()
+            throw new Error('too big')
+        }
+        chunks.push(value)
+    }
+    return Buffer.concat(chunks)
 }
 
 export function forgetPictures(): void {

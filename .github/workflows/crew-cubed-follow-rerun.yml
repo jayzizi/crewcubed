@@ -9,6 +9,10 @@
 # a merge clash with the rebrand, a failing brand check or test, a new or changed workflow that would
 # run in this repository, or a push that GitHub refuses. Phones are not covered: they stay manual.
 #
+# Crew Campus never holds a release: when a Rerun change breaks it (its marked lines, the typecheck,
+# a test or the build), this run takes Crew Campus out of the release (sync --campus-off), checks
+# again, releases Rerun's update without it and opens a crew-campus issue for a person.
+#
 # Workflow files: a push that changes .github/workflows needs a token with the Workflows permission.
 # Set the secret CREW_CUBED_SYNC_TOKEN (a fine-grained token for jayzizi/crewcubed with Contents and
 # Workflows read and write); without it those syncs stop and open an issue.
@@ -84,7 +88,7 @@ jobs:
           set -euo pipefail
           git config user.name 'Crew Cubed sync'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          node scripts/crew-cubed-sync.mjs
+          node scripts/crew-cubed-sync.mjs --or-campus-off
           node scripts/crew-cubed-sync.mjs --check
 
       - name: Only Rerun-guarded workflows come in
@@ -122,14 +126,27 @@ jobs:
 
       - name: Desktop tests
         if: steps.plan.outputs.action == 'sync'
+        id: tests
         shell: bash
         run: |
           set -euo pipefail
           pnpm install --frozen-lockfile --ignore-scripts --filter rerun-desktop...
           pnpm --filter @rerun/contracts build
-          pnpm --filter rerun-desktop ts-check
-          pnpm --filter rerun-desktop test
-          pnpm --filter rerun-desktop build
+          gate() { pnpm --filter rerun-desktop ts-check && pnpm --filter rerun-desktop test && pnpm --filter rerun-desktop build; }
+          if gate; then :
+          elif [ -d apps/desktop-app/src/main/crew-blocks ]; then
+            echo "::warning::The gate fails with Crew Campus: releasing Rerun's update without it."
+            node scripts/crew-cubed-sync.mjs --campus-off
+            git add -A
+            git commit --quiet -m 'chore: release without Crew Campus (a Rerun change breaks it)'
+            gate
+          else
+            exit 1
+          fi
+          # Taken out by this run (here or in the merge), not merely absent already.
+          if git cat-file -e origin/dev:apps/desktop-app/src/main/crew-blocks/register.ts 2>/dev/null && [ ! -d apps/desktop-app/src/main/crew-blocks ]; then
+            echo "campus_off=true" >> "$GITHUB_OUTPUT"
+          fi
 
       - name: Push dev and tag
         if: steps.plan.outputs.action == 'sync' && !inputs.dry_run
@@ -153,6 +170,23 @@ jobs:
           set -euo pipefail
           gh workflow run crew-cubed-desktop-release.yml --repo "$GITHUB_REPOSITORY" --ref "desktop-v$VERSION"
           echo "Release of desktop-v$VERSION started."
+
+      - name: Tell a person Crew Campus is out
+        if: steps.tests.outputs.campus_off == 'true' && !inputs.dry_run
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.version }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          title='Crew Campus was left out of a release'
+          body="Rerun's desktop ${VERSION} broke Crew Campus, so it was released without it: ${RUN_URL}
+
+          Crew Campus is no longer on dev. Fix it against the new Rerun code on a branch, then bring it back with Jason's GO (CREW_CUBED_SYNC.md, \"Crew Campus\")."
+          gh label create crew-campus --repo "$GITHUB_REPOSITORY" --color 5319e7 --description 'Crew Campus canary' --force >/dev/null
+          n="$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --label crew-campus --search "\"$title\" in:title" --json number -q '.[0].number')"
+          if [ -n "$n" ]; then gh issue comment "$n" --repo "$GITHUB_REPOSITORY" --body "$body"
+          else gh issue create --repo "$GITHUB_REPOSITORY" --title "$title" --label crew-campus --body "$body"; fi
 
       - name: Dry run result
         if: inputs.dry_run

@@ -12,6 +12,7 @@ const OTHER_LABELS = {
     openChat: { file: 'builder', path: 'contextMenu.openChat', english: 'Open chat' },
     boxMore: { file: 'workspaceView', path: 'list.boxMore', english: 'Actions for {name}' },
     boxList: { file: 'workspaceView', path: 'list.label', english: 'Coworkers' },
+    card: { file: 'workspaceView', path: 'tile.card', english: 'Coworker card' },
 } satisfies Record<string, Action['label']>
 
 export type Labels = Record<ActionId | keyof typeof OTHER_LABELS, string>

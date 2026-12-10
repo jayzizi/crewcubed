@@ -45,9 +45,11 @@ function state(): WindowState {
     return current ? windowStateOf(current) : 'hidden'
 }
 
+const READ_TIMEOUT_MS = 15_000
+
 function fetcherFor(origin: string): HubFetcher {
     const session = electronSession.fromPartition(partitionFor(origin))
-    return (url, init) => session.fetch(url, { ...init, headers: { ...init.headers, 'user-agent': session.getUserAgent() } })
+    return (url, init) => session.fetch(url, { ...init, headers: { ...init.headers, 'user-agent': session.getUserAgent() }, signal: AbortSignal.timeout(READ_TIMEOUT_MS) })
 }
 
 // The snapshot as the window gets it: picture addresses swapped for the data: URLs already loaded,
@@ -64,8 +66,16 @@ function forWindow(current: Snapshot | null): Snapshot | null {
     }
 }
 
+let pushQueued = false
+
+// Several changes in one tick (moods, then pending, then pictures) go out as one message.
 function push(): void {
-    live()?.webContents.send(CREW_BLOCKS_EVENTS.snapshot, forWindow(snapshot))
+    if (pushQueued || !live()) return
+    pushQueued = true
+    setImmediate(() => {
+        pushQueued = false
+        live()?.webContents.send(CREW_BLOCKS_EVENTS.snapshot, forWindow(snapshot))
+    })
 }
 
 function pushWindowStatus(): void {
@@ -84,7 +94,9 @@ async function loadPictures(origin: string): Promise<void> {
     const session = electronSession.fromPartition(partitionFor(origin))
     const missing = addresses.filter((address) => !cachedPicture(address))
     if (missing.length === 0) return
-    await Promise.all(missing.map((address) => loadPicture(address, (url) => session.fetch(url, { credentials: 'include' }), resize)))
+    // The session's cookies go only to the hub itself, never to another picture host.
+    const fetchPicture = (url: string) => session.fetch(url, { credentials: new URL(url).origin === origin ? 'include' : 'omit', signal: AbortSignal.timeout(READ_TIMEOUT_MS) })
+    await Promise.all(missing.map((address) => loadPicture(address, fetchPicture, resize)))
     push()
 }
 
@@ -202,27 +214,53 @@ export function openCrewBlocks(): void {
     if (!origin) return
     const strings = blocksStrings(shellLocale())
     const created = createBlocksWindow(origin, strings.title)
+    if (origin !== windowOrigin) forgetPictures()
     window = created
     windowOrigin = origin
     town = townClock()
     overview = overviewClock()
+    // A new window starts from nothing: never another server's or an earlier session's town.
+    snapshot = null
+    listed = []
+    workspaceId = null
+    pending = 0
+    tracker = new HandoffTracker()
+    // Crew Campus never keeps the app alive on its own (Windows and Linux quit when the last window closes).
+    const main = getMainWindow()
+    const closeWithMain = () => live()?.close()
+    main?.once('closed', closeWithMain)
     for (const event of ['show', 'restore', 'hide', 'minimize', 'focus', 'blur'] as const) created.on(event as 'show', onWindowChange)
     created.on('closed', () => {
+        if (main && !main.isDestroyed()) main.removeListener('closed', closeWithMain)
         if (timer) clearTimeout(timer)
         timer = null
         if (window === created) window = null
     })
 }
 
+// Called while Rerun builds its menu: on any failure the menu simply has no Crew Campus item.
 export function crewBlocksMenuItems(): MenuItemConstructorOptions[] {
-    return [{ type: 'separator' }, { id: 'crew-blocks', label: blocksStrings(shellLocale()).menu, accelerator: 'CmdOrCtrl+Shift+B', click: openCrewBlocks }]
+    try {
+        return [{ type: 'separator' }, { id: 'crew-blocks', label: blocksStrings(shellLocale()).menu, accelerator: 'CmdOrCtrl+Shift+B', click: openCrewBlocks }]
+    } catch {
+        return []
+    }
 }
 
 let registered = false
 
+// Called from Rerun's start(): a failure here must never stop the main window from opening.
 export function registerCrewBlocks(): void {
     if (registered) return
     registered = true
+    try {
+        wire()
+    } catch (error) {
+        console.error('[crew-campus] not available:', error)
+    }
+}
+
+function wire(): void {
     registerBlocksIpc(() => live()?.webContents ?? null, {
         snapshot: () => forWindow(snapshot),
         locale: () => shellLocale(),

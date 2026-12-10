@@ -62,6 +62,8 @@ export class Owned {
     geometries = new Set<THREE.BufferGeometry>()
     materials = new Set<THREE.Material>()
     textures = new Set<THREE.Texture>()
+    // An instanced mesh holds its own GPU buffers (matrices, colours), freed only by its dispose().
+    meshes = new Set<THREE.InstancedMesh>()
 
     geometry<T extends THREE.BufferGeometry>(item: T): T {
         this.geometries.add(item)
@@ -75,8 +77,12 @@ export class Owned {
         this.textures.add(item)
         return item
     }
+    mesh(item: THREE.InstancedMesh): THREE.InstancedMesh {
+        this.meshes.add(item)
+        return item
+    }
     dispose(): void {
-        for (const set of [this.geometries, this.materials, this.textures] as Set<Disposable>[]) {
+        for (const set of [this.meshes, this.geometries, this.materials, this.textures] as Set<Disposable>[]) {
             for (const item of set) item.dispose()
             set.clear()
         }
@@ -403,7 +409,7 @@ function buildGround(kit: Kit, spec: SceneSpec): { group: THREE.Group; owned: Ow
     const matrix = new THREE.Matrix4()
     const turn = new THREE.Matrix4().makeRotationY(Math.PI / 2)
     const instanced = (geometry: THREE.BufferGeometry, material: THREE.Material, places: readonly (readonly [number, number, number, boolean])[]) => {
-        const many = new THREE.InstancedMesh(geometry, material, Math.max(1, places.length))
+        const many = owned.mesh(new THREE.InstancedMesh(geometry, material, Math.max(1, places.length)))
         many.count = places.length
         places.forEach(([x, y, z, rotated], i) => {
             matrix.makeTranslation(x, y, z)
@@ -512,11 +518,11 @@ export function buildCampus(label: LabelMaker): CampusScene {
                 cells.set([cell.u, cell.v, cell.size], i * 3)
             })
             geometry.setAttribute('atlasCell', new THREE.InstancedBufferAttribute(cells, 3))
-            const many = new THREE.InstancedMesh(geometry, atlasMaterial(pictures.pages[page], people.owned), onPage.length)
+            const many = people.owned.mesh(new THREE.InstancedMesh(geometry, atlasMaterial(pictures.pages[page], people.owned), onPage.length))
             people.meshes.push({ mesh: many, agents: onPage.map((seat) => seat.agentId) })
         }
         if (buddies.length > 0) {
-            const many = new THREE.InstancedMesh(buddyGeometry, people.owned.material(new THREE.MeshStandardMaterial({ roughness: 0.6 })), buddies.length)
+            const many = people.owned.mesh(new THREE.InstancedMesh(buddyGeometry, people.owned.material(new THREE.MeshStandardMaterial({ roughness: 0.6 })), buddies.length))
             const colour = new THREE.Color()
             buddies.forEach((seat, i) => many.setColorAt(i, colour.setHex(model?.agents.get(seat.agentId)?.buddyColour ?? 0x7d8cff)))
             people.meshes.push({ mesh: many, agents: buddies.map((seat) => seat.agentId) })

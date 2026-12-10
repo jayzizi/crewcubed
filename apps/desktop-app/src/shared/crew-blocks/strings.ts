@@ -34,7 +34,8 @@ const en = {
     hint: 'Drag to turn, scroll or pinch to zoom.',
     finishTitle: 'Finish in the main app: {action}',
     steps: {
-        onBoard: 'In the main app, right-click {name} on the board, then {action}.',
+        list: 'In the main app, right-click {name} in the {list} list, then {action}.',
+        card: 'In the main app, right-click {name} in the {list} list, choose {card}, then click the name on the card.',
         newBox: 'In the main app, use {action} at the top of the {list} list.',
         deleteBox: 'The main app explains what happens to its agents.',
         greyed: 'If it’s greyed out, the main app tells you why.',

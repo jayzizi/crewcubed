@@ -23,8 +23,8 @@ declare global {
 }
 
 function useDark(): boolean {
-    const requested = new URLSearchParams(location.search).get('theme')
-    const media = matchMedia('(prefers-color-scheme: dark)')
+    const requested = useMemo(() => new URLSearchParams(location.search).get('theme'), [])
+    const media = useMemo(() => matchMedia('(prefers-color-scheme: dark)'), [])
     const [dark, setDark] = useState(requested ? requested === 'dark' : media.matches)
     useEffect(() => {
         if (requested) return

@@ -1,0 +1,95 @@
+# [CREW-CUBED] Crew Campus. Added by Crew Cubed to its fork of Rerun (AGPL-3.0-only); not part of Rerun.
+#
+# Warns a person when Rerun's next code would break Crew Campus, before the hourly release meets it.
+#
+# Every day: trial-merge Rerun's master, and Rerun's dev (what its next version is made of), into a
+# throwaway branch from Crew Cubed's dev, then run the brand check, the desktop typecheck and tests
+# (the release's own gate) and Crew Campus's tests. It pushes nothing, tags nothing and releases
+# nothing. A failure opens or updates one issue labelled crew-campus; the release workflow is not
+# affected, since it never runs Crew Campus's tests (CREW_CUBED_SYNC.md, "Crew Campus").
+
+name: Crew Campus canary
+
+on:
+  schedule:
+    - cron: '47 5 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: crew-cubed-campus-canary
+  cancel-in-progress: true
+
+env:
+  ISSUE_TITLE: 'Crew Campus canary: a Rerun change breaks Crew Campus'
+
+jobs:
+  canary:
+    name: Trial merge of Rerun ${{ matrix.from }}
+    if: github.repository == 'jayzizi/crewcubed'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        from: [master, dev]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: dev
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Trial merge
+        id: merge
+        shell: bash
+        env:
+          FROM: ${{ matrix.from }}
+        run: |
+          set -euo pipefail
+          git config user.name 'Crew Campus canary'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          node scripts/crew-cubed-sync.mjs --from "$FROM"
+          node scripts/crew-cubed-sync.mjs --check
+
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Release gate and Crew Campus tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          pnpm install --frozen-lockfile --ignore-scripts --filter rerun-desktop...
+          pnpm --filter @rerun/contracts build
+          pnpm --filter rerun-desktop ts-check
+          pnpm --filter rerun-desktop test
+          pnpm --filter rerun-desktop exec tsc --noEmit -p tsconfig.crew-campus-test.json
+          pnpm --filter rerun-desktop exec vitest run -c vitest.crew-campus.config.ts
+          pnpm --filter rerun-desktop build
+
+  # One job after both trial merges, so two failures make one issue, not two.
+  report:
+    name: Tell a person
+    needs: canary
+    if: failure() && github.repository == 'jayzizi/crewcubed'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Open or update the issue
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          body="A trial merge of Rerun's master or dev into dev fails a check (see which in the run): ${RUN_URL}
+
+          If the merge, the brand check, ts-check, test or build failed, the hourly release would meet the same change: it then releases Rerun's update without Crew Campus by itself (CREW_CUBED_SYNC.md, \"Crew Campus\"), and Crew Campus needs fixing before it can come back. If only Crew Campus's own tests failed, releases are not affected: fix Crew Campus before Rerun ships the change."
+          gh label create crew-campus --repo "$GITHUB_REPOSITORY" --color 5319e7 --description 'Crew Campus canary' --force >/dev/null
+          n="$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --label crew-campus --search "\"$ISSUE_TITLE\" in:title" --json number -q '.[0].number')"
+          if [ -n "$n" ]; then gh issue comment "$n" --repo "$GITHUB_REPOSITORY" --body "$body"
+          else gh issue create --repo "$GITHUB_REPOSITORY" --title "$ISSUE_TITLE" --label crew-campus --body "$body"; fi
