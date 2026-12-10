@@ -1,3 +1,4 @@
+import { LOCALES } from '@rerun/i18n'
 import { BUNDLE_ID, BRAND_NAME, DEFAULT_API_URL, DEFAULT_PASSKEY_DOMAINS, DEFAULT_SUPABASE_PUBLISHABLE_KEY, DEFAULT_SUPABASE_URL, APP_SCHEME, APP_SLUG } from '@/config/brand'
 
 declare const __dirname: string
@@ -45,4 +46,31 @@ describe('Crew Cubed defaults', () => {
             expect(appConfig).toContain(value)
         }
     })
+
+    it('names Crew Cubed in every iPhone permission prompt', () => {
+        const { readdirSync } = require('node:fs') as { readdirSync(path: string): string[] }
+        for (const file of readdirSync(join(root, 'locales'))) {
+            expect([file, readFileSync(join(root, 'locales', file), 'utf8')]).toEqual([file, expect.not.stringContaining('Rerun')])
+        }
+    })
 })
+
+describe('Crew Cubed text in the app', () => {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const { messagesFor } = require('@/i18n/messages') as typeof import('@/i18n/messages')
+
+    const shownText = (value: unknown): string[] => {
+        if (typeof value === 'string') return [value]
+        if (value !== null && typeof value === 'object') return Object.values(value).flatMap(shownText)
+        return []
+    }
+
+    it('never sends people to rerun.build or names Rerun, in any language', () => {
+        for (const locale of LOCALES) {
+            const leftovers = shownText(messagesFor(locale)).filter(text => /rerun\.build|Rerun/.test(text))
+            expect([locale, leftovers]).toEqual([locale, []])
+        }
+        expect(messagesFor('en').mobileCoworker.create.pausedMessage).toContain('crewcubed.com')
+    })
+})
+

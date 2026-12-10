@@ -15,7 +15,7 @@ import { AppText } from '@/components/ui/AppText'
 import { GlassButton, GLASS_BUTTON_SIZE } from '@/components/ui/GlassButton'
 import { Card, Section, SectionTitle, Separator, SettingsRow } from '@/components/ui/GroupedList'
 import { SegmentedControl } from '@/components/ui/SegmentedControl'
-import { PHONE_ALIAS_SUFFIX, PRIVACY_URL, TERMS_URL } from '@/config/brand'
+import { PHONE_ALIAS_SUFFIX, PRIVACY_URL, SOURCE_LICENSE, SOURCE_URL, TERMS_URL } from '@/config/brand'
 import { environment, onCustomServer, webHost } from '@/config/environment'
 import { track } from '@/lib/analytics'
 import { useLinkTarget, type LinkTarget } from '@/lib/link-target'
@@ -135,6 +135,8 @@ export function PreferencesSheet() {
                 <SettingsRow label={t('privacy')} accessory="external" onPress={() => WebBrowser.openBrowserAsync(PRIVACY_URL)} />
                 <Separator />
                 <SettingsRow label={t('terms')} accessory="external" onPress={() => WebBrowser.openBrowserAsync(TERMS_URL)} />
+                <Separator />
+                <SettingsRow testID="row-source-code" label={t('sourceCode')} value={SOURCE_LICENSE} accessory="external" onPress={() => WebBrowser.openBrowserAsync(SOURCE_URL)} />
             </Section>
 
             <Section title={t('about')}>
