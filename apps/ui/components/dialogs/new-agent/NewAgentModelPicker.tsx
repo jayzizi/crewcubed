@@ -1,6 +1,6 @@
 'use client'
 
-import { CoworkerDefaultStar, ModelPickerList } from '@/components/agent/ModelSelector'
+import { ModelPickerList } from '@/components/agent/ModelSelector'
 import type { AddableProvider } from '@/components/agent/ModelPickerProviders'
 import { useBrand } from '@/components/brand/BrandProvider'
 import { Button } from '@/components/ui/button'
@@ -17,7 +17,7 @@ import { ACTIVE_CHIP } from '@rerun/ui/new-agent'
 import { useTranslations } from 'next-intl'
 import { useEffect, useMemo, useState } from 'react'
 
-// The model a new coworker is made with, the chat's ghost pill against the Create button. Nothing
+// The model a new coworker is made with, the ghost pill beside Next while its name is asked. Nothing
 // picked, it stands for the workspace default, which the coworker then follows; a pick is pinned on
 // the coworker when it is created, so its first message already runs on it.
 export function NewAgentModelPicker({ value, onChange }: { value: PinnedModel | null; onChange: (model: PinnedModel | null) => void }) {
@@ -77,7 +77,7 @@ export function NewAgentModelPicker({ value, onChange }: { value: PinnedModel | 
             <PopoverContent container={portalContainer} collisionBoundary={portalContainer} collisionPadding={8} align="end" sideOffset={8} className="w-80 max-w-[calc(100vw-2rem)] gap-0 overflow-hidden p-0">
                 <ModelPickerList
                     groups={groups}
-                    defaultRow={workspaceDefault && { model: workspaceDefault.model, checked: value === null, starred: value === null }}
+                    defaultRow={workspaceDefault && { model: workspaceDefault.model, checked: value === null }}
                     onPickDefault={() => pick(null)}
                     isChecked={isChecked}
                     rowEffort={rowEffort}
@@ -85,7 +85,6 @@ export function NewAgentModelPicker({ value, onChange }: { value: PinnedModel | 
                         const level = effortFor(group.provider, model, effort)
                         pick({ connectionId: group.connectionId, model, ...(level ? { effort: level } : {}) })
                     }}
-                    renderStar={(group, model) => isChecked(group, model.id) && <CoworkerDefaultStar />}
                     onAddProvider={addProvider}
                     onManage={manage}
                 />

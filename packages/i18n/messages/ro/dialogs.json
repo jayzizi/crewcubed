@@ -289,12 +289,24 @@
         "nameTooLong": "Folosiți mai puțin de {max} caractere"
     },
     "newAgent": {
-        "title": "Coworker nou",
-        "description": "Descrieți sarcina sau porniți de la o sugestie ori de la un șablon.",
         "headingNamed": "Ce ar trebui să facă {name}?",
         "heading": "Ce ar trebui să facă noul coworker?",
         "suggestionsForBox": "Sau porniți de la unul ales pentru {boxName}",
         "model": "Model: {model}"
+    },
+    "newCoworker": {
+        "title": "Coworker nou",
+        "description": "Dați-i un nume, un aspect și un Box. Apoi vă întreabă despre job în chatul său.",
+        "nameLabel": "Nume",
+        "namePlaceholder": "Ada",
+        "next": "Înainte",
+        "back": "Înapoi",
+        "create": "Discutați cu {name}",
+        "stage": {
+            "name": "Cum mă cheamă?",
+            "look": "Cum arăt?",
+            "box": "Unde lucrez?"
+        }
     },
     "renameAgent": {
         "title": "Redenumiți coworkerul",
@@ -354,7 +366,6 @@
     },
     "apiKeys": {
         "title": "Chei API",
-        "description": "Conectați Claude Code sau orice client MCP la acest spațiu de lucru.",
         "connectSection": "Conectați un client",
         "keysSection": "Chei",
         "docsLink": "Chei API",
@@ -418,7 +429,6 @@
     },
     "webhooks": {
         "title": "Webhook-uri",
-        "description": "Trimiteți evenimentele de rulare și de aprobare către propriile instrumente.",
         "adminOnly": "Doar un administrator poate gestiona webhook-urile",
         "endpointsSection": "Endpoint-uri",
         "emptyTitle": "Niciun webhook încă",
@@ -617,17 +627,6 @@
         "confirm": "Goliți"
     },
     "notifications": {
-        "title": "Notificări",
-        "tabs": {
-            "coworkers": "Coworkeri",
-            "alerts": "Alerte",
-            "account": "Cont"
-        },
-        "descriptions": {
-            "coworkers": "Ce merită să vă întrerupă. Se salvează automat.",
-            "alerts": "Aflați când rulările eșuează sau aprobările se adună.",
-            "account": "Alegeți ce e-mailuri de cont primiți."
-        },
         "pickCoworker": "Alegeți un coworker"
     },
     "notificationPermission": {
@@ -656,6 +655,7 @@
         "actions": {
             "controlCenter": "Deschideți centrul de control",
             "askRerun": "{named, select, yes {Întrebați-l pe {name}, în afara unui chat} other {Întrebați-l pe Chief of Staff, în afara unui chat}}",
+            "askRerunAnywhere": "{named, select, yes {Întrebați-l pe {name}, de oriunde} other {Întrebați-l pe Chief of Staff, de oriunde}}",
             "holdToTalk": "{named, select, yes {Țineți apăsat pentru a vorbi cu {name}} other {Țineți apăsat pentru a vorbi cu Chief of Staff}}",
             "searchInPage": "Căutați în pagină",
             "newConversation": "Conversație nouă",

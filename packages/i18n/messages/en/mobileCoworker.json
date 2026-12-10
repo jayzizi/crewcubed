@@ -14,7 +14,6 @@
         "back": "Back",
         "more": "More",
         "delete": "Delete coworker",
-        "edit": "Edit",
         "model": "Model",
         "backups": "Backups",
         "backupsWorkspace": "Workspace: {chain}",
@@ -39,7 +38,10 @@
         "deleteMessage": "This permanently deletes the coworker and its data. This cannot be undone.",
         "deleteConfirm": "Delete",
         "deleteFailed": "Could not delete",
-        "openConversation": "Open conversation"
+        "openConversation": "Open conversation",
+        "chatWith": "Chat with {name}",
+        "addApp": "Add app",
+        "appearance": "Change appearance"
     },
     "apps": {
         "title": "Apps",
@@ -51,8 +53,8 @@
         "connect": "Connect",
         "connectNew": "New account",
         "empty": "No app yet.",
-        "askInChat": "Ask {name} in the chat to add an app.",
-        "connectFailed": "Could not connect {name}"
+        "connectFailed": "Could not connect {name}",
+        "add": "Add an app"
     },
     "files": {
         "title": "Files",
@@ -80,16 +82,42 @@
         "title": "New coworker",
         "nameLabel": "Name",
         "namePlaceholder": "Scout",
-        "descriptionLabel": "What should it do?",
-        "descriptionPlaceholder": "Find marketing agencies in Lyon and draft a first email to each",
-        "descriptionHelp": "Its first task. It starts on it right away.",
-        "boxLabel": "Box",
-        "submit": "Create",
+        "stage": {
+            "name": "What's my name?",
+            "look": "How do I look?",
+            "box": "Where do I work?"
+        },
+        "next": "Next",
+        "back": "Back",
+        "chatWith": "Chat with {name}",
         "pausedTitle": "{name} is paused",
         "pausedMessage": "Your plan has no free coworker slot. Start Pro at rerun.build for unlimited coworkers.",
         "failed": "Could not create the coworker"
     },
+    "catalog": {
+        "title": "Add an app to {name}",
+        "back": "Back",
+        "search": "Search apps",
+        "add": "Add",
+        "added": "Added",
+        "empty": "No app to add.",
+        "noMatch": "No app matches “{query}”.",
+        "webOnly": "This app picks its account on the web. Add it from {host}.",
+        "addFailed": "Could not add {name}",
+        "categories": {
+            "payments": "Payments",
+            "ecommerce": "E-commerce",
+            "crm": "CRM",
+            "marketing": "Marketing",
+            "seo": "SEO",
+            "analytics": "Analytics",
+            "dev": "Developer",
+            "productivity": "Productivity",
+            "other": "Other"
+        }
+    },
     "_context": {
+        "catalog.webOnly": "{host} is the web address of the Rerun server the app is connected to (rerun.build, or a self-hosted one).",
         "access.noManagedBox": "{host} is the web address of the Rerun server the app is connected to (rerun.build, or a self-hosted one).",
         "access.noBoxYet": "{host} is the web address of the Rerun server the app is connected to (rerun.build, or a self-hosted one).",
         "details.filesCount": "The number of files the coworker keeps, shown as the value of the Files row.",
@@ -99,5 +127,107 @@
         "files.fileFallback": "Shown in a tiny tile in place of the file extension when the file has none. Lowercase, very short.",
         "create.namePlaceholder": "An example of a coworker name.",
         "routines.once": "A routine that runs a single time, followed by its date and time."
+    },
+    "look": {
+        "title": "Appearance",
+        "cancel": "Cancel",
+        "save": "Save",
+        "saveFailed": "Could not save the appearance",
+        "readFailed": "Could not read the appearance",
+        "close": "Close",
+        "shuffle": "Shuffle",
+        "reset": "Default",
+        "color": "Color",
+        "material": "Material",
+        "face": "Face",
+        "eyes": "Eyes",
+        "mouth": "Mouth",
+        "sticker": "Sticker",
+        "none": "None",
+        "noSticker": "No sticker",
+        "sources": {
+            "icons": "Icons",
+            "emoji": "Emoji",
+            "picture": "Picture"
+        },
+        "searchIcons": "Search icons",
+        "searchEmoji": "Search {count, number} emoji",
+        "stickerNothing": "Nothing matches “{query}”",
+        "tryAgain": "Try again",
+        "emoji": "Emoji",
+        "typedEmoji": "Your emoji",
+        "emojiCategories": {
+            "people": "Smileys & people",
+            "nature": "Animals & nature",
+            "food": "Food & drink",
+            "activities": "Activities",
+            "travel": "Travel & places",
+            "objects": "Objects & work",
+            "symbols": "Symbols",
+            "flags": "Flags"
+        },
+        "choosePicture": "Choose a picture",
+        "replacePicture": "Replace the picture",
+        "remove": "Remove",
+        "pictureHint": "A PNG with a clear background prints best. Shrunk to {size}×{size}.",
+        "pictureTooBig": "This picture is too large. Try a smaller one.",
+        "pictureUnreadable": "This file can't be read as a picture.",
+        "materials": {
+            "classic": "Classic",
+            "fluffy": "Fluffy",
+            "plush": "Plush",
+            "felt": "Felt",
+            "knit": "Knit",
+            "clay": "Clay",
+            "rubber": "Rubber",
+            "glass": "Glass",
+            "chrome": "Chrome"
+        },
+        "eyesOptions": {
+            "pill": "Pill eyes",
+            "round": "Round eyes",
+            "happy": "Happy eyes",
+            "googly": "Googly eyes",
+            "visor": "Visor",
+            "sleepy": "Sleepy eyes",
+            "wink": "Wink",
+            "pixel": "Pixel eyes",
+            "star": "Star eyes",
+            "heart": "Heart eyes",
+            "dot": "Dot eyes",
+            "brows": "Eyes with brows",
+            "cyclops": "One eye",
+            "shades": "Sunglasses",
+            "glasses": "Glasses",
+            "sparkle": "Sparkling eyes",
+            "line": "Closed eyes"
+        },
+        "mouths": {
+            "none": "No mouth",
+            "smile": "Smile",
+            "open": "Open mouth",
+            "cat": "Cat mouth",
+            "flat": "Flat mouth"
+        },
+        "tooClose": {
+            "working": "Close to the color of a coworker at work. It will still bounce and shine while it works.",
+            "error": "Close to the color of a coworker that broke down: it will be harder to tell when it does.",
+            "waiting": "Close to the color of a coworker waiting for you: it will be harder to tell when it waits."
+        },
+        "colors": {
+            "sky": "Sky",
+            "blue": "Blue",
+            "indigo": "Indigo",
+            "violet": "Violet",
+            "purple": "Purple",
+            "pink": "Pink",
+            "rose": "Rose",
+            "orange": "Orange",
+            "brown": "Brown",
+            "lime": "Lime",
+            "green": "Green",
+            "teal": "Teal",
+            "graphite": "Graphite"
+        }
     }
 }

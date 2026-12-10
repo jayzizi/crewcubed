@@ -381,12 +381,24 @@
         "nameTooLong": "Keep it under {max} characters"
     },
     "newAgent": {
-        "title": "New coworker",
-        "description": "Describe the job, or start from a suggestion or a template.",
         "headingNamed": "What should {name} do?",
         "heading": "What should your new coworker do?",
         "suggestionsForBox": "Or start from one picked for {boxName}",
         "model": "Model: {model}"
+    },
+    "newCoworker": {
+        "title": "New coworker",
+        "description": "Give it a name, a look and a Box. Then it asks you about the job in its chat.",
+        "nameLabel": "Name",
+        "namePlaceholder": "Ada",
+        "next": "Next",
+        "back": "Back",
+        "create": "Chat with {name}",
+        "stage": {
+            "name": "What's my name?",
+            "look": "How do I look?",
+            "box": "Where do I work?"
+        }
     },
     "renameAgent": {
         "title": "Rename coworker",
@@ -446,7 +458,6 @@
     },
     "apiKeys": {
         "title": "API keys",
-        "description": "Connect Claude Code or any MCP client to this workspace.",
         "connectSection": "Connect a client",
         "keysSection": "Keys",
         "docsLink": "API keys",
@@ -510,7 +521,6 @@
     },
     "webhooks": {
         "title": "Webhooks",
-        "description": "Send run and approval events to your own tools.",
         "adminOnly": "Only an admin can manage webhooks",
         "endpointsSection": "Endpoints",
         "emptyTitle": "No webhook yet",
@@ -709,17 +719,6 @@
         "confirm": "Purge"
     },
     "notifications": {
-        "title": "Notifications",
-        "tabs": {
-            "coworkers": "Coworkers",
-            "alerts": "Alerts",
-            "account": "Account"
-        },
-        "descriptions": {
-            "coworkers": "What is worth interrupting you for. Saved as you go.",
-            "alerts": "Hear when runs fail or approvals pile up.",
-            "account": "Choose which account emails you receive."
-        },
         "pickCoworker": "Choose a coworker"
     },
     "notificationPermission": {
@@ -748,6 +747,7 @@
         "actions": {
             "controlCenter": "Open the control center",
             "askRerun": "{named, select, yes {Ask {name}, outside a chat} other {Ask your Chief of Staff, outside a chat}}",
+            "askRerunAnywhere": "{named, select, yes {Ask {name}, from anywhere} other {Ask your Chief of Staff, from anywhere}}",
             "holdToTalk": "{named, select, yes {Hold to talk to {name}} other {Hold to talk to your Chief of Staff}}",
             "searchInPage": "Search in the page",
             "newConversation": "New conversation",

@@ -48,6 +48,27 @@ export const planLimitWindowSchema = z.object({
 })
 export type PlanLimitWindow = z.infer<typeof planLimitWindowSchema>
 
+type MeteredWindow = { kind?: PlanLimitWindow['kind']; usedPercent: number }
+
+// The window that runs out first is the one a single gauge has to show.
+export function tightestPlanWindow<W extends MeteredWindow>(windows: W[]): W | null {
+    return windows.reduce<W | null>((tightest, window) => (!tightest || window.usedPercent > tightest.usedPercent ? window : tightest), null)
+}
+
+// What the model chip draws around its logo, on the web and in the app: the session inside, and outside
+// the longer window that runs out first. A plan with a single window, or whose kinds are not named, fills
+// one ring on its own. `windows` are the windows the rings stand for.
+export type PlanRings<W> = { inner: number; outer: number | null; windows: W[] }
+
+export function planRings<W extends MeteredWindow>(windows: W[]): PlanRings<W> | null {
+    const session = windows.find(window => window.kind === 'session')
+    const longest = tightestPlanWindow(windows.filter(window => window.kind !== 'session'))
+    const inner = session ?? longest
+    if (!inner) return null
+    const outer = session ? longest : null
+    return { inner: inner.usedPercent, outer: outer?.usedPercent ?? null, windows: outer ? [inner, outer] : [inner] }
+}
+
 // Where a subscription stands against its plan, as last reported by its own CLI. Named "limits"
 // because "usage" on a connection already means what points at it.
 export const planLimitsSchema = z.object({
@@ -346,7 +367,8 @@ export const pinnedModelSchema = modelChoiceSchema.extend({ effort: reasoningEff
 export type PinnedModel = z.infer<typeof pinnedModelSchema>
 
 // One window of a subscription's usage (or the Rerun credit), named and dated in words by the hub.
-export const planWindowViewSchema = z.object({ name: z.string(), usedPercent: z.number(), reset: z.string().nullable() })
+// `kind` lets the composer's chip ring the session apart from the longer windows; the credit has none.
+export const planWindowViewSchema = z.object({ name: z.string(), usedPercent: z.number(), reset: z.string().nullable(), kind: planLimitWindowSchema.shape.kind.optional() })
 export type PlanWindowView = z.infer<typeof planWindowViewSchema>
 
 export const agentModelsSchema = z.object({
@@ -369,8 +391,42 @@ export const agentModelsSchema = z.object({
     // Where its runs move, in order, once their subscription is out: its own chain, or the workspace's
     // it follows; then the Rerun credit when the workspace switched it on. Absent from an older hub.
     backups: z.object({ own: z.boolean(), chain: z.array(modelChoiceSchema), rerunCredit: z.boolean() }).optional(),
+    // The models the caller pinned at the top of every picker of the workspace, in pinning order. Not
+    // to be confused with `pinned`, the model set on the coworker.
+    pinnedToTop: z.array(modelChoiceSchema).optional(),
 })
 export type AgentModels = z.infer<typeof agentModelsSchema>
+
+// Each member keeps their own pins in a workspace, whatever the connection's provider.
+export const MODEL_PINS_MAX = 20
+
+export const modelPinInputSchema = modelChoiceSchema.extend({ pinned: z.boolean() })
+export type ModelPinInput = z.infer<typeof modelPinInputSchema>
+
+export const modelPinsSchema = z.object({ pins: z.array(modelChoiceSchema) })
+
+export const sameModelChoice = (a: ModelChoice, b: ModelChoice) => a.connectionId === b.connectionId && a.model === b.model
+
+// What the column holds, read leniently: an entry this version cannot read is dropped, a pin repeated
+// is kept once.
+export function normalizeModelPins(raw: unknown): ModelChoice[] {
+    if (!Array.isArray(raw)) return []
+    const pins: ModelChoice[] = []
+    for (const item of raw) {
+        const parsed = modelChoiceSchema.safeParse(item)
+        if (parsed.success && !pins.some(pin => sameModelChoice(pin, parsed.data))) pins.push({ connectionId: parsed.data.connectionId, model: parsed.data.model })
+    }
+    return pins.slice(0, MODEL_PINS_MAX)
+}
+
+// A new pin goes last, so the section reads in the order the models were pinned. Past the limit the
+// list stays as it was.
+export function withModelPin(pins: readonly ModelChoice[], { pinned, ...choice }: ModelPinInput): ModelChoice[] {
+    const others = pins.filter(pin => !sameModelChoice(pin, choice))
+    if (!pinned) return others
+    if (others.length !== pins.length) return [...pins]
+    return pins.length >= MODEL_PINS_MAX ? [...pins] : [...pins, choice]
+}
 
 // A pin, or both null to follow the box again.
 export const setAgentModelSchema = z.union([pinnedModelSchema, z.object({ connectionId: z.null(), model: z.null() })])

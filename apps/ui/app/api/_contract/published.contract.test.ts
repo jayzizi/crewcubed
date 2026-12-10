@@ -17,17 +17,14 @@ const state = vi.hoisted(() => ({ ctx: null as WorkspaceContext | null, entry: n
 vi.mock('@/lib/services/publish', async importOriginal => ({ ...(await importOriginal<typeof import('@/lib/services/publish')>()), ...links }))
 vi.mock('@/supabase/serviceRole', () => ({ createServiceRoleClient: () => state.ctx?.supabase }))
 vi.mock('@/lib/published/gate', async importOriginal => ({ ...(await importOriginal<typeof import('@/lib/published/gate')>()), loadPublished: async () => state.entry }))
-vi.mock('@/app/api/_auth/ownership', async importOriginal => ({
-    ...(await importOriginal<typeof import('@/app/api/_auth/ownership')>()),
-    requireWorkspaceContext: async () => state.ctx,
-}))
+vi.mock('@/app/api/_auth/ownership', async importOriginal => (await import('@/test/mobile-contract')).ownershipMock(state, importOriginal))
 vi.mock('@/supabase/session/getServerSession', async importOriginal => ({
     ...(await importOriginal<typeof import('@/supabase/session/getServerSession')>()),
     getSessionWorkspace: async (): Promise<SessionWorkspace> => ({
         supabase: state.ctx!.supabase,
         user: contractSessionUser('user-ada', 7),
         workspaceRefused: false,
-        membership: { role: 'admin', box_scope: 'all', organization_staff: false },
+        membership: { role: 'admin', box_scope: 'all', organization_staff: false, notification_prefs: null },
     }),
 }))
 

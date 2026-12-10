@@ -1,7 +1,5 @@
 {
     "loading": "Chargement...",
-    "theme": "Thème",
-    "language": "Langue",
     "signIn": "Se connecter",
     "purchaseCancelled": "Achat annulé",
     "help": {
@@ -16,7 +14,9 @@
         "shortcuts": "Raccourcis",
         "installApp": "Installer l'app",
         "desktopApp": "Télécharger l’app de bureau",
-        "hireExpert": "Engager un expert"
+        "hireExpert": "Engager un expert",
+        "mobileApp": "Télécharger l’app mobile",
+        "academy": "{brand} Academy"
     },
     "power": {
         "menuItem": "Redémarrer la machine",
@@ -81,6 +81,7 @@
     },
     "workspaceMenu": {
         "defaultName": "Workspace",
+        "rename": "Renommer le workspace",
         "summary": {
             "sandbox": "Sandbox expert",
             "seats": "{count, plural, one {# siège} other {# sièges}}",
@@ -95,8 +96,7 @@
             "settings": "Seul un admin peut modifier les paramètres du workspace",
             "servers": "Seul un admin peut gérer les serveurs",
             "billing": "Seul un admin peut gérer la facturation",
-            "auditLog": "Seul un admin peut lire le journal d'audit",
-            "webhooks": "Seul un admin peut gérer les webhooks"
+            "auditLog": "Seul un admin peut lire le journal d'audit"
         },
         "needsPlan": "Disponible dès le début de votre essai gratuit",
         "apiKeys": "Clés API et MCP",
@@ -108,10 +108,7 @@
         "vault": "Vault",
         "vaultSignedOut": "Une app du Vault est déconnectée",
         "computers": "Ordinateurs",
-        "usage": "Consommation",
-        "auditLog": "Journal d'audit",
         "servers": "Serveurs",
-        "billing": "Facturation",
         "newWorkspace": "Nouveau workspace",
         "templates": "Templates",
         "myTemplates": "Mes templates",
@@ -122,7 +119,6 @@
         "publicProfile": "Profil public",
         "admin": "Admin",
         "adminPanel": "Panneau d'admin",
-        "notifications": "Notifications",
         "account": "Compte",
         "signOut": "Se déconnecter",
         "inviteFriends": "Inviter des amis",
@@ -287,5 +283,105 @@
         "summary": "<strong>Machine saturée pendant {duration}</strong><extra> sur les dernières 24 h{count, plural, =0 {} one { · # tâche a échoué} other { · # tâches ont échoué}}</extra>",
         "action": "Passer à la taille {size}",
         "dismiss": "Fermer"
+    },
+    "mobileApp": {
+        "title": "Télécharger l’app mobile",
+        "description": "Vos coworkers, sur votre téléphone",
+        "scan": "Scannez avec l’appareil photo de votre téléphone",
+        "qrLabel": "QR code pour télécharger l’app mobile",
+        "appStore": "App Store",
+        "playStore": "Google Play"
+    },
+    "academy": {
+        "title": "{brand} Academy",
+        "description": "Des vidéos courtes pour tirer plus de vos coworkers.",
+        "openOnSite": "Ouvrir l'Academy",
+        "play": "Lire {title}",
+        "meta": "{topic} · {duration}",
+        "next": "À suivre",
+        "readGuide": "Lire le guide",
+        "empty": "Aucune vidéo pour l'instant.",
+        "loadFailed": "Impossible de charger l'Academy."
+    },
+    "settings": {
+        "title": "Paramètres",
+        "description": "Votre workspace et votre compte, au même endroit.",
+        "scopes": {
+            "workspace": "Workspace",
+            "account": "Mon compte"
+        },
+        "entries": {
+            "general": {
+                "label": "Général",
+                "description": "Nom, logo, langue et fuseau horaire."
+            },
+            "members": {
+                "label": "Membres",
+                "description": "Qui est dans le workspace, et son rôle."
+            },
+            "billing": {
+                "label": "Facturation",
+                "description": "Offre, crédit et factures."
+            },
+            "usage": {
+                "label": "Consommation",
+                "description": "Ce que les coworkers ont dépensé, jour par jour."
+            },
+            "developers": {
+                "label": "API et MCP",
+                "description": "Clés API, MCP et webhooks."
+            },
+            "apiKeys": {
+                "label": "Clés API",
+                "title": "Clés API et MCP",
+                "description": "Clés et serveur MCP pour vos outils."
+            },
+            "webhooks": {
+                "label": "Webhooks",
+                "title": "Webhooks",
+                "description": "Événements envoyés à vos propres endpoints."
+            },
+            "auditLog": {
+                "label": "Journal d'audit",
+                "description": "Qui a changé quoi, et quand."
+            },
+            "profile": {
+                "label": "Profil",
+                "description": "Votre photo, votre nom et votre façon de vous connecter."
+            },
+            "security": {
+                "label": "Sécurité",
+                "description": "Validation en deux étapes, clés d'accès et sessions."
+            },
+            "emails": {
+                "label": "E-mails",
+                "description": "Choisissez les e-mails de compte que vous recevez."
+            },
+            "notifications": {
+                "label": "Notifications",
+                "description": "Ce qui vous parvient, et où."
+            },
+            "coworkerNotifications": {
+                "label": "Coworkers",
+                "title": "Notifications des coworkers",
+                "description": "Ce qui mérite de vous interrompre. Enregistré au fur et à mesure."
+            },
+            "alerts": {
+                "label": "Alertes",
+                "title": "Alertes d'exécution",
+                "description": "Soyez prévenu quand des exécutions échouent ou que des validations s'accumulent."
+            },
+            "preferences": {
+                "label": "Préférences",
+                "description": "Langue, thème et taille du texte."
+            }
+        },
+        "signOut": "Se déconnecter",
+        "dangerZone": "Zone de danger",
+        "sections": {
+            "signIn": "Connexion",
+            "display": "Affichage",
+            "desktop": "App de bureau"
+        }
     }
 }

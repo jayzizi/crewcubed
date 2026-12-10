@@ -236,6 +236,8 @@
     "endpointUnreachable": "Não foi possível acessar este endpoint",
     "setDefaultModelFailed": "Falha ao definir o modelo padrão do workspace",
     "setBackupModelsFailed": "Falha ao salvar os modelos de reserva",
+    "setModelPinFailed": "Não foi possível fixar o modelo",
+    "modelPinsFull": "Você pode fixar até {max} modelos. Desafixe um primeiro.",
     "trialToConnectClaude": "Comece seu teste grátis para conectar seu próprio plano do Claude ou chave de API.",
     "createConnectionFailed": "Falha ao criar a conexão",
     "updateConnectionFailed": "Falha ao atualizar a conexão",
@@ -274,6 +276,8 @@
     "activateCoworkerFailed": "Falha ao ativar este coworker",
     "deactivateCoworkerFailed": "Não foi possível desligar este coworker",
     "updateCoworkerFailed": "Falha ao atualizar o coworker",
+    "stickerPictureUnreadable": "Este arquivo não pode ser lido como imagem.",
+    "stickerPictureTooLarge": "Esta imagem é detalhada demais para imprimir. Tente uma mais simples.",
     "updateMcpServersFailed": "Falha ao atualizar os servidores MCP",
     "updateCoworkerVariablesFailed": "Falha ao atualizar as variáveis do coworker",
     "saveCredentialsFailed": "Não foi possível salvar as credenciais",
@@ -303,6 +307,7 @@
     "browserSitesNeedUpdate": "A máquina do seu workspace ainda não consegue limitar o navegador a uma lista de sites. Vai conseguir depois da próxima atualização.",
     "browserSettingNeedsUpdate": "A máquina do seu workspace ainda não consegue mudar como o navegador lida com cookies. Vai conseguir depois da próxima atualização.",
     "backupsNeedUpdate": "A máquina do seu workspace ainda não consegue guardar modelos de reserva por coworker. Vai conseguir depois da próxima atualização.",
+    "readOnlyNeedsUpdate": "A máquina do seu workspace ainda não consegue limitar um coworker à leitura. Vai conseguir depois da próxima atualização.",
     "describeSchedule": "Descreva quando a tarefa deve rodar",
     "scheduleNotUnderstood": "Não entendemos esse agendamento. Tente reformular.",
     "runScheduleFailed": "Falha ao executar o agendamento",
@@ -502,7 +507,6 @@
     "noPlanSubscription": "Nenhuma assinatura de plano encontrada.",
     "invalidAddonQuantity": "Quantidade de complemento inválida.",
     "invalidMachineSize": "Tamanho de máquina inválido.",
-    "machineAfterTrial": "Os tamanhos de máquina e o armazenamento vêm com o plano pago. Comece o Pro agora para escolher um.",
     "machineNotOffered": "Os tamanhos de máquina não são vendidos neste plano.",
     "lifetimeMachineDuringTrial": "Seu teste de apps ainda está em andamento. Escolha um tamanho de máquina quando ele terminar.",
     "machineDataTooBig": "Sua máquina contém {used} GB, demais para um disco de {size} GB. Libere espaço primeiro.",
@@ -748,5 +752,5 @@
     "workspaceModelsNoneAllowed": "Permita pelo menos um modelo.",
     "modelNotAllowed": "Sua organização não oferece este modelo neste workspace.",
     "organizationModelUnknown": "O OpenRouter não tem nenhum modelo chamado {model}. Verifique o nome.",
-    "readOnlyNeedsUpdate": "A máquina do seu workspace ainda não consegue limitar um coworker à leitura. Vai conseguir depois da próxima atualização."
+    "proAppsBelowAccounts": "Este workspace já usa mais contas. Desconecte uma no workspace primeiro."
 }

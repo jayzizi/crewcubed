@@ -43,6 +43,7 @@
     "list": {
         "label": "Coworkers",
         "search": "Search",
+        "templates": "Templates",
         "empty": "No coworkers yet",
         "newBox": "New Box",
         "emptyBox": "No coworkers",
@@ -51,10 +52,10 @@
     "tile": {
         "more": "More for {name}",
         "newConversation": "New conversation",
-        "allConversations": "All conversations",
         "card": "Coworker card",
         "pin": "Pin to top",
-        "unpin": "Unpin"
+        "unpin": "Unpin",
+        "clearError": "Clear the error"
     },
     "chat": {
         "allConversations": "All conversations",

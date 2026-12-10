@@ -7,6 +7,7 @@
     "list": {
         "label": "עמיתים",
         "search": "חיפוש",
+        "templates": "תבניות",
         "empty": "עדיין אין עמיתים",
         "newBox": "Box חדש",
         "emptyBox": "אין עמיתים",
@@ -15,10 +16,10 @@
     "tile": {
         "more": "עוד עבור {name}",
         "newConversation": "שיחה חדשה",
-        "allConversations": "כל השיחות",
         "card": "כרטיס העמית",
         "pin": "להצמיד למעלה",
-        "unpin": "לבטל הצמדה"
+        "unpin": "לבטל הצמדה",
+        "clearError": "ניקוי השגיאה"
     },
     "chat": {
         "allConversations": "כל השיחות",

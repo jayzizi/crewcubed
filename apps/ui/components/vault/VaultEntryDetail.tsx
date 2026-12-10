@@ -1,14 +1,13 @@
 'use client'
 
-import { FOREMAN_AGENT_ID, FOREMAN_DISPLAY_NAME, VAULT_ACCOUNT_LABEL_MAX, VAULT_ENTRY_NAME_MAX, vaultAccountLabel } from '@rerun/contracts'
+import { FOREMAN_AGENT_ID, FOREMAN_DISPLAY_NAME, VAULT_ACCOUNT_LABEL_MAX, VAULT_ENTRY_NAME_MAX, vaultAccountLabel, type VaultEntryView, type VaultListing } from '@rerun/contracts'
 import { useRenameField } from '@rerun/ui/forms'
 import { useEffect, useMemo, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
 
 import { startKickoffAction } from '@/app/api/_actions/chat.actions'
-import { attachVaultEntryAction, deleteVaultEntryAction, detachVaultEntryAction, markVaultEntryAuthorizedAction, renameVaultEntryAction, shareVaultEntryAction, vaultCatalogAction, vaultEntryUsageAction } from '@/app/api/_actions/vault.actions'
-import type { VaultEntryView, VaultListing } from '@/app/api/_services/vault.service'
+import { attachVaultEntryAction, deleteVaultEntryAction, detachVaultEntryAction, markVaultEntryAuthorizedAction, renameVaultEntryAction, setVaultEntryCoworkersAction, shareVaultEntryAction, vaultCatalogAction, vaultEntryUsageAction } from '@/app/api/_actions/vault.actions'
 import { McpOAuthAuthorize } from '@/components/agent/McpOAuthAuthorize'
 import { Group } from '@/components/connections/AiProvidersPanel'
 import { ConfirmDialog } from '@/components/dialogs/ConfirmDialog'
@@ -49,7 +48,7 @@ type Props = {
     health?: VaultHealthRun
 }
 
-// One entry of the Vault: where its sign-in stands, who uses it, and the way out.
+// One entry of the Vault: where its sign-in stands, who uses it, and Delete in the footer.
 export function VaultEntryDetail({ entry, listing, signIn, onSignIn, onTestChange, onBack, onChanged, health }: Props) {
     const t = useTranslations('vault')
     const errorText = useErrorText()
@@ -64,6 +63,10 @@ export function VaultEntryDetail({ entry, listing, signIn, onSignIn, onTestChang
     }
 
     const signInKind = signInKindOf(entry)
+    const deleted = async () => {
+        onBack()
+        await onChanged()
+    }
     const everyoneReason = !listing.isAdmin ? t('reasons.adminOnly') : entry.app ? t('reasons.paidAppEveryone') : undefined
 
     return (
@@ -79,6 +82,7 @@ export function VaultEntryDetail({ entry, listing, signIn, onSignIn, onTestChang
                     coworkers={listing.coworkers}
                     isOn={coworker => entry.sharedWithAll || entry.agentIds.includes(coworker.engineAgentId)}
                     onToggle={(coworker, on) => void run(() => (on ? attachVaultEntryAction(entry.id, coworker.id) : detachVaultEntryAction(entry.id, coworker.id)))}
+                    onToggleMany={(coworkers, on) => void run(() => setVaultEntryCoworkersAction(entry.id, coworkers.map(coworker => coworker.id), on))}
                     everyone={entry.sharedWithAll}
                     everyoneReason={everyoneReason}
                     onEveryone={on => void run(() => shareVaultEntryAction(entry.id, on))}
@@ -98,11 +102,10 @@ export function VaultEntryDetail({ entry, listing, signIn, onSignIn, onTestChang
                     </Group>
                 )}
 
-                <DeleteEntry entry={entry} isAdmin={listing.isAdmin} onDeleted={async () => {
-                    onBack()
-                    await onChanged()
-                }} />
             </PanelScroller>
+            <div className="flex shrink-0 justify-end border-t px-4 py-3">
+                <DeleteEntry entry={entry} isAdmin={listing.isAdmin} onDeleted={deleted} />
+            </div>
         </div>
     )
 }
@@ -382,10 +385,10 @@ function DeleteEntry({ entry, isAdmin, onDeleted }: { entry: VaultEntryView; isA
     }
 
     return (
-        <div className="flex justify-end">
+        <>
             <TooltipDisabledReason reason={isAdmin ? undefined : t('reasons.adminOnly')}>
-                <Button size="xs" variant="ghost" className="text-destructive" disabled={!isAdmin} onClick={() => void ask()}>
-                    <Trash2Icon className="size-3.5" />
+                <Button size="sm" variant="destructive" disabled={!isAdmin} onClick={() => void ask()}>
+                    <Trash2Icon />
                     {t('delete.button')}
                 </Button>
             </TooltipDisabledReason>
@@ -407,6 +410,6 @@ function DeleteEntry({ entry, isAdmin, onDeleted }: { entry: VaultEntryView; isA
                     await onDeleted()
                 }}
             />
-        </div>
+        </>
     )
 }

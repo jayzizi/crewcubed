@@ -1,26 +1,27 @@
 'use client'
 
 import { BillingDialog } from '@rerun/cloud/billing.client'
+import { ToolbarAcademyDialog } from '@/components/academy/AcademyDialog'
 import { NotificationPermissionDialog } from '@/components/dialogs/NotificationPermissionDialog'
-import { NotificationsDialog } from '@/components/dialogs/NotificationsDialog'
 import { ShortcutsDialog } from '@/components/dialogs/ShortcutsDialog'
+import { MobileAppDialog } from '@/components/mobile-app/MobileAppDialog'
 import { SubscriptionOfferDialog } from '@/components/dialogs/SubscriptionOfferDialog'
 import { DropdownMenuItem } from '@/components/ui/dropdown-menu'
 import { useInstallPrompt } from '@/components/pwa/useInstallPrompt'
 import { selectHasEntries, selectUnreadCount, useChangelogStore } from '@/stores/changelog.store'
 import { useForemanStore } from '@/stores/foreman.store'
+import { useMobileAppStore } from '@/stores/mobile-app.store'
 import { useShortcutsStore } from '@/stores/shortcuts.store'
-import { Badge } from '@rerun/ui/primitives'
-import { BookOpenIcon, DownloadIcon, KeyboardIcon, ListTodoIcon, MegaphoneIcon, MonitorIcon, UsersIcon } from '@/lib/icons'
+import { useAcademyStore } from '@/stores/academy.store'
+import { Badge, useClientValue } from '@rerun/ui/primitives'
+import { BookOpenIcon, DownloadIcon, GraduationCapIcon, KeyboardIcon, ListTodoIcon, MegaphoneIcon, MonitorIcon, Smartphone, UsersIcon } from '@/lib/icons'
 import { isDesktopShell } from '@/lib/desktop-shell/client'
-import { detectMobileOs } from '@/lib/in-app-browser'
 import { RERUN_CLOUD } from '@rerun/cloud/edition'
-import { useSyncExternalStore } from 'react'
 import { useBrand } from '@/components/brand/BrandProvider'
 import { useWorkspaceFeature } from '@/components/workspace/workspace-features'
 import { brandDocsUrl } from '@/lib/brand/links'
 import { landingUrl } from '@/lib/site'
-import { isWhiteLabel } from '@rerun/contracts'
+import { detectMobileOs, isWhiteLabel } from '@rerun/contracts'
 import { useTranslations } from 'next-intl'
 
 export function WhatsNewMenuItem() {
@@ -44,17 +45,18 @@ export function WhatsNewMenuItem() {
     )
 }
 
-const noSubscription = () => () => {}
-
 export function HelpMenuItems({ onOpenGettingStarted }: { onOpenGettingStarted: () => void }) {
     const t = useTranslations('layout.menu')
     const brand = useBrand()
     const docs = brandDocsUrl(brand)
     const openShortcuts = useShortcutsStore(s => s.openShortcuts)
+    const openAcademy = useAcademyStore(s => s.openAcademy)
     const { canInstall, promptInstall } = useInstallPrompt()
     const gettingStartedAvailable = useForemanStore(s => s.gettingStartedAvailable)
     // Rerun Cloud publishes the desktop app; it is offered on a computer's browser, never inside it.
-    const offerDesktopApp = useSyncExternalStore(noSubscription, () => RERUN_CLOUD && !isWhiteLabel(brand) && !isDesktopShell() && detectMobileOs(navigator.userAgent) === null, () => false)
+    const offerDesktopApp = useClientValue(() => RERUN_CLOUD && !isWhiteLabel(brand) && !isDesktopShell() && detectMobileOs(navigator.userAgent) === null, false)
+    const offerMobileApp = useOfferMobileApp()
+    const openMobileApp = useMobileAppStore(s => s.openMobileApp)
 
     return (
         <>
@@ -76,6 +78,12 @@ export function HelpMenuItems({ onOpenGettingStarted }: { onOpenGettingStarted: 
                         <BookOpenIcon className="size-4" />
                         {t('docs')}
                     </a>
+                </DropdownMenuItem>
+            )}
+            {RERUN_CLOUD && !isWhiteLabel(brand) && (
+                <DropdownMenuItem onSelect={() => openAcademy()} className="gap-2 text-muted-foreground">
+                    <GraduationCapIcon className="size-4" />
+                    {t('academy', { brand: brand.name })}
                 </DropdownMenuItem>
             )}
             {!isWhiteLabel(brand) && (
@@ -104,19 +112,33 @@ export function HelpMenuItems({ onOpenGettingStarted }: { onOpenGettingStarted: 
                     </a>
                 </DropdownMenuItem>
             )}
+            {offerMobileApp && (
+                <DropdownMenuItem onSelect={openMobileApp} className="gap-2 text-muted-foreground">
+                    <Smartphone className="size-4" />
+                    {t('mobileApp')}
+                </DropdownMenuItem>
+            )}
         </>
     )
 }
 
+// Rerun Cloud publishes the mobile app on the stores: offered on a computer, in the desktop app and on a phone alike.
+function useOfferMobileApp() {
+    const brand = useBrand()
+    return RERUN_CLOUD && !isWhiteLabel(brand)
+}
+
 export function ToolbarDialogs() {
     const billing = useWorkspaceFeature('billing')
+    const offerMobileApp = useOfferMobileApp()
     return (
         <>
             {billing && <BillingDialog />}
-            <NotificationsDialog />
+            {offerMobileApp && <MobileAppDialog />}
             <NotificationPermissionDialog />
             <SubscriptionOfferDialog />
             <ShortcutsDialog />
+            {RERUN_CLOUD && <ToolbarAcademyDialog />}
         </>
     )
 }

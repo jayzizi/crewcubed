@@ -29,3 +29,39 @@ export type WorkspaceDialogPanel = Extract<SettingsPanel, 'workspace' | 'members
 export const KNOWLEDGE_BASE_TABS = ['company', 'proposals', 'published', 'files', 'database'] as const
 
 export type KnowledgeBaseTab = (typeof KNOWLEDGE_BASE_TABS)[number]
+
+// The pages of the one Settings dialog: the workspace's on one side, the person's on the other.
+// Billing is an entry of its side without a page: it opens the billing dialog. `developers` and
+// `notifications` are groups: each opens its first sub-entry.
+export type SettingsPage =
+    | 'general'
+    | 'members'
+    | 'billing'
+    | 'usage'
+    | 'developers'
+    | 'api_keys'
+    | 'webhooks'
+    | 'audit_log'
+    | 'notifications'
+    | 'coworker_notifications'
+    | 'alerts'
+    | 'profile'
+    | 'security'
+    | 'emails'
+    | 'preferences'
+
+// The workspace panels that are now a page of the Settings dialog rather than a dialog of their own.
+export const PANEL_SETTINGS_PAGE: Partial<Record<WorkspaceDialogPanel, SettingsPage>> = {
+    workspace: 'general',
+    members: 'members',
+    api_keys: 'api_keys',
+    webhooks: 'webhooks',
+    usage: 'usage',
+    audit_log: 'audit_log',
+}
+
+// The sections of the AI providers dialog, in the order of its menu: the routing of models, the
+// subscriptions, the API keys, and the Rerun credit at its foot.
+export const AI_SECTIONS = ['models', 'plans', 'keys', 'included'] as const
+
+export type AiSection = (typeof AI_SECTIONS)[number]

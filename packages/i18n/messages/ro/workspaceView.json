@@ -7,6 +7,7 @@
     "list": {
         "label": "Coworkeri",
         "search": "Căutați",
+        "templates": "Șabloane",
         "empty": "Niciun coworker încă",
         "newBox": "Box nou",
         "emptyBox": "Niciun coworker",
@@ -15,10 +16,10 @@
     "tile": {
         "more": "Mai multe pentru {name}",
         "newConversation": "Conversație nouă",
-        "allConversations": "Toate conversațiile",
         "card": "Fișa coworkerului",
         "pin": "Fixați sus",
-        "unpin": "Anulați fixarea"
+        "unpin": "Anulați fixarea",
+        "clearError": "Șterge eroarea"
     },
     "chat": {
         "allConversations": "Toate conversațiile",

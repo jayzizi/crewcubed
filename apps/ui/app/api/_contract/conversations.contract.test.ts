@@ -42,16 +42,9 @@ vi.mock('@rerun/cloud/feature-requests', () => ({
         return cloud.featureRequests
     },
 }))
-vi.mock('@/app/api/_auth/ownership', async importOriginal => ({
-    ...(await importOriginal<typeof import('@/app/api/_auth/ownership')>()),
-    requireWorkspaceContext: async () => state.ctx,
-    requireAdminContext: async () => state.ctx,
-}))
+vi.mock('@/app/api/_auth/ownership', async importOriginal => (await import('@/test/mobile-contract')).ownershipMock(state, importOriginal, { admin: true }))
 vi.mock('@/supabase/serviceRole', () => ({ createServiceRoleClient: () => state.db?.client }))
-vi.mock('@/supabase/server', () => ({
-    createClient: async () => ({ ...state.db?.client, auth: { getUser: async () => ({ data: { user: state.ctx?.authUser } }) } }),
-    getRequestAccessToken: async () => 'token',
-}))
+vi.mock('@/supabase/server', async () => (await import('@/test/mobile-contract')).serverClientMock(state))
 vi.mock('@/supabase/session/getServerSession', async importOriginal => ({
     ...(await importOriginal<typeof import('@/supabase/session/getServerSession')>()),
     getAuthUser: async () => state.ctx?.authUser,
@@ -59,7 +52,7 @@ vi.mock('@/supabase/session/getServerSession', async importOriginal => ({
         supabase: state.db!.client,
         user: contractSessionUser('user-ada', 7),
         workspaceRefused: false,
-        membership: { role: 'admin', box_scope: 'all', organization_staff: false },
+        membership: { role: 'admin', box_scope: 'all', organization_staff: false, notification_prefs: null },
     }),
 }))
 

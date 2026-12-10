@@ -236,6 +236,8 @@
     "endpointUnreachable": "تعذّر الوصول إلى نقطة النهاية هذه",
     "setDefaultModelFailed": "تعذّر تعيين النموذج الافتراضي لمساحة العمل",
     "setBackupModelsFailed": "تعذّر حفظ النماذج الاحتياطية",
+    "setModelPinFailed": "تعذّر تثبيت النموذج",
+    "modelPinsFull": "يمكنك تثبيت ما يصل إلى {max} نماذج. ألغِ تثبيت أحدها أولًا.",
     "trialToConnectClaude": "ابدأ تجربتك المجانية لربط خطة Claude أو مفتاح API الخاص بك.",
     "createConnectionFailed": "تعذّر إنشاء الاتصال",
     "updateConnectionFailed": "تعذّر تحديث الاتصال",
@@ -274,6 +276,8 @@
     "activateCoworkerFailed": "تعذّر تفعيل هذا الزميل",
     "deactivateCoworkerFailed": "تعذّر إيقاف هذا الزميل",
     "updateCoworkerFailed": "تعذّر تحديث الزميل",
+    "stickerPictureUnreadable": "تعذّرت قراءة هذا الملف كصورة.",
+    "stickerPictureTooLarge": "هذه الصورة مفصّلة جدًا بحيث لا يمكن طباعتها. جرّب صورة أبسط.",
     "updateMcpServersFailed": "تعذّر تحديث خوادم MCP",
     "updateCoworkerVariablesFailed": "تعذّر تحديث متغيرات الزميل",
     "saveCredentialsFailed": "تعذّر حفظ بيانات الاعتماد",
@@ -303,6 +307,7 @@
     "browserSitesNeedUpdate": "لا يستطيع جهاز مساحة العمل بعد حصر المتصفح في قائمة مواقع. سيتمكن من ذلك مع تحديثه القادم.",
     "browserSettingNeedsUpdate": "لا يستطيع جهاز مساحة العمل بعد تغيير طريقة تعامل متصفحه مع ملفات تعريف الارتباط. سيتمكن من ذلك مع تحديثه القادم.",
     "backupsNeedUpdate": "لا يستطيع جهاز مساحة العمل بعد حفظ نماذج احتياطية لكل زميل. سيتمكن من ذلك مع تحديثه القادم.",
+    "readOnlyNeedsUpdate": "لا يستطيع جهاز مساحة العمل بعد حصر الزميل في القراءة فقط. سيتمكن من ذلك مع تحديثه القادم.",
     "describeSchedule": "صف متى يجب أن تعمل المهمة",
     "scheduleNotUnderstood": "تعذّر فهم هذا الجدول. جرّب صياغة أخرى.",
     "runScheduleFailed": "تعذّر تشغيل الجدول",
@@ -502,7 +507,6 @@
     "noPlanSubscription": "لم يُعثر على اشتراك في خطة.",
     "invalidAddonQuantity": "كمية الإضافة غير صالحة.",
     "invalidMachineSize": "حجم الجهاز غير صالح.",
-    "machineAfterTrial": "تأتي أحجام الأجهزة والتخزين مع الخطة المدفوعة. ابدأ Pro الآن لاختيار أحدها.",
     "machineNotOffered": "لا تُباع أحجام الأجهزة في هذه الخطة.",
     "lifetimeMachineDuringTrial": "لا تزال تجربة التطبيقات جارية. اختر حجم الجهاز عند انتهائها.",
     "machineDataTooBig": "يحتوي جهازك على {used} غيغابايت، وهذا كثير على قرص بسعة {size} غيغابايت. حرّر بعض المساحة أولًا.",
@@ -748,5 +752,5 @@
     "workspaceModelsNoneAllowed": "اسمح بنموذج واحد على الأقل.",
     "modelNotAllowed": "لا توفّر منظمتك هذا النموذج في مساحة العمل هذه.",
     "organizationModelUnknown": "لا يوجد لدى OpenRouter نموذج باسم {model}. تحقق من اسمه.",
-    "readOnlyNeedsUpdate": "لا يستطيع جهاز مساحة العمل بعد حصر الزميل في القراءة فقط. سيتمكن من ذلك مع تحديثه القادم."
+    "proAppsBelowAccounts": "يستخدم مساحة العمل هذه حسابات أكثر من ذلك. افصل حسابًا واحدًا في مساحة العمل أولًا."
 }

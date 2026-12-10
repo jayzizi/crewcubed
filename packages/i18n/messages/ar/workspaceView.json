@@ -7,6 +7,7 @@
     "list": {
         "label": "الزملاء",
         "search": "بحث",
+        "templates": "القوالب",
         "empty": "لا يوجد زملاء بعد",
         "newBox": "Box جديد",
         "emptyBox": "لا يوجد زملاء",
@@ -15,10 +16,10 @@
     "tile": {
         "more": "المزيد لـ {name}",
         "newConversation": "محادثة جديدة",
-        "allConversations": "كل المحادثات",
         "card": "بطاقة الزميل",
         "pin": "تثبيت في الأعلى",
-        "unpin": "إلغاء التثبيت"
+        "unpin": "إلغاء التثبيت",
+        "clearError": "مسح الخطأ"
     },
     "chat": {
         "allConversations": "كل المحادثات",

@@ -43,7 +43,7 @@ Open **Billing**, then **Change size** on the **Machine** tile, to pick a size a
 - **A larger size or more storage** is billed today for what is left of the current period. The machine grows within a few minutes: the disk in place, the memory with one restart of under a minute, as soon as no coworker is running. Files, coworkers and chats stay as they are.
 - **A smaller size or less storage** costs nothing today and lands at the next renewal: the workspace keeps what it paid for until then, then moves to a fresh machine of the new size, a few minutes offline. Picking the size you still have before the renewal keeps it, at no charge.
 - **A smaller disk is refused** while what the machine holds would fill more than 75% of it: free some space, or keep more storage.
-- **During the trial** the machine stays Small. Start Pro to pick another size.
+- **During the trial** every size can be picked. A larger size or more storage ends the trial and starts Pro on the spot: the dialog shows what is due today, the plan with the machine and the storage, before you confirm, and asks for a card first if the trial was started without one.
 
 ### When the disk fills up
 
@@ -68,6 +68,8 @@ A slot follows the billing of your plan, and carries no yearly discount. Open th
 - **An account without a paid slot** is paused (when a free slot ends unpaid, or a slot is removed under it). **Resume** on its row adds a slot and brings it back. After 7 days without one, it is disconnected.
 
 A paid app is attached coworker by coworker: pick one or more accounts in the **Apps** of each coworker that should use it, the [Chief of Staff](/chief-of-staff) included.
+
+In a workspace run by an agency, WhatsApp Pro and LinkedIn Pro accounts are given and paid by the agency: the workspace sees no price and adds no slot itself. See [Pro apps](/organizations#pro-apps).
 
 ## Rerun credits
 
@@ -117,7 +119,7 @@ The same applies through the API: [`create_agent`](/api/tools/agents#create_agen
 
 ## Managing the subscription
 
-Open the workspace pill in the top left corner, then **Billing**. Only an admin can manage billing.
+Open the workspace pill in the top left corner, then **Settings**, then **Billing**. Only an admin can manage billing.
 
 **Billing** opens on your plan, with its price and its next renewal, and a banner when something needs you: a declined payment, credits running low, a plan that ends, or the date your trial turns into Pro. Under it, four tiles:
 

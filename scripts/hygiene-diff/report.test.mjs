@@ -1,3 +1,7 @@
+import { execFileSync } from 'node:child_process'
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 
 import {
@@ -5,6 +9,7 @@ import {
     cloneFindings,
     deadCodeFindings,
     declaredNames,
+    definitionPattern,
     homonymFindings,
     lintFindings,
     parseUnifiedDiff,
@@ -73,9 +78,12 @@ describe('declaredNames and homonymFindings', () => {
     const changes = new Map([
         ['apps/ui/lib/a.ts', untrackedChange('export function sleepFor() {}\nfunction list() {}\nconst toSlug = (text) => text\nconst changes = new Map()\n    function nested() {}\nexport type Props = {}\n')],
         ['apps/ui/lib/a.test.ts', untrackedChange('export function testOnly() {}\n')],
+        ['apps/ui/lib/a.harness.ts', untrackedChange('export function harnessOnly() {}\n')],
+        ['apps/engine/src/tools/__fixtures__/wire.ts', untrackedChange('export function fixtureOnly() {}\n')],
+        ['apps/ui/test/agent-access-db.ts', untrackedChange('export function testSupportOnly() {}\n')],
     ])
 
-    it('keeps the exports and the file-private functions, not the values, the nested code, the tests or the conventions', () => {
+    it('keeps the exports and the file-private functions, not the values, the nested code, the tests and what only tests read, or the conventions', () => {
         const declared = declaredNames(changes)
         expect([...declared.keys()].sort()).toEqual(['list', 'sleepFor', 'toSlug'])
         expect(declared.get('sleepFor').exported).toBe(true)
@@ -94,6 +102,38 @@ describe('declaredNames and homonymFindings', () => {
             '`sleepFor` (apps/ui/lib/a.ts) is also declared in packages/contracts/src/time.ts',
             '`toSlug` (apps/ui/lib/a.ts) is also declared in apps/engine/src/slug.ts',
         ])
+    })
+})
+
+describe('definitionPattern', () => {
+    const FILES = {
+        'imports.ts': "import { Other, type GlassStatusSize } from 'y'\n",
+        'reexports.ts': "export type { GlassStatusSize } from 'y'\n",
+        'alias.ts': 'export type GlassStatusSize = number\n',
+        'local.ts': '    type GlassStatusSize = number\n',
+        'default.ts': 'export default function GlassStatusSize() {}\n',
+        'declared.ts': 'declare const GlassStatusSize: number\n',
+        'longer.ts': 'export type GlassStatusSizes = number\n',
+    }
+
+    it('finds the declarations of a name, never an import or a re-export of it', () => {
+        const repo = mkdtempSync(path.join(tmpdir(), 'definition-pattern-'))
+        try {
+            for (const [file, content] of Object.entries(FILES)) writeFileSync(path.join(repo, file), content)
+            execFileSync('git', ['init', '-q'], { cwd: repo })
+            execFileSync('git', ['add', '.'], { cwd: repo })
+            const found = execFileSync('git', ['grep', '-l', '-E', definitionPattern('GlassStatusSize'), '--', '*.ts'], { cwd: repo, encoding: 'utf8' })
+            expect(found.split('\n').filter(Boolean).sort()).toEqual(['alias.ts', 'declared.ts', 'default.ts', 'local.ts'])
+        } finally {
+            rmSync(repo, { recursive: true, force: true })
+        }
+    })
+
+    it('leaves an import and a re-export out of what the change declares', () => {
+        const onlyNamed = declaredNames(new Map([['apps/ui/lib/b.ts', untrackedChange(FILES['imports.ts'] + FILES['reexports.ts'])]]))
+        expect([...onlyNamed.keys()]).toEqual([])
+        const declared = declaredNames(new Map([['apps/ui/lib/b.ts', untrackedChange(FILES['alias.ts'])]]))
+        expect([...declared.keys()]).toEqual(['GlassStatusSize'])
     })
 })
 

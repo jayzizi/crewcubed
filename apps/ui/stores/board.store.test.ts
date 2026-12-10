@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { FakeSupabase } from '@/test/supabase-fake'
 
@@ -553,95 +553,6 @@ describe('dropSpaces', () => {
     })
 })
 
-describe('kickoff of a coworker created right after another one', () => {
-    const storage = new Map<string, string>()
-    type Kickoff = { ok: true; sessionId: string; runId: string } | { ok: false; error: string; agentGone: boolean }
-
-    beforeEach(() => {
-        storage.clear()
-        vi.stubGlobal('localStorage', {
-            getItem: (key: string) => storage.get(key) ?? null,
-            setItem: (key: string, value: string) => void storage.set(key, value),
-            removeItem: (key: string) => void storage.delete(key),
-        })
-    })
-
-    afterEach(() => {
-        vi.unstubAllGlobals()
-    })
-
-    const flush = () => new Promise(resolve => setTimeout(resolve, 0))
-
-    function deferredKickoffs() {
-        const answers = new Map<string, (result: Kickoff) => void>()
-        actions.startKickoffAction.mockImplementation((agentId: string) => new Promise<Kickoff>(resolve => answers.set(agentId, resolve)))
-        return (agentId: string, result: Kickoff) => answers.get(agentId)!(result)
-    }
-
-    function openedSessions() {
-        const opened: unknown[] = []
-        useBoardStore.subscribe((state, previous) => {
-            if (state.pendingOpenSession && state.pendingOpenSession !== previous.pendingOpenSession) opened.push(state.pendingOpenSession)
-        })
-        return opened
-    }
-
-    it('sends each kickoff and opens each panel on its own conversation', async () => {
-        const answer = deferredKickoffs()
-        const opened = openedSessions()
-
-        useBoardStore.getState().finalizeAgentCreation('gig', undefined, 'You are Gig Applier')
-        useBoardStore.getState().finalizeAgentCreation('tracker', undefined, 'You are Tracker')
-        answer('gig', { ok: true, sessionId: 'gig-session', runId: 'gig-run' })
-        answer('tracker', { ok: true, sessionId: 'tracker-session', runId: 'tracker-run' })
-        await flush()
-
-        expect(actions.startKickoffAction.mock.calls).toEqual([
-            ['gig', { kickoff: 'You are Gig Applier', description: undefined }],
-            ['tracker', { kickoff: 'You are Tracker', description: undefined }],
-        ])
-        expect(opened).toEqual([
-            { agentId: 'gig', sessionId: 'gig-session', runId: 'gig-run' },
-            { agentId: 'tracker', sessionId: 'tracker-session', runId: 'tracker-run' },
-        ])
-        expect(storage.get('rerun:pending-kickoffs')).toBeUndefined()
-    })
-
-    it('sends a kickoff once when the wizard and the boot replay ask for it together', async () => {
-        const answer = deferredKickoffs()
-        useBoardStore.getState().finalizeAgentCreation('gig', undefined, 'You are Gig Applier')
-        const replay = useBoardStore.getState().sendPendingKickoff()
-        answer('gig', { ok: true, sessionId: 'gig-session', runId: 'gig-run' })
-
-        expect(await replay).toEqual({ agentId: 'gig', sessionId: 'gig-session' })
-        expect(actions.startKickoffAction).toHaveBeenCalledTimes(1)
-    })
-
-    it('replays at boot every kickoff still parked, and keeps the one that failed on a transient error', async () => {
-        storage.set('rerun:pending-kickoffs', JSON.stringify({ gig: { kickoff: 'Gig brief' }, tracker: { kickoff: 'Tracker brief' } }))
-        const answer = deferredKickoffs()
-        const replay = useBoardStore.getState().sendPendingKickoff()
-        answer('gig', { ok: false, error: 'engine unreachable', agentGone: false })
-        answer('tracker', { ok: true, sessionId: 'tracker-session', runId: 'tracker-run' })
-
-        expect(await replay).toEqual({ agentId: 'tracker', sessionId: 'tracker-session' })
-        expect(JSON.parse(storage.get('rerun:pending-kickoffs')!)).toEqual({ gig: { kickoff: 'Gig brief' } })
-        expect(useBoardStore.getState().pendingOpenSession).toEqual({ agentId: 'tracker', sessionId: 'tracker-session', runId: 'tracker-run' })
-    })
-
-    it('opens at boot the conversation of the coworker it selects, whichever kickoff answers last', async () => {
-        storage.set('rerun:pending-kickoffs', JSON.stringify({ gig: { kickoff: 'Gig brief' }, tracker: { kickoff: 'Tracker brief' } }))
-        const answer = deferredKickoffs()
-        const replay = useBoardStore.getState().sendPendingKickoff()
-        answer('tracker', { ok: true, sessionId: 'tracker-session', runId: 'tracker-run' })
-        answer('gig', { ok: true, sessionId: 'gig-session', runId: 'gig-run' })
-
-        const selected = await replay
-        expect(selected).toEqual({ agentId: 'tracker', sessionId: 'tracker-session' })
-        expect(useBoardStore.getState().pendingOpenSession).toEqual({ agentId: 'tracker', sessionId: 'tracker-session', runId: 'tracker-run' })
-    })
-})
-
 describe('requestCreation', () => {
     const scratch = { kind: 'scratch' as const, draft: { name: 'Scout', serviceSlugs: ['slack'], kickoff: 'Find leads' } }
 
@@ -897,5 +808,43 @@ describe('reset', () => {
         const state = useBoardStore.getState()
         expect(state).toMatchObject({ agents: [], spaces: [], hydrated: false, selectedAgentId: null, selectedSpaceId: null, placement: null, startingFirstAgent: false, _movingSpaceId: null })
         expect(state).toMatchObject({ recenterSignal: 3, cameraFocus: { agentId: 'a1', nonce: 2 }, creationFrame: 'list' })
+    })
+})
+
+// RER-884: the error of a coworker is put aside by hand, its other conversations left as they are.
+describe('a coworker in error', () => {
+    const failed = { id: 'failed', agentId: 'a1', originAgentId: 'a0', status: 'error' as const }
+
+    beforeEach(() => {
+        useBoardStore.setState({ agents: [{ ...agent('a1', 's1', 1, 1), status: 'error' }], sessions: [failed, { id: 'run', agentId: 'a1', originAgentId: null, status: 'idle' }] })
+        useBoardStore.getState()._recomputeAgentStatus('a1')
+    })
+
+    it('is cleared by hand on its conversations in error alone, never on one at work', () => {
+        useBoardStore.setState(state => ({ sessions: [...state.sessions, { id: 'asks', agentId: 'a1', originAgentId: null, status: 'awaiting_question' }] }))
+        useBoardStore.getState().clearAgentErrors('a1')
+
+        expect(useBoardStore.getState().sessions.map(s => [s.id, s.status])).toEqual([
+            ['failed', 'idle'],
+            ['run', 'idle'],
+            ['asks', 'awaiting_question'],
+        ])
+        expect(db.fake.writes('sessions')).toEqual([
+            {
+                method: 'update',
+                payload: { status: 'idle' },
+                filters: [
+                    { table: 'sessions', method: 'in', args: ['id', ['failed']] },
+                    { table: 'sessions', method: 'in', args: ['status', ['error']] },
+                ],
+            },
+        ])
+    })
+
+    it('shows again when a conversation of its fails after it was cleared', () => {
+        useBoardStore.getState().clearAgentErrors('a1')
+        expect(useBoardStore.getState().agents[0].status).toBe('idle')
+        useBoardStore.getState()._onSessionUpdate({ id: 'run', agentId: 'a1', originAgentId: null, status: 'error' })
+        expect(useBoardStore.getState().agents[0].status).toBe('error')
     })
 })

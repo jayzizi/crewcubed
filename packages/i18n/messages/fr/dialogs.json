@@ -289,12 +289,24 @@
         "nameTooLong": "{max} caractères maximum"
     },
     "newAgent": {
-        "title": "Nouveau coworker",
-        "description": "Décrivez la mission, ou partez d’une suggestion ou d’un template.",
         "headingNamed": "Que doit faire {name} ?",
         "heading": "Que doit faire votre nouveau coworker ?",
         "suggestionsForBox": "Ou partez d'une suggestion pour {boxName}",
         "model": "Modèle : {model}"
+    },
+    "newCoworker": {
+        "title": "Nouveau coworker",
+        "description": "Donnez-lui un nom, un look et une Box. Il vous interrogera ensuite sur son travail dans son chat.",
+        "nameLabel": "Nom",
+        "namePlaceholder": "Ada",
+        "next": "Suivant",
+        "back": "Retour",
+        "create": "Discuter avec {name}",
+        "stage": {
+            "name": "Comment je m'appelle ?",
+            "look": "À quoi je ressemble ?",
+            "box": "Où est-ce que je travaille ?"
+        }
     },
     "renameAgent": {
         "title": "Renommer le coworker",
@@ -354,7 +366,6 @@
     },
     "apiKeys": {
         "title": "Clés API",
-        "description": "Connectez Claude Code ou n'importe quel client MCP à ce workspace.",
         "connectSection": "Connecter un client",
         "keysSection": "Clés",
         "docsLink": "Clés API",
@@ -418,7 +429,6 @@
     },
     "webhooks": {
         "title": "Webhooks",
-        "description": "Envoyez les événements d'exécution et de validation vers vos propres outils.",
         "adminOnly": "Seul un admin peut gérer les webhooks",
         "endpointsSection": "Endpoints",
         "emptyTitle": "Aucun webhook pour l'instant",
@@ -617,17 +627,6 @@
         "confirm": "Vider"
     },
     "notifications": {
-        "title": "Notifications",
-        "tabs": {
-            "coworkers": "Coworkers",
-            "alerts": "Alertes",
-            "account": "Compte"
-        },
-        "descriptions": {
-            "coworkers": "Ce qui mérite de vous interrompre. Enregistré au fur et à mesure.",
-            "alerts": "Soyez prévenu quand des exécutions échouent ou que des validations s'accumulent.",
-            "account": "Choisissez les e-mails de compte que vous recevez."
-        },
         "pickCoworker": "Choisir un coworker"
     },
     "notificationPermission": {
@@ -656,6 +655,7 @@
         "actions": {
             "controlCenter": "Ouvrir le centre de contrôle",
             "askRerun": "{named, select, yes {Demander à {name}, hors d'un chat} other {Demander à votre Chief of Staff, hors d'un chat}}",
+            "askRerunAnywhere": "{named, select, yes {Demander à {name}, de n'importe où} other {Demander à votre Chief of Staff, de n'importe où}}",
             "holdToTalk": "{named, select, yes {Maintenir pour parler à {name}} other {Maintenir pour parler à votre Chief of Staff}}",
             "searchInPage": "Rechercher dans la page",
             "newConversation": "Nouvelle conversation",

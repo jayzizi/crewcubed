@@ -7,6 +7,7 @@
     "list": {
         "label": "コワーカー",
         "search": "検索",
+        "templates": "テンプレート",
         "empty": "コワーカーはまだいません",
         "newBox": "新しいBox",
         "emptyBox": "コワーカーなし",
@@ -15,10 +16,10 @@
     "tile": {
         "more": "{name}のその他の操作",
         "newConversation": "新しい会話",
-        "allConversations": "すべての会話",
         "card": "コワーカーのカード",
         "pin": "上部に固定",
-        "unpin": "固定を解除"
+        "unpin": "固定を解除",
+        "clearError": "エラーを消去"
     },
     "chat": {
         "allConversations": "すべての会話",

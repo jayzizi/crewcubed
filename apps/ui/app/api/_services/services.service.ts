@@ -6,7 +6,10 @@ import { auditByOfCaller, recordAudit } from '@/app/api/_services/audit.service'
 import { resolveAgentTarget } from '@/app/api/_services/chat.service'
 import { syncAppConnector, unbindAgent } from '@rerun/cloud/apps.server'
 import { isAppSlug } from '@rerun/cloud/apps'
-import { arePaidAppsOffered, isOrganizationPlan } from '@/ee/lib/billing/plans'
+import { paidAppsOffered } from '@/ee/lib/billing/paid-apps-offered'
+import { isLifetimePlan } from '@/ee/lib/billing/plans'
+import { appOfService, onlyOfferedPaidApps } from '@/lib/apps/catalog'
+import type { AppSlug } from '@/lib/apps/types'
 import { agentConnections, heldAccountsSignedOut } from '@/lib/apps/connections'
 import { deleteConnectedAccount } from '@/lib/composio/client'
 import { staleAccountLabel } from '@/lib/composio/connected-account'
@@ -169,15 +172,15 @@ function toSearchResult(s: CatalogRow, installed: Map<string, AgentServiceStatus
 // service surfaces even with no shared keywords. Falls back to substring matching when
 // there's no query or no embedding key configured — nothing breaks before the backfill.
 export async function searchServices(agentId: string, query?: string, category?: string, actor?: Actor): Promise<{ results: ServiceSearchResult[] }> {
-    const [installed, paidApps] = await Promise.all([installedStatuses(agentId, actor), arePaidAppsOfferedTo(agentId, actor)])
+    const [installed, { offered }] = await Promise.all([installedStatuses(agentId, actor), paidAppsOfferedTo(agentId, actor)])
     const results = await searchCatalog(installed, query, category)
-    return { results: paidApps ? results : withoutPaidApps(results) }
+    return { results: onlyOfferedPaidApps(results, offered) }
 }
 
-// The paid apps (LinkedIn Pro, WhatsApp Pro) are not sold to an AppSumo workspace: they are left out
-// of its catalog rather than shown with a Connect button that can never work.
-export function withoutPaidApps(results: ServiceSearchResult[]): ServiceSearchResult[] {
-    return results.filter(result => !result.paidApp)
+// The whole catalog, a page at a time, each app marked as the coworker holds it.
+export async function browseServices(agentId: string, page: { category?: string; offset?: number; limit?: number }, actor?: Actor): Promise<{ results: ServiceSearchResult[] }> {
+    const [installed, { offered }] = await Promise.all([installedStatuses(agentId, actor), paidAppsOfferedTo(agentId, actor)])
+    return { results: onlyOfferedPaidApps(await listCatalogServices(page, installed), offered) }
 }
 
 // The row a paid app's account is bound to (app_connection_agents): a coworker's own, and the Chief
@@ -191,15 +194,11 @@ async function appHolderOf(agentId: string, actor?: Actor): Promise<{ id: string
     return data
 }
 
-async function arePaidAppsOfferedTo(agentId: string, actor?: Actor): Promise<boolean> {
-    return arePaidAppsOffered(await planOfHolder(agentId, actor))
-}
-
-async function planOfHolder(agentId: string, actor?: Actor): Promise<{ plan: string | null } | null> {
+async function paidAppsOfferedTo(agentId: string, actor?: Actor): Promise<{ offered: AppSlug[]; workspace: { plan: string | null } | null }> {
     const agent = await appHolderOf(agentId, actor)
-    if (!agent) return null
-    const { data: workspace } = await selectMaybeSingle(createServiceRoleClient(), 'workspaces', ['plan'] as const, { id: agent.workspace_id })
-    return workspace
+    const supabase = createServiceRoleClient()
+    const workspace = agent ? (await selectMaybeSingle(supabase, 'workspaces', ['id', 'plan'] as const, { id: agent.workspace_id })).data : null
+    return { offered: await paidAppsOffered(supabase, workspace), workspace }
 }
 
 // Vector shortlist shared by search and use-case suggestion: embed the query, let pgvector
@@ -344,14 +343,14 @@ export async function searchCatalogServices(query?: string, category?: string): 
 // Paginated catalog browse without an agent context. No per-agent install state, so `installed`
 // is always false. Ordered by (category, name) for a stable, groupable infinite scroll; the
 // caller keeps loading pages until a short one comes back.
-export async function listCatalogServices(opts?: { category?: string; limit?: number; offset?: number }): Promise<ServiceSearchResult[]> {
+export async function listCatalogServices(opts?: { category?: string; limit?: number; offset?: number }, installed: Map<string, AgentServiceStatus> = new Map()): Promise<ServiceSearchResult[]> {
     const supabase = createServiceRoleClient()
     const limit = opts?.limit ?? BROWSE_PAGE_SIZE
     const offset = opts?.offset ?? 0
 
     const { data } = await selectMany(supabase, 'services', ['slug', 'name', 'category', 'summary', 'icon', 'manifest', 'verified'] as const, { enabled: true, category: opts?.category || undefined }, [{ column: 'category' }, { column: 'name' }], limit, offset)
 
-    return (data ?? []).map(s => toSearchResult(s, new Map()))
+    return (data ?? []).map(s => toSearchResult(s, installed))
 }
 
 // Resolve full catalog metadata for a specific set of slugs. Seeds the agent-creation
@@ -460,8 +459,9 @@ export async function installService(
     const manifest = await loadManifest(slugOrKey)
     if (!manifest) throw new Error(`Service not found: ${slugOrKey}`)
     if (isPaidApp(manifest)) {
-        const workspace = await planOfHolder(agentId, actor)
-        if (!arePaidAppsOffered(workspace)) throw new Error(isOrganizationPlan(workspace) ? `${manifest.name} is not available in this workspace.` : `${manifest.name} is not included in the lifetime plan.`)
+        const app = appOfService(manifest.slug)
+        const { offered, workspace } = await paidAppsOfferedTo(agentId, actor)
+        if (!app || !offered.includes(app)) throw new Error(isLifetimePlan(workspace) ? `${manifest.name} is not included in the lifetime plan.` : `${manifest.name} is not available in this workspace.`)
     }
 
     const instance = await installTarget(agentId, manifest, slugOrKey, Boolean(opts?.newInstance), actor)

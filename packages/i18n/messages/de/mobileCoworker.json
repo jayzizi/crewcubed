@@ -14,7 +14,6 @@
         "back": "Zurück",
         "more": "Mehr",
         "delete": "Coworker löschen",
-        "edit": "Bearbeiten",
         "model": "Modell",
         "backups": "Ausweichmodelle",
         "backupsWorkspace": "Workspace: {chain}",
@@ -39,7 +38,10 @@
         "deleteMessage": "Der Coworker und seine Daten werden dauerhaft gelöscht. Das lässt sich nicht rückgängig machen.",
         "deleteConfirm": "Löschen",
         "deleteFailed": "Löschen fehlgeschlagen",
-        "openConversation": "Unterhaltung öffnen"
+        "openConversation": "Unterhaltung öffnen",
+        "chatWith": "Mit {name} chatten",
+        "addApp": "App hinzufügen",
+        "appearance": "Aussehen ändern"
     },
     "apps": {
         "title": "Apps",
@@ -51,8 +53,8 @@
         "connect": "Verbinden",
         "connectNew": "Neues Konto",
         "empty": "Noch keine App.",
-        "askInChat": "Bitte {name} im Chat, eine App hinzuzufügen.",
-        "connectFailed": "{name} konnte nicht verbunden werden"
+        "connectFailed": "{name} konnte nicht verbunden werden",
+        "add": "App hinzufügen"
     },
     "files": {
         "title": "Dateien",
@@ -80,13 +82,140 @@
         "title": "Neuer Coworker",
         "nameLabel": "Name",
         "namePlaceholder": "Scout",
-        "descriptionLabel": "Was soll er tun?",
-        "descriptionPlaceholder": "Finde Marketingagenturen in Lyon und entwirf eine erste E-Mail an jede",
-        "descriptionHelp": "Seine erste Aufgabe. Er legt sofort los.",
-        "boxLabel": "Box",
-        "submit": "Erstellen",
+        "stage": {
+            "name": "Wie heiße ich?",
+            "look": "Wie sehe ich aus?",
+            "box": "Wo arbeite ich?"
+        },
+        "next": "Weiter",
+        "back": "Zurück",
+        "chatWith": "Mit {name} chatten",
         "pausedTitle": "{name} ist pausiert",
         "pausedMessage": "Dein Plan hat keinen freien Coworker-Platz. Starte Pro auf rerun.build für unbegrenzt viele Coworker.",
         "failed": "Der Coworker konnte nicht erstellt werden"
+    },
+    "catalog": {
+        "title": "App zu {name} hinzufügen",
+        "back": "Zurück",
+        "search": "Apps suchen",
+        "add": "Hinzufügen",
+        "added": "Hinzugefügt",
+        "empty": "Keine App zum Hinzufügen.",
+        "noMatch": "Keine App passt zu „{query}“.",
+        "webOnly": "Diese App wählt ihr Konto im Web. Füge sie auf {host} hinzu.",
+        "addFailed": "{name} konnte nicht hinzugefügt werden",
+        "categories": {
+            "payments": "Zahlungen",
+            "ecommerce": "E-Commerce",
+            "crm": "CRM",
+            "marketing": "Marketing",
+            "seo": "SEO",
+            "analytics": "Analytics",
+            "dev": "Entwicklung",
+            "productivity": "Produktivität",
+            "other": "Sonstiges"
+        }
+    },
+    "look": {
+        "title": "Aussehen",
+        "cancel": "Abbrechen",
+        "save": "Speichern",
+        "saveFailed": "Aussehen konnte nicht gespeichert werden",
+        "readFailed": "Aussehen konnte nicht gelesen werden",
+        "close": "Schließen",
+        "shuffle": "Zufällig",
+        "reset": "Standard",
+        "color": "Farbe",
+        "material": "Material",
+        "face": "Gesicht",
+        "eyes": "Augen",
+        "mouth": "Mund",
+        "sticker": "Sticker",
+        "none": "Keine",
+        "noSticker": "Kein Sticker",
+        "sources": {
+            "icons": "Symbole",
+            "emoji": "Emojis",
+            "picture": "Bild"
+        },
+        "searchIcons": "Symbole suchen",
+        "searchEmoji": "{count, number} Emojis suchen",
+        "stickerNothing": "Nichts passt zu „{query}“",
+        "tryAgain": "Erneut versuchen",
+        "emoji": "Emojis",
+        "typedEmoji": "Dein Emoji",
+        "emojiCategories": {
+            "people": "Smileys und Personen",
+            "nature": "Tiere und Natur",
+            "food": "Essen und Trinken",
+            "activities": "Aktivitäten",
+            "travel": "Reisen und Orte",
+            "objects": "Objekte und Arbeit",
+            "symbols": "Symbole",
+            "flags": "Flaggen"
+        },
+        "choosePicture": "Bild auswählen",
+        "replacePicture": "Bild ersetzen",
+        "remove": "Entfernen",
+        "pictureHint": "Ein PNG mit transparentem Hintergrund sieht am besten aus. Verkleinert auf {size}×{size}.",
+        "pictureTooBig": "Dieses Bild ist zu groß. Versuch ein kleineres.",
+        "pictureUnreadable": "Diese Datei lässt sich nicht als Bild lesen.",
+        "materials": {
+            "classic": "Klassisch",
+            "fluffy": "Flauschig",
+            "plush": "Plüsch",
+            "felt": "Filz",
+            "knit": "Strick",
+            "clay": "Knete",
+            "rubber": "Gummi",
+            "glass": "Glas",
+            "chrome": "Chrom"
+        },
+        "eyesOptions": {
+            "pill": "Pillenaugen",
+            "round": "Runde Augen",
+            "happy": "Fröhliche Augen",
+            "googly": "Kulleraugen",
+            "visor": "Visier",
+            "sleepy": "Müde Augen",
+            "wink": "Zwinkern",
+            "pixel": "Pixelaugen",
+            "star": "Sternaugen",
+            "heart": "Herzaugen",
+            "dot": "Punktaugen",
+            "brows": "Augen mit Brauen",
+            "cyclops": "Ein Auge",
+            "shades": "Sonnenbrille",
+            "glasses": "Brille",
+            "sparkle": "Funkelnde Augen",
+            "line": "Geschlossene Augen"
+        },
+        "mouths": {
+            "none": "Kein Mund",
+            "smile": "Lächeln",
+            "open": "Offener Mund",
+            "cat": "Katzenmund",
+            "flat": "Gerader Mund"
+        },
+        "tooClose": {
+            "working": "Ähnlich der Farbe eines Coworkers bei der Arbeit. Er hüpft und leuchtet trotzdem, während er arbeitet.",
+            "error": "Ähnlich der Farbe eines ausgefallenen Coworkers: Du erkennst schwerer, wenn er ausfällt.",
+            "waiting": "Ähnlich der Farbe eines Coworkers, der auf dich wartet: Du erkennst schwerer, wenn er wartet."
+        },
+        "colors": {
+            "sky": "Himmelblau",
+            "blue": "Blau",
+            "indigo": "Indigo",
+            "violet": "Violett",
+            "purple": "Lila",
+            "pink": "Pink",
+            "rose": "Himbeere",
+            "orange": "Orange",
+            "brown": "Braun",
+            "lime": "Limette",
+            "green": "Grün",
+            "teal": "Petrol",
+            "graphite": "Graphit"
+        }
     }
 }
