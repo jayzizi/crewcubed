@@ -54,6 +54,26 @@ describe('CoworkerLooks', () => {
         expect(mockFetchBoard).not.toHaveBeenCalled()
     })
 
+    it('passes on the picture a coworker wears, at a full address, and never the one only kept to pick again', async () => {
+        const fromLibrary = await renderHook(() => useBuddyLookOf('cube'), { wrapper })
+        const uploaded = await renderHook(() => useBuddyLookOf('bucket'), { wrapper })
+        const keptOnly = await renderHook(() => useBuddyLookOf('kept'), { wrapper })
+
+        await act(() =>
+            loadHub(boardKey(7), async () =>
+                boardOf(
+                    agent('cube', { ...LOOK, image: { id: 'cube-07', url: '/coworker-images/cube-07.webp' } }),
+                    agent('bucket', { ...LOOK, image: { id: 'u1', url: 'https://bucket.example.com/u1.png' }, upload: { id: 'u1', url: 'https://bucket.example.com/u1.png' } }),
+                    agent('kept', { ...LOOK, upload: { id: 'u2', url: 'https://bucket.example.com/u2.png' } })
+                )
+            )
+        )
+
+        expect(fromLibrary.result.current).toEqual({ ...LOOK, picture: expect.stringMatching(/^https?:\/\/[^/]+\/coworker-images\/cube-07\.webp$/) })
+        expect(uploaded.result.current).toEqual({ ...LOOK, picture: 'https://bucket.example.com/u1.png' })
+        expect(keptOnly.result.current).toEqual(LOOK)
+    })
+
     it('prints the icon of a sticker once the hub answered it, and never without it', async () => {
         mockFetchIcon.mockResolvedValue(SVG)
         const buddy = await renderHook(() => useBuddyLookOf('rocket'), { wrapper })

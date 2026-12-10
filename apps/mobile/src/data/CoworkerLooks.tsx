@@ -3,7 +3,9 @@ import { useMemo, type ReactNode } from 'react'
 
 import { fetchBoard } from '@/api/board'
 import { useAuth } from '@/auth/AuthProvider'
+import { environment } from '@/config/environment'
 import { BuddyLooksProvider } from '@/components/buddy/looks'
+import { pictureAddress } from '@/components/buddy/picture'
 import type { BuddyLook } from '@/components/buddy/look'
 import { useHub } from '@/data/hub-store'
 import { cachedBoard } from '@/data/local-cache'
@@ -12,15 +14,17 @@ import { boardKey } from '@/data/useBoard'
 
 function lookOf({ look }: BoardAgent, icons: ReadonlyMap<string, string | null>): BuddyLook | null {
     if (!look) return null
-    const { sticker, ...rest } = look
+    const { sticker, image, upload: _upload, ...worn } = look
+    const picture = pictureAddress(image?.url, environment.apiUrl)
+    const rest: BuddyLook = picture ? { ...worn, picture } : worn
     if (!sticker) return rest
     if (sticker.kind !== 'icon') return { ...rest, sticker }
     const svg = icons.get(sticker.icon)
     return svg ? { ...rest, sticker: { kind: 'icon', svg } } : rest
 }
 
-// Every buddy of the app wears the look its coworker was given. It only listens to the board the
-// Home reads, and asks the hub for nothing but the icons its stickers name.
+// Every buddy of the app wears the look its coworker was given, or the picture it wears on the web.
+// It only listens to the board the Home reads, and asks the hub for nothing but the icons its stickers name.
 export function CoworkerLooks({ children }: { children: ReactNode }) {
     const { session, me } = useAuth()
     const accessToken = session?.access_token

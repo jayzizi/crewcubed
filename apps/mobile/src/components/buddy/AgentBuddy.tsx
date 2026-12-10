@@ -1,5 +1,5 @@
 import { COWORKER_STATE_COLOR } from '@rerun/contracts'
-import { useId, type ReactNode, type Ref } from 'react'
+import { useId, useState, type ReactNode, type Ref } from 'react'
 import { StyleSheet, View, type ImageSourcePropType, type StyleProp, type ViewStyle } from 'react-native'
 import Animated, { useAnimatedStyle, useReducedMotion } from 'react-native-reanimated'
 import Svg, { ClipPath, Defs, G, LinearGradient, Path, RadialGradient, Rect, Stop } from 'react-native-svg'
@@ -11,6 +11,7 @@ import { useTheme } from '@/theme/theme'
 import { BUDDY_FACE_CENTER, BuddyFace, buddyBlinks, buddyEyeLine, type FacePart } from './BuddyFace'
 import { BUDDY_GEOMETRY, boxTop, leftWallPlane, roundedDiamond, wallsOutline, type BoxGeometry, type Point } from './geometry'
 import { BuddySticker } from './BuddySticker'
+import { CoworkerPicture } from './CoworkerPicture'
 import { buddyColor, buddyEyes, buddyMaterial, buddyMouth, hashUnit, MATERIAL_RADIUS, MATERIAL_SIDE, shade, type BuddyEyes, type BuddyLook, type BuddyMaterial, type BuddyMood, type BuddySticker as Sticker, type ChromeTint } from './look'
 import { useBuddyLookOf } from './looks'
 import { ChromeGlints, ChromeTopDefs, ChromeWalls, ClayDents, Fibres, fibresOf, GlassFloor, GlassGlint, KnitDefs, KnitTop, KnitWalls } from './material'
@@ -67,7 +68,18 @@ type AgentBuddyProps = {
     look?: BuddyLook
 }
 
-export function AgentBuddy({ agentId, mood = 'idle', size, animated = true, facing = 'left', style, svgRef, look: tried }: AgentBuddyProps) {
+// The picture its coworker wears, when it was given one and it loads: the same face as on the web.
+// Else, and always for a look being tried on or a drawing taken for the widgets, the buddy.
+export function AgentBuddy(props: AgentBuddyProps) {
+    const picture = useBuddyLookOf(props.agentId).picture
+    const [broken, setBroken] = useState<string | null>(null)
+    if (picture && picture !== broken && !props.look && !props.svgRef) {
+        return <CoworkerPicture uri={picture} mood={props.mood} size={props.size} style={props.style} onError={() => setBroken(picture)} />
+    }
+    return <BuddyDrawing {...props} />
+}
+
+function BuddyDrawing({ agentId, mood = 'idle', size, animated = true, facing = 'left', style, svgRef, look: tried }: AgentBuddyProps) {
     const uid = useId().replace(/[^a-zA-Z0-9]/g, '')
     const theme = useTheme()
     const reducedMotion = useReducedMotion()
