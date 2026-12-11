@@ -1,9 +1,9 @@
 // [CREW-CUBED] Crew Campus. Added by Crew Cubed to its fork of Rerun (AGPL-3.0-only); not part of Rerun.
 //
-// Wires Crew Campus into the app: the Window menu item, the window, its channels, and the reads that
-// keep its town current. Called once from index.ts (a marked line).
+// Wires Crew Campus into the app: the Window menu item, the view inside the main window, its channels,
+// and the reads that keep its town current. Called once from index.ts (a marked line).
 
-import { session as electronSession, nativeImage, powerMonitor, type BrowserWindow, type MenuItemConstructorOptions } from 'electron'
+import { session as electronSession, nativeImage, powerMonitor, type MenuItemConstructorOptions } from 'electron'
 import { blocksStrings } from '../../shared/crew-blocks/strings'
 import type { Snapshot, WindowState } from '../../shared/crew-blocks/types'
 import { IPC_EVENTS } from '../../shared/ipc-channels'
@@ -15,9 +15,9 @@ import { HandoffTracker, readOverview } from './handoffs'
 import { CREW_BLOCKS_EVENTS, registerBlocksIpc } from './ipc'
 import { allowPictures, cachedPicture, forgetPictures, keptAsIs, loadPicture, type Resizer } from './pictures'
 import { overviewClock, townClock } from './schedule'
-import { createBlocksWindow, windowStateOf } from './window'
+import { createCampusView, type CampusView } from './window'
 
-let window: BrowserWindow | null = null
+let campus: CampusView | null = null
 let windowOrigin: string | null = null
 let snapshot: Snapshot | null = null
 let listed: ListedAgent[] = []
@@ -36,13 +36,24 @@ const resize: Resizer = (dataUrl, px) => {
     return image.resize({ width: px, height: px, quality: 'best' }).toDataURL()
 }
 
-function live(): BrowserWindow | null {
-    return window && !window.isDestroyed() ? window : null
+function live(): CampusView | null {
+    return campus && !campus.contents.isDestroyed() && !campus.main.isDestroyed() ? campus : null
 }
 
 function state(): WindowState {
-    const current = live()
-    return current ? windowStateOf(current) : 'hidden'
+    return live()?.state() ?? 'hidden'
+}
+
+function destroyCampus(): void {
+    const current = campus
+    campus = null
+    if (timer) clearTimeout(timer)
+    timer = null
+    current?.destroy()
+}
+
+function hideCampus(): void {
+    live()?.hide()
 }
 
 const READ_TIMEOUT_MS = 15_000
@@ -74,12 +85,12 @@ function push(): void {
     pushQueued = true
     setImmediate(() => {
         pushQueued = false
-        live()?.webContents.send(CREW_BLOCKS_EVENTS.snapshot, forWindow(snapshot))
+        live()?.contents.send(CREW_BLOCKS_EVENTS.snapshot, forWindow(snapshot))
     })
 }
 
 function pushWindowStatus(): void {
-    live()?.webContents.send(CREW_BLOCKS_EVENTS.windowStatus, { state: state(), onBattery: powerMonitor.isOnBatteryPower() })
+    live()?.contents.send(CREW_BLOCKS_EVENTS.windowStatus, { state: state(), onBattery: powerMonitor.isOnBatteryPower() })
 }
 
 function withNote(note: Snapshot['note']): false {
@@ -103,9 +114,9 @@ async function loadPictures(origin: string): Promise<void> {
 async function readTownOnce(): Promise<boolean> {
     const origin = currentServer()
     if (!origin) return withNote('signed-out')
-    // The main window moved to another server: this window still holds the old one's session.
+    // The main window moved to another server: the view still holds the old one's session.
     if (origin !== windowOrigin) {
-        live()?.close()
+        destroyCampus()
         return false
     }
     const fetcher = fetcherFor(origin)
@@ -143,7 +154,7 @@ async function readOverviewOnce(): Promise<boolean> {
         pending = waiting
         push()
     }
-    if (handoffs.length > 0) live()?.webContents.send(CREW_BLOCKS_EVENTS.handoffs, handoffs)
+    if (handoffs.length > 0) live()?.contents.send(CREW_BLOCKS_EVENTS.handoffs, handoffs)
     return true
 }
 
@@ -193,7 +204,7 @@ function onWindowChange(): void {
 }
 
 function onDock(): void {
-    if (!live()) return
+    if (!live() || state() === 'hidden') return
     const dock = latestDockState()
     // Another workspace, or none: read the town again. Same workspace: only the moods change.
     if (!dock || (dock.workspaceKey && dock.workspaceKey !== workspaceId) || !snapshot) return void readTown()
@@ -202,46 +213,38 @@ function onDock(): void {
     if (overview.mayTrigger(state(), Date.now())) void readConversations()
 }
 
-export function openCrewBlocks(): void {
-    const existing = live()
-    if (existing) {
-        if (existing.isMinimized()) existing.restore()
-        existing.show()
-        existing.focus()
-        return
-    }
+// Shows Crew Campus inside the main window, or hides it when it shows.
+export function toggleCrewBlocks(): void {
+    const current = live()
+    if (current?.shown()) return hideCampus()
+    showMainWindow()
+    const main = getMainWindow()
     const origin = currentServer()
-    if (!origin) return
-    const strings = blocksStrings(shellLocale())
-    const created = createBlocksWindow(origin, strings.title)
+    if (!main || !origin) return
+    if (current && current.main === main && origin === windowOrigin) return current.show()
+    destroyCampus()
     if (origin !== windowOrigin) forgetPictures()
-    window = created
     windowOrigin = origin
     town = townClock()
     overview = overviewClock()
-    // A new window starts from nothing: never another server's or an earlier session's town.
+    // A new view starts from nothing: never another server's or an earlier session's town.
     snapshot = null
     listed = []
     workspaceId = null
     pending = 0
     tracker = new HandoffTracker()
-    // Crew Campus never keeps the app alive on its own (Windows and Linux quit when the last window closes).
-    const main = getMainWindow()
-    const closeWithMain = () => live()?.close()
-    main?.once('closed', closeWithMain)
-    for (const event of ['show', 'restore', 'hide', 'minimize', 'focus', 'blur'] as const) created.on(event as 'show', onWindowChange)
-    created.on('closed', () => {
-        if (main && !main.isDestroyed()) main.removeListener('closed', closeWithMain)
-        if (timer) clearTimeout(timer)
-        timer = null
-        if (window === created) window = null
+    const created = createCampusView(main, origin, onWindowChange)
+    campus = created
+    main.once('closed', () => {
+        if (campus === created) destroyCampus()
     })
+    created.show()
 }
 
 // Called while Rerun builds its menu: on any failure the menu simply has no Crew Campus item.
 export function crewBlocksMenuItems(): MenuItemConstructorOptions[] {
     try {
-        return [{ type: 'separator' }, { id: 'crew-blocks', label: blocksStrings(shellLocale()).menu, accelerator: 'CmdOrCtrl+Shift+B', click: openCrewBlocks }]
+        return [{ type: 'separator' }, { id: 'crew-blocks', label: blocksStrings(shellLocale()).menu, accelerator: 'CmdOrCtrl+Shift+B', click: toggleCrewBlocks }]
     } catch {
         return []
     }
@@ -261,11 +264,15 @@ export function registerCrewBlocks(): void {
 }
 
 function wire(): void {
-    registerBlocksIpc(() => live()?.webContents ?? null, {
+    registerBlocksIpc(() => live()?.contents ?? null, {
         snapshot: () => forWindow(snapshot),
         locale: () => shellLocale(),
-        showMain: () => showMainWindow(),
+        showMain: () => {
+            hideCampus()
+            showMainWindow()
+        },
         openAgent: (agentId) => {
+            hideCampus()
             showMainWindow()
             getMainWindow()?.webContents.send(IPC_EVENTS.coworkerDockOpen, agentId)
         },

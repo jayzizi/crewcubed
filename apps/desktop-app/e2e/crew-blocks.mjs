@@ -3,8 +3,9 @@
 // Crew Campus against a fake hub: a local server answers the four GET routes Crew Campus reads from
 // fixtures (load A, then load B), so the window draws the town through the real read path, pictures
 // included. Checks: no console errors, the 3D canvas, every agent in the list, GPU memory flat after
-// 100 pushed snapshots, and a second run without a GPU showing the list only. Captures at 480, 768
-// and 1280 px wide, light and dark.
+// 100 pushed snapshots, and a second run without a GPU showing the list only. Crew Campus shows inside
+// the main window, right of the fixture page's 240 px sidebar: a click there or Back to chat hides it.
+// Captures at 360, 768 and 1280 px wide, light and dark.
 //
 //   pnpm --filter rerun-desktop build   (RERUN_DESKTOP_CHANNEL=dev)
 //   node apps/desktop-app/e2e/crew-blocks.mjs [outDir]
@@ -48,16 +49,22 @@ const row = (agentId, sessionId, origin, pending) => {
     return { agentId, pending, latest: { id: null, agentId, engineSessionId: sessionId, title: 'Hand-off', status: 'working', source: 'agent', updatedAt: at, createdAt: at, originAgentId: origin?.id ?? null, originAgentName: origin?.name ?? null } }
 }
 
+// Like Rerun's page: a sidebar column holding an aside with a nav, the chat on its right.
+const HUB_PAGE = `<!doctype html><title>hub</title><body style="margin:0;display:flex;height:100vh">
+<div id="sidebar" style="width:240px;flex:none"><aside><nav><button id="coworker" style="margin-top:80px" onclick="document.body.dataset.clicked='yes'">Test Assistant</button></nav></aside></div>
+<main style="flex:1"><p>fixture hub</p></main></body>`
+
 const server = createServer((request, response) => {
     const url = request.url ?? ''
     const json = (body) => response.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify(body))
     if (url.startsWith('/coworker-images/')) return void response.writeHead(200, { 'content-type': 'image/png', 'content-length': picture.length }).end(picture)
+    if (url === '/api/desktop/config') return json({ app: 'rerun', apiVersion: 1, minShellVersion: '0.0.0' })
     if (url === '/api/v1/workspaces') return json([{ id: 7, name: 'Acme', slug: 'acme' }])
     if (url === '/api/v1/boxes') return json(current.boxes)
     if (url === '/api/v1/agents') return json(current.agents)
     if (url === '/api/v1/agents/conversations') return json(overview)
     if (url.startsWith('/api/')) return void response.writeHead(404).end()
-    response.writeHead(200, { 'content-type': 'text/html' }).end('<!doctype html><title>hub</title><p>fixture hub</p>')
+    response.writeHead(200, { 'content-type': 'text/html' }).end(HUB_PAGE)
 })
 await new Promise((done) => server.listen(0, '127.0.0.1', done))
 const base = `http://127.0.0.1:${server.address().port}`
@@ -65,7 +72,8 @@ const base = `http://127.0.0.1:${server.address().port}`
 async function launch(extraArgs) {
     const userData = mkdtempSync(join(tmpdir(), 'crew-campus-e2e-'))
     const app = await electron.launch({ executablePath: require('electron'), args: [...extraArgs, DESKTOP_DIR], env: { ...process.env, RERUN_DESKTOP_URL: base, RERUN_DESKTOP_USER_DATA: userData } })
-    await app.firstWindow()
+    const first = await app.firstWindow()
+    await first.waitForURL((url) => url.toString().startsWith(base), { timeout: 30000 })
     return app
 }
 
@@ -79,15 +87,31 @@ async function openCampus(app, errors) {
 }
 
 const resize = (app, width) =>
-    app.evaluate(({ BrowserWindow }, w) => {
-        const campus = BrowserWindow.getAllWindows().find((window) => window.webContents.getURL().includes('crew-blocks.html'))
-        campus?.setContentSize(w, Math.round(w * 0.66))
-    }, width)
+    app.evaluate(({ BrowserWindow }, [w, hub]) => {
+        const main = BrowserWindow.getAllWindows().find((window) => window.webContents.getURL().startsWith(hub))
+        main?.setContentSize(w, Math.max(560, Math.round(w * 0.66)))
+    }, [width, base])
+
+// Where Crew Campus sits in the main window, or that it doesn't, and who has the keyboard.
+const campusState = (app) =>
+    app.evaluate(({ BrowserWindow }, hub) => {
+        const main = BrowserWindow.getAllWindows().find((window) => window.webContents.getURL().startsWith(hub))
+        const view = main?.contentView.children.find((child) => child.webContents?.getURL().includes('crew-blocks.html'))
+        return view ? { shown: true, bounds: view.getBounds(), focused: view.webContents.isFocused() } : { shown: false, mainFocused: !!main?.webContents.isFocused() }
+    }, base)
+
+const toggleCampus = (app) => app.evaluate(({ Menu }) => Menu.getApplicationMenu()?.getMenuItemById('crew-blocks')?.click())
+
+async function showCampus(app) {
+    if ((await campusState(app)).shown) return
+    await toggleCampus(app)
+    for (let i = 0; i < 20 && !(await campusState(app)).shown; i++) await new Promise((done) => setTimeout(done, 100))
+}
 
 async function captures(app, page, name) {
     for (const theme of ['light', 'dark']) {
         await page.emulateMedia({ colorScheme: theme })
-        for (const width of [480, 768, 1280]) {
+        for (const width of [360, 768, 1280]) {
             await resize(app, width)
             await page.waitForTimeout(600)
             await page.screenshot({ path: join(outDir, `${name}-${theme}-${width}.png`) })
@@ -109,6 +133,47 @@ try {
     await page.waitForSelector('.campus-canvas canvas', { timeout: 20000 })
     console.log('[e2e] 3D canvas present')
     await expectRows(page, LOADS.A.agents.length)
+
+    // In the main window: right of the sidebar, below the title bar strip, with the keyboard.
+    await resize(app, 1280)
+    await page.waitForTimeout(800)
+    const placed = await campusState(app)
+    const zoom = await app.evaluate(({ BrowserWindow }, hub) => BrowserWindow.getAllWindows().find((window) => window.webContents.getURL().startsWith(hub))?.webContents.getZoomFactor() ?? 1, base)
+    const top = process.platform === 'darwin' ? 28 : 32
+    console.log(`[e2e] in the main window: ${JSON.stringify(placed)}`)
+    if (!placed.shown || Math.abs(placed.bounds.x - 240 * zoom) > 1 || placed.bounds.y !== top || !placed.focused) failed = true
+
+    // A click in the sidebar hides Crew Campus, and the page still gets the click.
+    const hub = app.windows().find((candidate) => candidate.url().startsWith(base))
+    await hub.click('#coworker')
+    await page.waitForTimeout(300)
+    const afterClick = await campusState(app)
+    const clicked = await hub.evaluate(() => document.body.dataset.clicked)
+    console.log(`[e2e] after a sidebar click: ${JSON.stringify(afterClick)}, page got the click: ${clicked}`)
+    if (afterClick.shown || clicked !== 'yes' || !afterClick.mainFocused) failed = true
+
+    // The menu command shows it again, and again hides it; Back to chat hides it.
+    await showCampus(app)
+    await toggleCampus(app)
+    await page.waitForTimeout(200)
+    if ((await campusState(app)).shown) failed = true
+    await showCampus(app)
+    await page.click('.campus-topbar button')
+    await page.waitForTimeout(200)
+    const afterBack = await campusState(app)
+    console.log(`[e2e] after Back to chat: ${JSON.stringify(afterBack)}`)
+    if (afterBack.shown) failed = true
+    await showCampus(app)
+
+    // No sidebar (the page's phone layout): full width.
+    await hub.evaluate(() => document.getElementById('sidebar').remove())
+    await resize(app, 1000)
+    await page.waitForTimeout(600)
+    const full = await campusState(app)
+    console.log(`[e2e] with no sidebar: ${JSON.stringify(full.bounds)}`)
+    if (full.bounds?.x !== 0) failed = true
+    await resize(app, 1280)
+
     await page.waitForTimeout(1500)
     await captures(app, page, 'load-a')
 
@@ -130,7 +195,7 @@ try {
     await resize(app, 480)
     await page.waitForTimeout(400)
     const closedDrawer = await page.evaluate(() => document.querySelector('.campus-panel')?.hasAttribute('inert'))
-    console.log(`[e2e] closed drawer at 480 px is out of the tab order: ${closedDrawer}`)
+    console.log(`[e2e] closed drawer at 480 px window is out of the tab order: ${closedDrawer}`)
     if (!closedDrawer) failed = true
     await resize(app, 1280)
     await page.waitForTimeout(400)
@@ -151,6 +216,12 @@ try {
         if (shot) await page.screenshot({ path: join(outDir, shot) })
         await page.click('.campus-card .campus-button-primary')
         await page.waitForSelector('#campus-finish-title', { state: 'detached' })
+        const afterGo = await campusState(app)
+        if (afterGo.shown) {
+            console.log('[e2e] Crew Campus still shows after Go to the main app')
+            failed = true
+        }
+        await showCampus(app)
         const focused = await page.evaluate(() => document.activeElement?.outerHTML.slice(0, 80) ?? 'none')
         console.log(`[e2e] focus after Go: ${focused}`)
         if (focused.startsWith('<body')) failed = true
@@ -158,7 +229,6 @@ try {
             console.log('[e2e] building card came back after Go')
             failed = true
         }
-        await page.bringToFront()
     }
     await finish(() => page.click('.campus-card-menu button:has-text("Move to Box")'), 'right-click Iris 2 in the Coworkers list, then Move to Box.', 'finish-agent.png')
     await finish(async () => {
@@ -193,9 +263,9 @@ try {
         for (let i = from; i < to; i++) {
             const statuses = ['working', 'waiting', 'error', 'idle', 'offline']
             const next = { ...snapshot, agents: snapshot.agents.map((agent, k) => ({ ...agent, status: statuses[(k + i) % 5] })) }
-            await app.evaluate(({ BrowserWindow }, snap) => {
-                const campus = BrowserWindow.getAllWindows().find((window) => window.webContents.getURL().includes('crew-blocks.html'))
-                campus?.webContents.send('crew-blocks:event:snapshot', snap)
+            await app.evaluate(({ webContents }, snap) => {
+                const campus = webContents.getAllWebContents().find((contents) => contents.getURL().includes('crew-blocks.html'))
+                campus?.send('crew-blocks:event:snapshot', snap)
             }, i === to - 1 ? snapshot : next)
             await reopened.waitForTimeout(16)
         }

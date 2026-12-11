@@ -89,7 +89,8 @@ Each release also carries the installers under names without the version
 
 ## Crew Campus (was Blocks)
 
-Crew Campus (the town view in the desktop app's Window menu, called Blocks in the code) lives in files of its own:
+Crew Campus (the town view in the desktop app's Window menu, called Blocks in the code) shows inside the main
+window, over the chat area right of the Coworkers sidebar, and lives in files of its own:
 `apps/desktop-app/src/{main,preload,shared,renderer/src}/crew-blocks*` and `src/renderer/crew-blocks.html`.
 It reaches into Rerun's code through 10 lines, each ending in `// [CREW-CUBED] Blocks`:
 
@@ -102,6 +103,10 @@ It reaches into Rerun's code through 10 lines, each ending in `// [CREW-CUBED] B
 
 `--check` counts them. If a sync loses one, put it back where Rerun's new code does the same job, then run
 `--check` again.
+
+It finds the sidebar's right edge by reading the hosted page's layout: the column of a left `<aside>` holding a
+`<nav>` (Rerun's `SimpleSidebar.tsx`). The daily canary fails if that file stops rendering one; Crew Campus then
+covers the sidebar too, and Back to chat still hides it.
 
 Crew Campus's tests live in `apps/desktop-app/crew-campus-test/`, outside `test/`, so the hourly release
 (`pnpm --filter rerun-desktop test`) never runs them and a Crew Campus test can't hold back a Rerun update.

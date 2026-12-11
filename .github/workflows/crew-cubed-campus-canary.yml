@@ -53,6 +53,9 @@ jobs:
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           node scripts/crew-cubed-sync.mjs --from "$FROM"
           node scripts/crew-cubed-sync.mjs --check
+          # Crew Campus finds the Coworkers sidebar as an <aside> holding a <nav> (crew-blocks/window.ts).
+          sidebar=apps/ui/components/workspace-view/SimpleSidebar.tsx
+          grep -q '<aside' "$sidebar" && grep -q '<nav' "$sidebar" || { echo "::error::$sidebar no longer renders an <aside> holding a <nav>: Crew Campus would cover the sidebar"; exit 1; }
 
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4

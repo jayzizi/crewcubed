@@ -43,6 +43,7 @@ const en = {
     goToMain: 'Go to the main app',
     cancel: 'Cancel',
     inMainApp: 'In the main app',
+    backToChat: 'Back to chat',
 }
 
 export type BlocksStrings = typeof en
