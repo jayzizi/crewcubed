@@ -180,6 +180,11 @@ function Campus() {
 
     return (
         <main className="flex h-full flex-col bg-background text-foreground">
+            <div className="campus-topbar">
+                <button type="button" className="campus-button campus-button-small" onClick={() => api?.takeMeThere({ kind: 'box' })}>
+                    ← {strings.backToChat}
+                </button>
+            </div>
             {view && (
                 <div className={`campus relative min-h-0 flex-1 ${listOpen ? 'list-open' : ''} ${no3d ? 'no-3d' : ''}`}>
                     <div className="campus-stage">
