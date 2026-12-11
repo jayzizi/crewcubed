@@ -175,5 +175,8 @@
         "title": "머신 포화 누적 {duration}",
         "details": "최근 24시간 기준{count, plural, =0 {} other { · 작업 #개 실패}}",
         "dismiss": "닫기"
+    },
+    "split": {
+        "pick": "왼쪽에서 동료를 고르세요."
     }
 }

@@ -175,5 +175,8 @@
         "title": "マシンが満杯：{duration}",
         "details": "過去24時間{count, plural, =0 {} other { · #件のタスクが失敗}}",
         "dismiss": "閉じる"
+    },
+    "split": {
+        "pick": "左側でコワーカーを選んでください。"
     }
 }

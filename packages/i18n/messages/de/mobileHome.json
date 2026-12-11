@@ -175,5 +175,8 @@
         "title": "Maschine {duration} lang überlastet",
         "details": "in den letzten 24 Std.{count, plural, =0 {} one { · # Aufgabe fehlgeschlagen} other { · # Aufgaben fehlgeschlagen}}",
         "dismiss": "Ausblenden"
+    },
+    "split": {
+        "pick": "Wähle links einen Coworker aus."
     }
 }
