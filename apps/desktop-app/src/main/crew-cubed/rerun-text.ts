@@ -9,7 +9,7 @@ function strings(tree: Tree, found: string[]): string[] {
     for (const [key, value] of Object.entries(tree)) {
         if (key === '_context') continue
         if (typeof value === 'string') {
-            if (value.includes('Rerun')) found.push(value)
+            if (value.includes('Rerun') || value.includes('{brand}')) found.push(value)
         } else strings(value, found)
     }
     return found
@@ -18,13 +18,14 @@ function strings(tree: Tree, found: string[]): string[] {
 // A version number, as {version} is filled in: 0.11.0, 0.12.0-beta.1.
 const VERSION = '\\d+(?:\\.\\d+)+(?:[-+][\\w.]+)?'
 
-// Each text as a pattern matching the whole of a text node; {version} matches a version, any other {placeholder} anything.
+// Each text as a pattern matching the whole of a text node; {brand} matches Rerun (the page's name for the
+// product outside an organization's workspace), {version} a version, any other {placeholder} anything.
 export function rerunTextPatterns(): string[] {
     const all = new Set<string>()
     for (const pack of Object.values(packs)) for (const text of strings(pack.default, [])) all.add(text)
     const escape = (part: string) => part.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
     return [...all].map((text) => {
-        const pieces = text.split(/(\{[^}]+\})/).map((piece) => (piece === '{version}' ? VERSION : piece.startsWith('{') ? '.+?' : escape(piece)))
+        const pieces = text.split(/(\{[^}]+\})/).map((piece) => (piece === '{brand}' ? 'Rerun' : piece === '{version}' ? VERSION : piece.startsWith('{') ? '.+?' : escape(piece)))
         return '^' + pieces.join('') + '$'
     })
 }

@@ -125,8 +125,8 @@
     "error": {
         "connectChatGpt": "ربط ChatGPT",
         "connectClaude": "ربط Claude",
-        "creditsBody": "لقد استنفدت رصيد Rerun لهذه الفترة. تدفع بالفعل مقابل Claude أو ChatGPT؟ شغّل زملاءك على تلك الخطة، دون أي تكلفة إضافية هنا.",
-        "creditsTitle": "رصيد Rerun",
+        "creditsBody": "لقد استنفدت رصيد {brand} لهذه الفترة. تدفع بالفعل مقابل Claude أو ChatGPT؟ شغّل زملاءك على تلك الخطة، دون أي تكلفة إضافية هنا.",
+        "creditsTitle": "رصيد {brand}",
         "fallbackTitle": "حدث خطأ ما",
         "reconnect": "إعادة الربط",
         "switchModel": "تغيير النموذج",
@@ -235,7 +235,21 @@
         "webhookReceived": "تم استلام خطاف ويب",
         "jobEnded": "انتهت المهمة على #{computer}",
         "viewReport": "عرض التقرير",
-        "reportOf": "ما أبلغ عنه #{computer}"
+        "reportOf": "ما أبلغ عنه #{computer}",
+        "smartRouting": "التوجيه الذكي",
+        "routeOtherwise": "أي شيء آخر",
+        "routeWhy": "لماذا",
+        "routeWhyTitle": "لماذا {route}",
+        "routeBoundary": {
+            "first-message": "قرأ التوجيه الذكي الرسالة الأولى في هذه المحادثة.",
+            "compaction": "أعاد التوجيه الذكي قراءة الرسالة بعد تلخيص هذه المحادثة.",
+            "idle": "أعاد التوجيه الذكي قراءة الرسالة بعد توقف أطول من مدة احتفاظ الذاكرة المؤقتة بالمحادثة."
+        },
+        "routeMatched": "طابقت الرسالة المسار:",
+        "routeMatchedSure": "طابقت الرسالة المسار، بثقة {percent}%:",
+        "routeUnsure": "لم يطابق أي مسار بوضوح، لذا تعمل هذه المحادثة على {model}، النموذج الاحتياطي.",
+        "routeUnavailable": "لم يستجب التوجيه الذكي في الوقت المحدد، لذا تعمل هذه المحادثة على {model}، النموذج الاحتياطي.",
+        "routeStays": "تبقى هذه المحادثة على {model} حتى التوقف أو التلخيص التالي، لتبقى ذاكرتها المؤقتة فعّالة."
     },
     "paidSources": {
         "count": "{count, plural, zero {لا مصادر} one {مصدر واحد} two {مصدران} few {# مصادر} many {# مصدرًا} other {# مصدر}}",
@@ -246,6 +260,7 @@
         "answerPlaceholder": "أجب {name}",
         "attachFailed": "تعذّر إرفاق الملفات",
         "defaultModel": "افتراضي · {model}",
+        "smartRouting": "التوجيه الذكي",
         "loadFailed": "تعذّر علينا تحميل هذه المحادثة.",
         "loading": "جارٍ تحميل المحادثة",
         "openBrowser": "فتح المتصفح",
@@ -345,7 +360,7 @@
         "openInBrowser": "فتح في المتصفح",
         "copyLink": "نسخ الرابط",
         "backToChat": "العودة إلى المحادثة",
-        "brand": "Rerun"
+        "brand": "{brand}"
     },
     "quote": {
         "placeholder": "رد على هذا المقطع…",
@@ -381,22 +396,15 @@
         "close": "إغلاق",
         "emptyDescription": "تُفتح سلسلة عندما تبدأ واحدة، أو عندما تُسند مهمة روتينية أو زميل آخر عملًا إلى هذا الزميل.",
         "emptyTitle": "لا سلاسل بعد",
-        "sections": {
+        "places": {
             "needsYou": "بانتظارك",
-            "working": "قيد العمل",
-            "done": "مكتملة"
+            "chats": "الدردشات",
+            "fromCoworkers": "من الزملاء"
         },
+        "placesLabel": "أماكن السلاسل",
+        "emptyNeeds": "لا شيء ينتظرك",
+        "emptyPlace": "لا سلاسل هنا بعد",
         "showOlder": "عرض السلاسل الأقدم",
-        "title": "السلاسل",
-        "origins": {
-            "all": "كل السلاسل",
-            "chat": "الدردشات",
-            "routine": "الروتينات",
-            "webhook": "خطافات الويب",
-            "coworker": "الزملاء",
-            "withCount": "{origin} · {count}",
-            "filterLabel": "تصفية السلاسل حسب المصدر، {current}",
-            "empty": "لا سلاسل من هذا المصدر"
-        }
+        "title": "السلاسل"
     }
 }

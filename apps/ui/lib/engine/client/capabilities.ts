@@ -1,6 +1,7 @@
 import {
     commonReasoningEffort,
     ENGINE_CAPABILITY_AGENT_BACKUPS,
+    ENGINE_CAPABILITY_MODEL_ROUTES,
     ENGINE_CAPABILITY_AUTOMATION_EFFORT,
     ENGINE_CAPABILITY_BRAIN_SEARCH,
     ENGINE_CAPABILITY_BROWSER_ALLOWED_SITES,
@@ -11,6 +12,7 @@ import {
     ENGINE_CAPABILITY_BRAIN_SKILL_AUDIENCE,
     ENGINE_CAPABILITY_CUSTOM,
     ENGINE_CAPABILITY_CUSTOM_HEADERS,
+    ENGINE_CAPABILITY_OPENAI_BASE_URL,
     ENGINE_CAPABILITY_DEEP_EFFORT,
     ENGINE_CAPABILITY_DESKTOP,
     ENGINE_CAPABILITY_FILES_STREAM,
@@ -85,6 +87,7 @@ const CAPABILITY_CHECKS = {
     supportsGrok: ENGINE_CAPABILITY_GROK,
     supportsCustomProvider: ENGINE_CAPABILITY_CUSTOM,
     supportsCustomHeaders: ENGINE_CAPABILITY_CUSTOM_HEADERS,
+    supportsOpenaiBaseUrl: ENGINE_CAPABILITY_OPENAI_BASE_URL,
     supportsScheduleRename: ENGINE_CAPABILITY_SCHEDULE_RENAME,
     supportsMemoryUpdate: ENGINE_CAPABILITY_MEMORY_UPDATE,
     supportsMemberInstructions: ENGINE_CAPABILITY_MEMBER_INSTRUCTIONS,
@@ -116,6 +119,8 @@ const CAPABILITY_CHECKS = {
     supportsBrowserFreshSession: ENGINE_CAPABILITY_BROWSER_FRESH_SESSION,
     // The coworker keeps a backup chain of its own: an older box drops it from the PATCH without a word.
     supportsAgentBackups: ENGINE_CAPABILITY_AGENT_BACKUPS,
+    // Smart routing: the workspace's routes, a coworker's own, and a route picked per conversation.
+    supportsModelRoutes: ENGINE_CAPABILITY_MODEL_ROUTES,
     // A read-only coworker only reads on a box that lists this: an older one keeps every tool.
     supportsReadOnly: ENGINE_CAPABILITY_READ_ONLY,
     supportsCoworkerIntro: ENGINE_CAPABILITY_COWORKER_INTRO,
@@ -142,6 +147,7 @@ export const {
     supportsGrok,
     supportsCustomProvider,
     supportsCustomHeaders,
+    supportsOpenaiBaseUrl,
     supportsScheduleRename,
     supportsMemoryUpdate,
     supportsMemberInstructions,
@@ -162,6 +168,7 @@ export const {
     supportsBrowserKeepConsentBanners,
     supportsBrowserFreshSession,
     supportsAgentBackups,
+    supportsModelRoutes,
     supportsReadOnly,
     supportsCoworkerIntro,
 } = capabilityChecks(CAPABILITY_CHECKS)

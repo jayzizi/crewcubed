@@ -8,7 +8,7 @@ import type { ContextOccupancy, McpServer, Provider, ReasoningEffort } from '@re
 import { env } from '../config/env.js'
 import { codexHasAgentsSwitch, codexPath } from '../runtime/codex-cli.js'
 import { codexHomeDir } from '../config/paths.js'
-import { CONNECTION_TOKEN_KEY, PROMPT_CACHE_TTL_HEADER, RERUN_CONNECTION_ID, customHeadersOf } from '@rerun/contracts'
+import { CONNECTION_TOKEN_KEY, PROMPT_CACHE_TTL_HEADER, RERUN_CONNECTION_ID, customHeadersOf, trimBaseUrl } from '@rerun/contracts'
 import { childProcessEnv, envOverlay } from '../lib/child-env.js'
 import type { RunMcpServer } from '../tools/mcp-relay.js'
 import { claudeMcpConfig, codexMcpConfig, codexRelayOverrides, type CodexConfigOverrides, type ScreenshotLookup } from './cli-mcp-config.js'
@@ -315,6 +315,13 @@ function codexAppServerProvider(agent: LoadedAgent, tools?: ToolSet, mcpServers:
     })
 }
 
+// OpenAI's own API at the host the connection names, such as the European one a data-residency
+// project is served from. Empty leaves the SDK on its default, api.openai.com.
+function openaiOptions(agent: LoadedAgent, apiKey: string | undefined): Parameters<typeof createOpenAI>[0] {
+    const baseURL = trimBaseUrl(agent.resolved.connection?.config.baseUrl ?? '')
+    return { apiKey, ...(baseURL ? { baseURL } : {}) }
+}
+
 // The two providers that speak the OpenAI chat format to OpenRouter: the keyless `rerun` one
 // through the hub proxy, and the user's own key straight to OpenRouter (or to the router they
 // pointed their connection at).
@@ -364,7 +371,7 @@ function registryProvider(agent: LoadedAgent, provider: Provider, tools?: ToolSe
         case 'codex':
             return codexExecProvider(agent)
         case 'openai':
-            return createOpenAI({ apiKey: e.OPENAI_API_KEY })
+            return createOpenAI(openaiOptions(agent, e.OPENAI_API_KEY))
         case 'google':
             return createGoogleGenerativeAI({ apiKey: e.GOOGLE_GENERATIVE_AI_API_KEY ?? e.GOOGLE_API_KEY })
         case 'openrouter':

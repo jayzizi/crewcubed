@@ -19,11 +19,15 @@ export const runSchema = z.object({
     cachedInputTokens: z.number().nullable(),
     reasoningTokens: z.number().nullable(),
     totalTokens: z.number().nullable(),
+    // Absent on an engine that predates the `run-cache-write` migration (system.db v18).
+    cacheWriteTokens: z.number().nullable().optional(),
     startedAt: z.string(),
     finishedAt: z.string().nullable(),
     error: z.string().nullable(),
     // Set on a run of a script routine once it ended with a code; absent on an engine without them.
     exitCode: z.number().int().nullable().optional(),
+    // The route Smart routing ran it on, a `RouteChoice` as JSON; absent on an engine without it.
+    routeJson: z.string().nullable().optional(),
 })
 export type Run = z.infer<typeof runSchema>
 

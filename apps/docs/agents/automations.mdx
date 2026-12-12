@@ -18,7 +18,7 @@ flowchart LR
   needs -.->|your answer| run
 ```
 
-Every automated run opens a thread of its own, so it never lands in the middle of your conversation. The one exception is a trigger with a [Conversation key](/api/webhooks#one-conversation-per-issue): its calls about the same piece of work, like one GitHub issue, share one thread. Open **Threads** from the pill at the top left of the coworker panel and filter on **Automations** to see them: a scheduled run opens with **Scheduled run** and the task's name (**Scheduled run · Daily digest**), a webhook run with **Webhook received** and the trigger's name. Click that name to see the task or the trigger as it is now: whether it is active, when it runs or its URL, its last run and its instruction. **Open in Scheduled** or **Open in Triggers** takes you to its settings to change it. Every run is also recorded on the **Activity** screen, in **Monitoring** and **Logs**.
+Every automated run opens a thread of its own, so it never lands in the middle of your conversation. The one exception is a trigger with a [Conversation key](/api/webhooks#one-conversation-per-issue): its calls about the same piece of work, like one GitHub issue, share one thread. Open **Threads** from the pill at the top left of the coworker panel and pick the task or the trigger under **Automations** to see its runs: a scheduled run opens with **Scheduled run** and the task's name (**Scheduled run · Daily digest**), a webhook run with **Webhook received** and the trigger's name. Click that name to see the task or the trigger as it is now: whether it is active, when it runs or its URL, its last run and its instruction. **Open in Scheduled** or **Open in Triggers** takes you to its settings to change it. Every run is also recorded on the **Activity** screen, in **Monitoring** and **Logs**.
 
 When the Claude, ChatGPT or Grok plan of the coworker hit its usage limit and no [backup](/agents/configure#backups) is free, a scheduled task does not start and waits for the reset. A webhook call is never lost: its run starts, pauses on the limit and carries on by itself once the plan is back.
 
@@ -49,7 +49,9 @@ Click **New** on the **Scheduled** tab, or just ask the coworker to set it up.
 </ParamField>
 
 <ParamField path="Model" type="string">
-  **Coworker default**, or a model of its own. Useful when a nightly job should run on something cheaper than your daily driver.
+  **Coworker default**, **Smart routing**, or a model of its own. Useful when a nightly job should run on something cheaper than your daily driver.
+
+  **Smart routing** reads the instruction once, when you save, and picks one of the workspace's [routes](/agents/configure#smart-routing): the field then shows it, for example **Smart routing → Routine digests (Haiku 5.5)**. Its runs start on that model, and nothing is picked again until you save it again. Pick a model to set one yourself.
 
   A routine runs at the coworker's [reasoning effort](/agents/configure#reasoning-effort) while it runs the coworker's model. A routine or a webhook trigger can also keep a level of its own, set through the [API and the MCP tools](/api/tools/schedules#upsert_schedule) (`effort`); this form does not show it yet.
 </ParamField>

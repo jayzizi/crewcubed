@@ -3,6 +3,7 @@ import { transcribeAudio } from '@/lib/ai/transcribe'
 import { appUrl } from '@/lib/app-url'
 import { ATTACHMENT_PATH, ATTACHMENT_REF_KEYS, downloadAttachment, type AttachmentRef } from './linkup/client'
 import type { LinkupAttachment } from './linkup/envelope'
+import { discardBody, discardReader } from '@/lib/net/discard-body'
 
 // A file somebody sent to a connected account. Linkup hands an attachment as a `download_url` on its
 // own API, behind the Rerun key, so a coworker can do nothing with it as is. This turns it into what
@@ -11,6 +12,9 @@ import type { LinkupAttachment } from './linkup/envelope'
 const LINKUP_HOST = 'api.linkupapi.com'
 
 export const ATTACHMENT_URL_TTL_MS = 24 * 60 * 60_000
+
+// A file of the workspace is only lent to the service that sends it, for the call that sends it.
+export const WORKSPACE_FILE_URL_TTL_MS = 60 * 60_000
 
 // The request bodies the transcription API takes; a voice note runs about 2 KB a second.
 export const TRANSCRIBE_MAX_BYTES = 10 * 1024 * 1024
@@ -42,7 +46,8 @@ export function parseAttachmentRef(input: Record<string, unknown>): AttachmentRe
 
 // --- The public link ---
 
-type AttachmentTicket = { c: string; r: AttachmentRef; exp: number; t?: string }
+// `r` names a file somebody sent to the account, `f` a file of the workspace the coworker sends.
+type AttachmentTicket = { c: string; exp: number; t?: string } & ({ r: AttachmentRef; f?: undefined } | { f: { b: string; p: string }; r?: undefined })
 
 function urlSecret(): string | null {
     return process.env.APP_ATTACHMENT_URL_SECRET || null
@@ -65,7 +70,8 @@ export function readAttachmentTicket(token: string, secret: string, now: number 
     if (expected.length !== given.length || !timingSafeEqual(expected, given)) return null
     try {
         const ticket = JSON.parse(Buffer.from(payload, 'base64url').toString()) as AttachmentTicket
-        if (typeof ticket.c !== 'string' || typeof ticket.exp !== 'number' || !ticket.r || ticket.exp < now) return null
+        const namesFile = ticket.r ? true : typeof ticket.f?.b === 'string' && typeof ticket.f.p === 'string'
+        if (typeof ticket.c !== 'string' || typeof ticket.exp !== 'number' || !namesFile || ticket.exp < now) return null
         return ticket
     } catch {
         return null
@@ -77,14 +83,21 @@ export function readAttachmentTicketFromEnv(token: string): AttachmentTicket | n
     return secret ? readAttachmentTicket(token, secret) : null
 }
 
+function publicLink(ticket: AttachmentTicket, name: string, secret: string): { url: string; expiresAt: string } {
+    return { url: `${appUrl()}/api/public/attachments/${mintAttachmentTicket(ticket, secret)}/${encodeURIComponent(name)}`, expiresAt: new Date(ticket.exp).toISOString() }
+}
+
 // The file name closes the URL because an API taking a link often reads the format from it.
 export function attachmentUrl(connectionId: string, ref: AttachmentRef, file: { name: string; mimeType: string | null }, now: number = Date.now()): { url: string; expiresAt: string } | null {
     const secret = urlSecret()
     if (!secret) return null
-    const exp = now + ATTACHMENT_URL_TTL_MS
-    const token = mintAttachmentTicket({ c: connectionId, r: ref, exp, ...(file.mimeType ? { t: file.mimeType } : {}) }, secret)
-    const base = appUrl()
-    return { url: `${base}/api/public/attachments/${token}/${encodeURIComponent(file.name)}`, expiresAt: new Date(exp).toISOString() }
+    return publicLink({ c: connectionId, r: ref, exp: now + ATTACHMENT_URL_TTL_MS, ...(file.mimeType ? { t: file.mimeType } : {}) }, file.name, secret)
+}
+
+export function workspaceFileUrl(connectionId: string, location: { base: string; path: string }, file: { name: string; mimeType: string | null }, now: number = Date.now()): { url: string; expiresAt: string } | null {
+    const secret = urlSecret()
+    if (!secret) return null
+    return publicLink({ c: connectionId, f: { b: location.base, p: location.path }, exp: now + WORKSPACE_FILE_URL_TTL_MS, ...(file.mimeType ? { t: file.mimeType } : {}) }, file.name, secret)
 }
 
 // --- Formats and names ---
@@ -136,7 +149,7 @@ function extensionOfName(name: string | null | undefined): string | null {
     return match ? match[1].toLowerCase() : null
 }
 
-export function extensionOf(mimeType: string | null | undefined, name?: string | null): string {
+export function attachmentExtension(mimeType: string | null | undefined, name?: string | null): string {
     return extensionOfName(name) ?? EXTENSION_BY_MIME[baseMime(mimeType) ?? ''] ?? 'bin'
 }
 
@@ -179,7 +192,7 @@ export async function readCapped(stream: ReadableStream<Uint8Array>, maxBytes: n
         if (done) break
         total += value.byteLength
         if (total > maxBytes) {
-            await reader.cancel().catch(() => {})
+            discardReader(reader)
             return null
         }
         chunks.push(value)
@@ -223,7 +236,7 @@ export function attachmentRefOf(attachment: LinkupAttachment, base: AttachmentRe
 
 function summaryOf(attachment: LinkupAttachment, ref: AttachmentRef | null, connectionId: string, index: number): AttachmentSummary {
     const mimeType = baseMime(attachment.mime_type)
-    const name = safeFileName(attachment.name ?? attachment.filename, `${attachment.type ?? 'attachment'}-${ref?.message_id ?? ref?.asset_urn ?? index + 1}`, extensionOf(mimeType, attachment.name ?? attachment.filename))
+    const name = safeFileName(attachment.name ?? attachment.filename, `${attachment.type ?? 'attachment'}-${ref?.message_id ?? ref?.asset_urn ?? index + 1}`, attachmentExtension(mimeType, attachment.name ?? attachment.filename))
     const link = ref ? attachmentUrl(connectionId, ref, { name, mimeType }) : null
     const downloadUrl = ref ? `${ATTACHMENT_PATH}?${new URLSearchParams(ref as Record<string, string>)}` : null
     return {
@@ -251,7 +264,7 @@ export async function summarizeAttachments(input: { accountId: string; connectio
                 const file = await downloadAttachment(input.accountId, ref, signal)
                 const format = audioFormatOf(file.contentType, summary.name) ?? audioFormatOf(summary.mimeType, summary.name)
                 if (!format) {
-                    await file.body.cancel().catch(() => {})
+                    discardBody(file.body)
                     return { ...summary, transcript: null, transcriptError: 'This audio format cannot be transcribed.' }
                 }
                 const result = await transcribeStream(file.body, format, signal)

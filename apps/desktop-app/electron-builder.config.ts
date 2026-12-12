@@ -1,6 +1,6 @@
 import type { Configuration } from 'electron-builder'
 import { buildSettings } from './build-config'
-import { CHANNEL_IDENTITIES, channelSchemes, GITHUB_RELEASE } from './src/shared/channels'
+import { channelSchemes, GITHUB_RELEASE } from './src/shared/channels'
 
 // Packaging of Crew Cubed, one app per `RERUN_DESKTOP_CHANNEL`, each with its own id, name, icon,
 // URL scheme and data folder:
@@ -29,9 +29,8 @@ const settings = buildSettings()
 const channel = settings.channel
 const e2e = process.env.RERUN_DESKTOP_E2E === '1'
 
-const identity = CHANNEL_IDENTITIES[channel]
-const icon = `resources/icons/${channel}/icon.png`
-const publish = desktopPublish()
+const identity = settings.identity
+const icon = `${identity.iconDir}/icon.png`
 // Without a Developer ID (CI, a build from the sources) the app is signed ad hoc: Apple Silicon refuses
 // to run a binary whose signature the fuses broke, and an ad hoc one runs on the machine that built it.
 const developerId = Boolean(process.env.CSC_LINK || process.env.CSC_NAME)
@@ -58,7 +57,7 @@ const config: Configuration = {
     // Only the updater is a runtime dependency; everything else is bundled by electron-vite.
     npmRebuild: false,
     protocols: [{ name: identity.productName, schemes: channelSchemes(channel) }],
-    publish,
+    publish: settings.updateFeed ? desktopPublish() : null,
     electronFuses: {
         runAsNode: false,
         enableCookieEncryption: true,

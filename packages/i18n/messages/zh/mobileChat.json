@@ -125,8 +125,8 @@
     "error": {
         "connectChatGpt": "连接 ChatGPT",
         "connectClaude": "连接 Claude",
-        "creditsBody": "您本周期的 Rerun 积分已用完。已经在为 Claude 或 ChatGPT 付费？让您的同事使用该订阅运行，这里无需额外付费。",
-        "creditsTitle": "Rerun 积分",
+        "creditsBody": "您本周期的 {brand} 积分已用完。已经在为 Claude 或 ChatGPT 付费？让您的同事使用该订阅运行，这里无需额外付费。",
+        "creditsTitle": "{brand} 积分",
         "fallbackTitle": "出了点问题",
         "reconnect": "重新连接",
         "switchModel": "切换模型",
@@ -235,7 +235,21 @@
         "webhookReceived": "已收到 Webhook",
         "jobEnded": "#{computer} 上的任务已结束",
         "viewReport": "查看报告",
-        "reportOf": "#{computer} 的报告"
+        "reportOf": "#{computer} 的报告",
+        "smartRouting": "智能路由",
+        "routeOtherwise": "其他情况",
+        "routeWhy": "原因",
+        "routeWhyTitle": "为什么是 {route}",
+        "routeBoundary": {
+            "first-message": "智能路由读取了此对话的第一条消息。",
+            "compaction": "此对话被摘要后，智能路由重新读取了消息。",
+            "idle": "对话停顿超过缓存的保留时长后，智能路由重新读取了消息。"
+        },
+        "routeMatched": "匹配的路由：",
+        "routeMatchedSure": "匹配的路由（把握 {percent}%）：",
+        "routeUnsure": "没有明确匹配的路由，因此此对话使用回退模型 {model} 运行。",
+        "routeUnavailable": "智能路由未及时响应，因此此对话使用回退模型 {model} 运行。",
+        "routeStays": "在下次停顿或摘要之前，此对话会一直使用 {model}，让缓存持续有效。"
     },
     "paidSources": {
         "count": "{count, plural, other {# 个来源}}",
@@ -246,6 +260,7 @@
         "answerPlaceholder": "回复 {name}",
         "attachFailed": "无法附加文件",
         "defaultModel": "默认 · {model}",
+        "smartRouting": "智能路由",
         "loadFailed": "我们无法加载此对话。",
         "loading": "正在加载对话",
         "openBrowser": "打开浏览器",
@@ -345,7 +360,7 @@
         "openInBrowser": "在浏览器中打开",
         "copyLink": "复制链接",
         "backToChat": "返回对话",
-        "brand": "Rerun"
+        "brand": "{brand}"
     },
     "quote": {
         "placeholder": "回复这段内容…",
@@ -381,22 +396,15 @@
         "close": "关闭",
         "emptyDescription": "您发起话题，或例行任务、其他同事给这位同事分配工作时，就会开启一个话题。",
         "emptyTitle": "还没有话题",
-        "sections": {
+        "places": {
             "needsYou": "需要您处理",
-            "working": "工作中",
-            "done": "已完成"
+            "chats": "聊天",
+            "fromCoworkers": "来自同事"
         },
+        "placesLabel": "话题所在位置",
+        "emptyNeeds": "没有需要您处理的事项",
+        "emptyPlace": "这里还没有话题",
         "showOlder": "显示更早的话题",
-        "title": "话题",
-        "origins": {
-            "all": "全部话题",
-            "chat": "聊天",
-            "routine": "例行任务",
-            "webhook": "Webhook",
-            "coworker": "同事",
-            "withCount": "{origin} · {count}",
-            "filterLabel": "按来源筛选话题：{current}",
-            "empty": "没有来自此来源的话题"
-        }
+        "title": "话题"
     }
 }

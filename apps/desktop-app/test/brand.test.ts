@@ -25,7 +25,7 @@ describe('Crew Cubed build defaults', () => {
     })
 
     it('names the stable app Crew Cubed and keeps the hub scheme as a second registration', () => {
-        expect(CHANNEL_IDENTITIES.stable).toEqual({ appId: 'com.crewcubed.desktop', productName: BRAND_NAME, executableName: 'crew-cubed', scheme: 'crew-cubed' })
+        expect(CHANNEL_IDENTITIES.stable).toEqual({ appId: 'com.crewcubed.desktop', productName: BRAND_NAME, executableName: 'crew-cubed', iconDir: 'resources/icons/stable' })
         expect(channelSchemes('stable')).toEqual(['crew-cubed', 'rerun-desktop'])
         const code = 'a'.repeat(43)
         const state = 'b'.repeat(32)

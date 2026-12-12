@@ -30,21 +30,24 @@
         "title": "Conversații",
         "newThread": "Conversație nouă",
         "close": "Închideți",
-        "filters": {
-            "all": "Toate",
+        "places": {
+            "needsYou": "Vă așteaptă",
             "chats": "Discuții",
-            "automations": "Automatizări",
-            "needs": "Vă așteaptă"
+            "fromCoworkers": "De la coworkeri",
+            "automations": "Automatizări"
         },
+        "search": "Căutați în conversații",
+        "noMatch": "Nicio conversație nu se potrivește.",
         "markAllRead": {
             "title": "Marcați totul ca citit?",
             "description": "{count, plural, one {# conversație va dispărea} few {# conversații vor dispărea} other {# de conversații vor dispărea}} din această listă. Cererile care încă așteaptă un răspuns sunt și ele eliminate, fără să primească răspuns.",
             "confirm": "Marcați toate ca citite"
         },
         "emptyNeeds": "Nimic nu vă așteaptă.",
+        "emptyChats": "Nicio discuție încă.",
         "emptyThreads": "Nicio conversație încă.",
-        "emptyAutomations": "Nicio rulare automată încă.",
         "running": "În desfășurare",
+        "notOpened": "Încă nedeschis",
         "startedBy": "Începută de {name}",
         "moreFor": "Mai multe pentru {title}",
         "loadOlderFailed": "Conversațiile mai vechi nu au putut fi încărcate. Încercați din nou",
@@ -99,13 +102,13 @@
             "monitoring": "Monitorizare",
             "logs": "Jurnale",
             "settings": "General",
-            "tools": "Capabilități",
-            "setup": "Instalare"
+            "tools": "Capabilități"
         }
     },
     "openChatsTabs": {
         "closeTab": "Închideți {title}",
         "closeTabMenu": "Închideți fila",
+        "closeOtherTabs": "Închideți celelalte file",
         "newThread": "Conversație nouă",
         "general": "General"
     },
@@ -629,6 +632,9 @@
         "loading": "Se încarcă",
         "empty": "Niciun model disponibil",
         "workspaceDefault": "Implicit al spațiului de lucru",
+        "smartRouting": "Rutare inteligentă",
+        "smartRoutingLead": "Trimite fiecare chat la modelul potrivit",
+        "smartRoutingNoRoute": "Adăugați mai întâi o rută în Furnizori AI",
         "pinned": "Fixate",
         "pin": "Fixează {model}",
         "unpin": "Anulează fixarea {model}",
@@ -690,12 +696,27 @@
         "connected": "Conectat",
         "manage": "Gestionați conexiunile"
     },
+    "coworkerRoutes": {
+        "title": "Rute",
+        "workspaceRoutes": "Rutele spațiului",
+        "ownRoutes": "Rute proprii",
+        "followsReason": "Alegeți Personalizați pentru a schimba rutele acestui coworker",
+        "customize": "Personalizați",
+        "reset": "Folosiți rutele spațiului",
+        "editWorkspace": "Modificați rutele spațiului de lucru",
+        "full": "Cel mult {max} rute"
+    },
     "runModelField": {
         "label": "Model",
         "placeholder": "Alegeți un model",
         "coworkerDefault": "Implicit al coworkerului",
         "coworkerDefaultWithModel": "Implicit al coworkerului · {model}",
-        "current": "Actual"
+        "current": "Actual",
+        "smartRouting": "Rutare inteligentă",
+        "smartRoutingHint": "Alege o rută la salvare",
+        "smartRoutingRoute": "Rutare inteligentă → {route} ({model})",
+        "smartRoutingOther": "Rutare inteligentă → Orice altceva ({model})",
+        "smartRoutingNoRoute": "Adăugați mai întâi o rută în Furnizori AI"
     },
     "planLimitHint": {
         "windows": {
@@ -931,10 +952,6 @@
             "label": "Jurnale",
             "description": "Jurnale de activitate și de rulare"
         },
-        "setup": {
-            "label": "Instalare",
-            "description": "Ce face acest coworker prima dată când cineva îl instalează"
-        },
         "settings": {
             "label": "Setări",
             "description": "Configurați acest coworker"
@@ -959,10 +976,6 @@
             "updatePaymentToResume": "Actualizați metoda de plată, iar {name} continuă exact de unde a rămas.",
             "updatePayment": "Actualizați plata",
             "subscribe": "Abonați-vă pentru restaurare"
-        },
-        "sandboxArchived": {
-            "title": "{name} este arhivat împreună cu mediul de test",
-            "requestReactivation": "Cereți reactivarea din panou, iar {name} continuă exact de unde a rămas."
         },
         "restoring": {
             "title": "{name} revine",
@@ -1048,14 +1061,6 @@
     "agentPanelChat": {
         "notSetUp": "Acest coworker nu a fost încă configurat",
         "setUp": "Configurați-l"
-    },
-    "agentPanelSetup": {
-        "unreachable": "Motorul acestui coworker nu a putut fi contactat.",
-        "saveFailed": "Salvarea a eșuat",
-        "intro": "O copie a acestui coworker ajunge în contul altcuiva fără date de acces și fără nimic conectat. Aceste instrucțiuni sunt ce rulează, singur, prima dată când persoana îl deschide.",
-        "saved": "Salvat",
-        "saving": "Se salvează...",
-        "save": "Salvați"
     },
     "agentPanelSettings": {
         "unreachable": "Motorul acestui coworker nu a putut fi contactat.",
@@ -1207,12 +1212,21 @@
         "uploaded": "Imaginea dvs."
     },
     "agentPanelLogs": {
+        "routeOtherwise": "Orice altceva",
+        "routeWhy": "Rutare inteligentă, încredere {confidence}%, la {boundary}",
+        "routeBoundary": {
+            "first-message": "primul mesaj",
+            "compaction": "primul mesaj după un rezumat",
+            "idle": "primul mesaj după o pauză"
+        },
+        "routeUnsure": "Rutarea inteligentă nu a găsit o potrivire clară: modelul de rezervă",
+        "routeUnavailable": "Rutarea inteligentă nu a răspuns: modelul de rezervă",
         "empty": {
             "title": "Nicio rulare încă",
             "description": "Fiecare rulare a coworkerului este înregistrată aici, astfel încât puteți vedea pas cu pas ce a făcut și de ce."
         },
         "tokens": "{total} tokeni",
-        "tokensShort": "{total} tok",
+        "cacheWrite": "{total} scriși în cache",
         "stepCount": "{count, plural, one {# pas} few {# pași} other {# de pași}}",
         "step": "Pasul {number}",
         "noSteps": "Niciun pas înregistrat pentru această rulare.",
@@ -1239,7 +1253,8 @@
             "contentPlaceholder": "Utilizatorul preferă răspunsuri concise.",
             "kindPlaceholder": "tip (de ex. preferință)",
             "tagsPlaceholder": "etichete, separate,prin virgulă",
-            "save": "Salvați amintirea"
+            "save": "Salvați amintirea",
+            "tooLong": "{count, number} / {max, number} de caractere. Împărțiți acest text în mai multe amintiri."
         },
         "empty": {
             "noMatches": "Niciun rezultat",

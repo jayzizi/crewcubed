@@ -5,7 +5,7 @@ import { useWorkspaceManager } from '@/components/brand/useWorkspaceManager'
 import { useNeedsPlanToConnect } from '@/components/connections/NoPlanNotice'
 import type { SettingsEntry } from '@/components/settings/SettingsDialog'
 import { useWorkspaceFeatures } from '@/components/workspace/workspace-features'
-import { AlertTriangle, BarChart3Icon, BellIcon, CreditCardIcon, KeyIcon, MailIcon, ScrollTextIcon, Settings2Icon, ShieldCheck, SunMoonIcon, UserRoundIcon, UsersIcon, WebhookIcon } from '@/lib/icons'
+import { AlertTriangle, BarChart3Icon, BellIcon, CreditCardIcon, KeyIcon, MailIcon, ScrollTextIcon, ServerIcon, Settings2Icon, ShieldCheck, SunMoonIcon, UserRoundIcon, UsersIcon, WebhookIcon } from '@/lib/icons'
 import type { SettingsPage } from '@/lib/settings/panels'
 import { useBillingStore } from '@/stores/billing.store'
 import { useIsWorkspaceAdmin, useSession } from '@/supabase/session/SessionProvider'
@@ -15,7 +15,7 @@ import { useTranslations } from 'next-intl'
 
 type Entry = SettingsEntry & { id: SettingsPage; children?: Entry[] }
 
-type EntryText = 'general' | 'members' | 'billing' | 'usage' | 'developers' | 'auditLog' | 'profile' | 'security' | 'notifications' | 'emails' | 'preferences'
+type EntryText = 'general' | 'members' | 'billing' | 'usage' | 'storage' | 'developers' | 'auditLog' | 'profile' | 'security' | 'notifications' | 'emails' | 'preferences'
 
 type SubEntryText = 'apiKeys' | 'webhooks' | 'coworkerNotifications' | 'alerts'
 
@@ -35,7 +35,7 @@ export function useSettingsEntries(): Entry[] {
     const openBilling = useBillingStore(s => s.openBilling)
     const whiteLabel = isWhiteLabel(useBrand())
 
-    const sandbox = workspace?.is_sandbox ?? true
+    const noWorkspace = !workspace
     const managed = manager !== null
     const apiEntitled = workspace ? isWorkspaceApiEntitled(workspace) : false
     const needsPlanReason = manager ? tManaged('reason', { manager: manager.name }) : menu('needsPlan')
@@ -46,13 +46,14 @@ export function useSettingsEntries(): Entry[] {
 
     // A managed workspace pays its organization, on the page the organization names.
     const billingUrl = features.billing ? manager?.billingUrl : undefined
-    const billingAction = billingUrl ? () => window.open(billingUrl, '_blank', 'noopener,noreferrer') : BILLING_ENABLED && !managed && !sandbox ? () => openBilling() : null
+    const billingAction = billingUrl ? () => window.open(billingUrl, '_blank', 'noopener,noreferrer') : BILLING_ENABLED && !managed && !noWorkspace ? () => openBilling() : null
 
     const workspaceEntries: (Entry | false)[] = [
-        !sandbox && entry('general', 'workspace', Settings2Icon, 'general', { disabledReason: adminOnly('settings') }),
-        !sandbox && entry('members', 'workspace', UsersIcon, 'members'),
+        !noWorkspace && entry('general', 'workspace', Settings2Icon, 'general', { disabledReason: adminOnly('settings') }),
+        !noWorkspace && entry('members', 'workspace', UsersIcon, 'members'),
         !!billingAction && entry('billing', 'workspace', CreditCardIcon, 'billing', { disabledReason: adminOnly('billing'), action: billingAction }),
         features.usage && entry('usage', 'workspace', BarChart3Icon, 'usage', { disabledReason: needsPlan ? needsPlanReason : undefined }),
+        !noWorkspace && entry('storage', 'workspace', ServerIcon, 'storage'),
         // A workspace without API access is offered the plan that has it, from the same entry.
         (features.apiKeys || features.webhooks) &&
             entry('developers', 'workspace', KeyIcon, 'developers', {

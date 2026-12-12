@@ -846,7 +846,11 @@ for the ones you need. The Vault's servers count, the bridge does not.
 { "servers": [{ "name": "linear", "status": "needs_auth", "transport": "http", "toolCount": 0, "error": "401" }] }
 ```
 
-`status` is `connected`, `needs_auth` or `error`.
+`status` is `connected`, `needs_auth` or `error`. An `http` server dialed with no credential (no token,
+header or key in its address) whose address answered `401` to a tool call reads `needs_auth` even when
+its handshake answers, whichever coworker or Vault entry made the call, until a call to that address
+goes through or a sign-in gives it a token. The engine keeps that refusal in memory: after a restart the
+server reads `connected` again until a call is refused. An `sse` server is never read this way.
 
 ### `PUT /agents/:id/mcp/:name/token` · `DELETE /agents/:id/mcp/:name/token`
 
@@ -929,7 +933,9 @@ or `needs_config`. No value and no item id leaves the engine.
 ### `POST /agents/import`
 
 The body is the gzipped archive itself (not multipart), streamed to disk. `?name=` (required) is the
-copy's `name`, `?displayName=` its display name.
+copy's `name`, `?displayName=` its display name. `?rerunTexts=1` says the archive is one of Rerun's own
+templates: on a machine running under an organization's brand, its SOUL and its skills then name the
+organization where they named Rerun. Without it, nothing the archive says is rewritten.
 
 ```bash
 curl -X POST "$B/agents/import?name=scout-copy&displayName=Scout" --data-binary @scout.tar.gz
@@ -1889,7 +1895,7 @@ carries its `exitCode`; the list never carries what it printed. The runs of the 
 them out: it only holds the agent's own turns.
 
 ```json
-{ "runs": [ { "id": "...", "agentId": "abc...", "sessionId": "...", "status": "done", "stepCount": 4, "usageJson": "{\"inputTokens\":1200,\"outputTokens\":340}", "provider": "anthropic", "model": "claude-sonnet-4-6", "triggerSource": "schedule", "triggerSlug": "daily-digest", "costMicros": 1830, "inputTokens": 1200, "outputTokens": 340, "cachedInputTokens": 0, "reasoningTokens": 0, "totalTokens": 1540, "startedAt": "...", "finishedAt": "...", "error": null } ] }
+{ "runs": [ { "id": "...", "agentId": "abc...", "sessionId": "...", "status": "done", "stepCount": 4, "usageJson": "{\"inputTokens\":1200,\"outputTokens\":340}", "provider": "anthropic", "model": "claude-sonnet-4-6", "triggerSource": "schedule", "triggerSlug": "daily-digest", "costMicros": 1830, "inputTokens": 1200, "outputTokens": 340, "cachedInputTokens": 0, "reasoningTokens": 0, "totalTokens": 1540, "cacheWriteTokens": 0, "startedAt": "...", "finishedAt": "...", "error": null } ] }
 ```
 
 ### `GET /agents/:id/runs/:rid`
@@ -1953,7 +1959,8 @@ runs on a charter written in the engine, with no hub tool.
 Its tools only read, with one exception, `report_to_member`: `fs_`, `shared_` and `agent_files_` `read`, `list` and `search`, `web_search`
 and `web_fetch`, `memory_recall`, `skill_list`, `skill_read` and `skill_read_file`, `brain_search`,
 `brain_read` and `brain_proposals`, `schedule_list` and `schedule_get`, `shared_db_query` and
-`shared_db_schema`, `tool_result_read` for a result cut at 40,000 characters, plus the hub tools of its brief. No shell, no sub-agent, no call to a coworker,
+`shared_db_schema`, `tool_result_read` for a result cut at 40,000 characters, `conversation_search` and
+`conversation_read` for its own conversation, plus the hub tools of its brief. No shell, no sub-agent, no call to a coworker,
 no browser or computer, no card that asks someone, no write and no MCP server. On Claude and Codex
 the CLI starts none of its own servers, and Codex runs its shell in its `read-only` sandbox. A check-in
 proposes no skill and runs no curator.
@@ -2015,6 +2022,29 @@ the runs of the sub-agents its `delegate_tasks` started included.
 { "buckets": [ { "day": "2026-11-15", "model": "claude-sonnet-4-6", "inputTokens": 12000, "outputTokens": 3400, "cachedInputTokens": 0, "reasoningTokens": 0, "totalTokens": 15400, "costMicros": 18300, "runCount": 7 } ] }
 ```
 
+### `GET /rewind?from=&to=`
+
+What every agent of the machine did between `from` and `to` (ISO datetimes, required), for the
+yearly Rewind of the workspace. An engine from before it answers `404`. A window that ends before it
+starts answers `400 { "error": "invalid rewind window" }`. Read only: nothing is kept.
+
+- `coworkers`: the agents with at least one run, with `runs`, `workMs` (the time their steps took; a
+  run whose steps carry no time counts from its start to its end, at most two hours, so a wait for a
+  person is never work) and `delegatedRuns` (runs another agent asked for, and the runs of a
+  `delegate_tasks` sub-agent moved under the agent that delegated).
+- `hours`: runs started in each UTC hour that had any (`YYYY-MM-DDTHH`).
+- `longestRun`: the finished run that worked longest, with its conversation's title.
+- `apps`: tool calls by app, tied to the app's catalog slug through the agent's installed services
+  and its Vault items.
+- `pagesRead`: calls to `web_fetch` and `browser_navigate`. `textChars`: characters of text the
+  agents wrote. `filesWritten`: files filed in the Brain in the window.
+- `memory`: the memory recalled most (`access_count`) among those recalled in the window.
+- `firstRunAt`: the first run the machine ever kept.
+
+```json
+{ "from": "2026-01-01T00:00:00.000Z", "to": "2027-01-01T00:00:00.000Z", "coworkers": [ { "agentId": "scout", "runs": 4812, "workMs": 3391200000, "delegatedRuns": 120 } ], "hours": [ { "hour": "2026-03-14T02", "runs": 12 } ], "longestRun": { "agentId": "scout", "title": "Enrich the leads", "workMs": 11520000 }, "apps": [ { "slug": "gmail", "calls": 3412 } ], "pagesRead": 18420, "textChars": 49440000, "filesWritten": 1906, "memory": { "agentId": "scout", "content": "Our ICP is B2B SaaS teams.", "recalls": 214 }, "firstRunAt": "2025-03-02T09:12:00.000Z" }
+```
+
 ### `GET /usage/runs?from=&to=&since=&agents=`
 
 Every run of every agent of the machine for the usage dashboard, newest first. An engine from
@@ -2026,7 +2056,9 @@ agents. At most 20,000 runs: `truncated` says when more matched. A window that e
 starts, or a date that is not one, answers `400 { "error": "invalid usage query" }`.
 
 `costMicros` is `null` when the provider reported no price (a subscription, the customer's own key,
-a custom endpoint), never `0`. `starterKind` says who started the run (`person`, `coworker`,
+a custom endpoint), never `0`. `cachedInputTokens` is the part of `inputTokens` the provider read from
+its prompt cache, `cacheWriteTokens` what it wrote into it (the `cache_write_tokens` column of `runs`,
+system.db v18), `0` when it said nothing. `starterKind` says who started the run (`person`, `coworker`,
 `schedule`, `webhook`, `checkin`, `job`, `api`), from the `starter_kind` and `starter_id` columns of
 `runs` (system.db v9). On an older run it is read from the run's trigger or its session, or `null`
 when nothing says it; `starterName` is the member's name for a `person`. A sub-agent of
@@ -2035,7 +2067,7 @@ delegated, with `starterKind: "coworker"` and that agent's id as `starterId`. Th
 with the sub-agent.
 
 ```json
-{ "runs": [ { "id": "r1", "agentId": "nova", "status": "done", "startedAt": "2026-11-25T10:00:00.000Z", "finishedAt": "2026-11-25T10:01:00.000Z", "provider": "rerun", "model": "anthropic/claude-sonnet-4.5", "inputTokens": 1200, "outputTokens": 80, "costMicros": 30000, "starterKind": "person", "starterId": "user-1", "starterName": "Noa Levi" } ], "truncated": false }
+{ "runs": [ { "id": "r1", "agentId": "nova", "status": "done", "startedAt": "2026-11-25T10:00:00.000Z", "finishedAt": "2026-11-25T10:01:00.000Z", "provider": "rerun", "model": "anthropic/claude-sonnet-4.5", "inputTokens": 1200, "outputTokens": 80, "cachedInputTokens": 900, "cacheWriteTokens": 0, "costMicros": 30000, "starterKind": "person", "starterId": "user-1", "starterName": "Noa Levi" } ], "truncated": false }
 ```
 
 ### `POST /audit/events`

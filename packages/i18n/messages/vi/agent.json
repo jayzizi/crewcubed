@@ -30,21 +30,24 @@
         "title": "Cuộc trò chuyện",
         "newThread": "Cuộc trò chuyện mới",
         "close": "Đóng",
-        "filters": {
-            "all": "Tất cả",
+        "places": {
+            "needsYou": "Cần bạn",
             "chats": "Chat",
-            "automations": "Tự động",
-            "needs": "Cần bạn"
+            "fromCoworkers": "Từ coworker",
+            "automations": "Tự động"
         },
+        "search": "Tìm cuộc trò chuyện",
+        "noMatch": "Không có cuộc trò chuyện nào khớp.",
         "markAllRead": {
             "title": "Đánh dấu tất cả là đã đọc?",
             "description": "{count, plural, other {# cuộc trò chuyện}} sẽ rời khỏi danh sách này. Các yêu cầu còn đang chờ trả lời cũng bị xóa, mà không được trả lời.",
             "confirm": "Đánh dấu tất cả là đã đọc"
         },
         "emptyNeeds": "Không có gì đang chờ bạn.",
+        "emptyChats": "Chưa có chat nào.",
         "emptyThreads": "Chưa có cuộc trò chuyện nào.",
-        "emptyAutomations": "Chưa có lượt chạy tự động nào.",
         "running": "Đang chạy",
+        "notOpened": "Chưa mở",
         "startedBy": "Bắt đầu bởi {name}",
         "moreFor": "Thêm tùy chọn cho {title}",
         "loadOlderFailed": "Không tải được các cuộc trò chuyện cũ hơn. Hãy thử lại",
@@ -99,13 +102,13 @@
             "monitoring": "Giám sát",
             "logs": "Nhật ký",
             "settings": "Chung",
-            "tools": "Khả năng",
-            "setup": "Cài đặt"
+            "tools": "Khả năng"
         }
     },
     "openChatsTabs": {
         "closeTab": "Đóng {title}",
         "closeTabMenu": "Đóng tab",
+        "closeOtherTabs": "Đóng các tab khác",
         "newThread": "Cuộc trò chuyện mới",
         "general": "Chung"
     },
@@ -629,6 +632,9 @@
         "loading": "Đang tải",
         "empty": "Không có model nào",
         "workspaceDefault": "Mặc định của workspace",
+        "smartRouting": "Định tuyến thông minh",
+        "smartRoutingLead": "Gửi mỗi cuộc trò chuyện đến đúng model",
+        "smartRoutingNoRoute": "Hãy thêm một tuyến trong Nhà cung cấp AI trước",
         "pinned": "Đã ghim",
         "pin": "Ghim {model}",
         "unpin": "Bỏ ghim {model}",
@@ -690,12 +696,27 @@
         "connected": "Đã kết nối",
         "manage": "Quản lý kết nối"
     },
+    "coworkerRoutes": {
+        "title": "Tuyến",
+        "workspaceRoutes": "Tuyến của workspace",
+        "ownRoutes": "Tuyến riêng",
+        "followsReason": "Tùy chỉnh để đổi tuyến của coworker này",
+        "customize": "Tùy chỉnh",
+        "reset": "Dùng tuyến của workspace",
+        "editWorkspace": "Sửa tuyến của workspace",
+        "full": "Tối đa {max} tuyến"
+    },
     "runModelField": {
         "label": "Model",
         "placeholder": "Chọn một model",
         "coworkerDefault": "Mặc định của coworker",
         "coworkerDefaultWithModel": "Mặc định của coworker · {model}",
-        "current": "Hiện tại"
+        "current": "Hiện tại",
+        "smartRouting": "Định tuyến thông minh",
+        "smartRoutingHint": "Chọn một tuyến khi bạn lưu",
+        "smartRoutingRoute": "Định tuyến thông minh → {route} ({model})",
+        "smartRoutingOther": "Định tuyến thông minh → Mọi trường hợp khác ({model})",
+        "smartRoutingNoRoute": "Hãy thêm một tuyến trong Nhà cung cấp AI trước"
     },
     "planLimitHint": {
         "windows": {
@@ -931,10 +952,6 @@
             "label": "Nhật ký",
             "description": "Nhật ký hoạt động và lượt chạy"
         },
-        "setup": {
-            "label": "Cài đặt ban đầu",
-            "description": "Việc coworker này làm lần đầu tiên khi có người cài đặt"
-        },
         "settings": {
             "label": "Cài đặt",
             "description": "Cấu hình coworker này"
@@ -959,10 +976,6 @@
             "updatePaymentToResume": "Cập nhật thanh toán và {name} sẽ tiếp tục đúng chỗ đã dừng.",
             "updatePayment": "Cập nhật thanh toán",
             "subscribe": "Đăng ký để khôi phục"
-        },
-        "sandboxArchived": {
-            "title": "{name} đã được lưu trữ cùng sandbox của bạn",
-            "requestReactivation": "Hãy yêu cầu kích hoạt lại từ board và {name} sẽ tiếp tục đúng chỗ đã dừng."
         },
         "restoring": {
             "title": "{name} sắp quay lại",
@@ -1048,14 +1061,6 @@
     "agentPanelChat": {
         "notSetUp": "Coworker này chưa được thiết lập",
         "setUp": "Thiết lập"
-    },
-    "agentPanelSetup": {
-        "unreachable": "Không thể kết nối với engine của coworker này.",
-        "saveFailed": "Lưu không thành công",
-        "intro": "Bản sao của coworker này sẽ đến tài khoản của người khác mà không có thông tin xác thực và chưa kết nối gì. Các hướng dẫn này là những gì nó tự chạy trong lần đầu họ mở nó.",
-        "saved": "Đã lưu",
-        "saving": "Đang lưu...",
-        "save": "Lưu"
     },
     "agentPanelSettings": {
         "unreachable": "Không thể kết nối với engine của coworker này.",
@@ -1207,12 +1212,21 @@
         "uploaded": "Hình ảnh của bạn"
     },
     "agentPanelLogs": {
+        "routeOtherwise": "Mọi trường hợp khác",
+        "routeWhy": "Định tuyến thông minh, chắc chắn {confidence}%, dựa trên {boundary}",
+        "routeBoundary": {
+            "first-message": "tin nhắn đầu tiên",
+            "compaction": "tin nhắn đầu tiên sau khi tóm tắt",
+            "idle": "tin nhắn đầu tiên sau khoảng nghỉ"
+        },
+        "routeUnsure": "Định tuyến thông minh không thấy tuyến nào khớp rõ: model dự phòng",
+        "routeUnavailable": "Định tuyến thông minh không phản hồi: model dự phòng",
         "empty": {
             "title": "Chưa có lượt chạy nào",
             "description": "Mọi lượt chạy của coworker đều được ghi lại ở đây, để bạn xem từng bước nó đã làm gì và vì sao."
         },
         "tokens": "{total} token",
-        "tokensShort": "{total} tok",
+        "cacheWrite": "{total} đã ghi vào bộ đệm",
         "stepCount": "{count, plural, other {# bước}}",
         "step": "Bước {number}",
         "noSteps": "Lượt chạy này không có bước nào được ghi lại.",
@@ -1239,7 +1253,8 @@
             "contentPlaceholder": "Người dùng thích câu trả lời ngắn gọn.",
             "kindPlaceholder": "loại (vd: sở thích)",
             "tagsPlaceholder": "thẻ, cách nhau, bằng dấu phẩy",
-            "save": "Lưu bộ nhớ"
+            "save": "Lưu bộ nhớ",
+            "tooLong": "{count, number} / {max, number} ký tự. Hãy chia văn bản này thành nhiều bộ nhớ."
         },
         "empty": {
             "noMatches": "Không có kết quả",

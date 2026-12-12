@@ -52,7 +52,8 @@ const { parseJsonEventStream, uiMessageChunkSchema } = await import('ai')
 
 await migrate()
 export const app = createServer()
-const json = { 'content-type': 'application/json' }
+// A bench linked to a hub sets RERUN_API_KEY, which the engine's own routes then ask for too.
+const json = { 'content-type': 'application/json', ...(process.env.RERUN_API_KEY ? { authorization: `Bearer ${process.env.RERUN_API_KEY}` } : {}) }
 
 export type Provider = 'openrouter' | 'claude' | 'codex'
 export const PROVIDER = (process.env.PROVIDER ?? 'openrouter') as Provider
@@ -88,7 +89,7 @@ export async function makeAgent(id: string, config: Record<string, unknown> = {}
     if (soul) await writeFile(resolve(agentDir(id), 'SOUL.md'), soul)
 }
 
-export type Turn = { text: string; runId?: string; sessionId?: string; status?: string; steps?: number; requests: Captured[]; toolNames: string[]; compactions: number; seconds: number }
+export type Turn = { text: string; runId?: string; sessionId?: string; status?: string; steps?: number; requests: Captured[]; toolNames: string[]; compactions: number; context?: number; seconds: number }
 
 export async function chat(agentId: string, message: string, connectionId: string, sessionId?: string): Promise<Turn> {
     const first = captured.length
@@ -113,6 +114,8 @@ export async function chat(agentId: string, message: string, connectionId: strin
         toolNames: chunks.filter(c => c.type === 'tool-input-available').map(c => String(c.toolName)),
         // Every summary of the turn, Rerun's or the one the Claude CLI makes inside its own turn.
         compactions: chunks.filter(c => c.type === 'data-compaction' && (c.data as { status?: string })?.status === 'done').length,
+        // How full the window was on the last call of the turn: on a CLI, the one figure that tells a resumed thread from a new one.
+        context: run?.usageJson ? (JSON.parse(run.usageJson) as { context?: { usedTokens: number } }).context?.usedTokens : undefined,
         seconds: Math.round((Date.now() - started) / 1000),
     }
 }

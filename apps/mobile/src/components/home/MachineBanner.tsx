@@ -1,17 +1,19 @@
 import type { MachineHealthView, MachineSaturationRecap } from '@rerun/contracts'
 import { formatDuration, formatNumber } from '@rerun/i18n/format'
 import * as SecureStore from 'expo-secure-store'
-import { useFocusEffect } from 'expo-router'
+import { router, useFocusEffect } from 'expo-router'
 import { useCallback, useRef, useState } from 'react'
 import { Pressable, View } from 'react-native'
 import { useLocale, useTranslations } from 'use-intl'
 
-import { fetchMachineHealth, fetchMachineSaturation } from '@/api/machine'
+import { fetchMachineSaturation } from '@/api/machine'
 import { useAuth } from '@/auth/AuthProvider'
+import { MachineTransitionBanner } from '@/components/home/MachineTransitionBanner'
 import { AppText } from '@/components/ui/AppText'
 import { Icon } from '@/components/ui/Icon'
 import { useTheme } from '@/theme/theme'
 import { radius, spacing, withAlpha } from '@/theme/tokens'
+import { useMachineBack, useMachineHealthPoll, useMachineReadEvery, useMachineTransition } from '@/data/machine-transition'
 
 // The machine reports its disk every minute, its memory every few seconds: a minute late is soon enough.
 const REFRESH_MS = 60_000
@@ -43,15 +45,14 @@ export function MachineBanner() {
     const [read, setRead] = useState<{ workspaceId: number; recap: MachineSaturationRecap | null } | null>(null)
     const [dismissedNow, setDismissedNow] = useState<{ workspaceId: number; at: string } | null>(null)
     const lastRecapRead = useRef<{ workspaceId: number; at: number } | null>(null)
+    const transition = useMachineTransition()
+    const back = useMachineBack()
+    const onHealth = useCallback((view: MachineHealthView) => setAlert(view.alert), [])
+    useMachineHealthPoll(useMachineReadEvery(REFRESH_MS), onHealth)
 
     useFocusEffect(
         useCallback(() => {
             if (!accessToken || !workspaceId) return
-            const readHealth = () =>
-                fetchMachineHealth({ accessToken, workspaceId })
-                    .then(view => setAlert(view.alert))
-                    .catch(() => {})
-            readHealth()
             const last = lastRecapRead.current
             if (!last || last.workspaceId !== workspaceId || Date.now() - last.at >= RECAP_REFRESH_MS) {
                 lastRecapRead.current = { workspaceId, at: Date.now() }
@@ -59,11 +60,11 @@ export function MachineBanner() {
                     .then(view => setRead({ workspaceId, recap: view.recap }))
                     .catch(() => {})
             }
-            const timer = setInterval(readHealth, REFRESH_MS)
-            return () => clearInterval(timer)
         }, [accessToken, workspaceId])
     )
 
+    if (transition) return <MachineTransitionBanner transition={transition} />
+    if (back) return <MachineTransitionBanner transition="back" />
     if (alert) return <MachineBannerView alert={alert} />
     const recap = read && read.workspaceId === workspaceId ? read.recap : null
     if (!recap || !workspaceId) return null
@@ -116,12 +117,26 @@ export function MachineBannerView({ alert }: { alert: Alert }) {
               ? t('memory.body', { limit: number(alert.memoryLimitGb) })
               : t(`${alert.kind}.body`)
 
-    return (
-        <View accessibilityRole="alert" style={{ gap: spacing.xs, marginHorizontal: spacing.lg, marginBottom: spacing.md, padding: spacing.lg, borderRadius: radius.lg, borderCurve: 'continuous', borderWidth: 1, ...frame }}>
+    const style = { gap: spacing.xs, marginHorizontal: spacing.lg, marginBottom: spacing.md, padding: spacing.lg, borderRadius: radius.lg, borderCurve: 'continuous', borderWidth: 1, ...frame } as const
+    const text = (
+        <>
             <AppText variant="headline">{title}</AppText>
             <AppText variant="callout" tone="muted">
                 {body}
             </AppText>
+        </>
+    )
+    // A disk filling up opens what fills it.
+    if (alert.kind === 'disk')
+        return (
+            <Pressable testID="machine-disk-banner" accessibilityRole="button" accessibilityHint={t('disk.open')} onPress={() => router.push('/settings/storage')} style={({ pressed }) => [style, { flexDirection: 'row', alignItems: 'center', gap: spacing.md, opacity: pressed ? 0.7 : 1 }]}>
+                <View style={{ flex: 1, gap: spacing.xs }}>{text}</View>
+                <Icon name="chevron-right" size={13} color={theme.mutedForeground} />
+            </Pressable>
+        )
+    return (
+        <View accessibilityRole="alert" style={style}>
+            {text}
         </View>
     )
 }

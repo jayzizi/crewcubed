@@ -125,8 +125,8 @@
     "error": {
         "connectChatGpt": "Kết nối ChatGPT",
         "connectClaude": "Kết nối Claude",
-        "creditsBody": "Bạn đã dùng hết credit Rerun trong kỳ này. Đã trả tiền cho Claude hoặc ChatGPT? Hãy chạy coworker của bạn bằng gói đó, không tốn thêm chi phí ở đây.",
-        "creditsTitle": "Credit Rerun",
+        "creditsBody": "Bạn đã dùng hết credit {brand} trong kỳ này. Đã trả tiền cho Claude hoặc ChatGPT? Hãy chạy coworker của bạn bằng gói đó, không tốn thêm chi phí ở đây.",
+        "creditsTitle": "Credit {brand}",
         "fallbackTitle": "Đã xảy ra lỗi",
         "reconnect": "Kết nối lại",
         "switchModel": "Đổi model",
@@ -235,7 +235,21 @@
         "webhookReceived": "Đã nhận webhook",
         "jobEnded": "Tác vụ đã kết thúc trên #{computer}",
         "viewReport": "Xem báo cáo",
-        "reportOf": "Báo cáo của #{computer}"
+        "reportOf": "Báo cáo của #{computer}",
+        "smartRouting": "Định tuyến thông minh",
+        "routeOtherwise": "Mọi trường hợp khác",
+        "routeWhy": "Vì sao",
+        "routeWhyTitle": "Vì sao {route}",
+        "routeBoundary": {
+            "first-message": "Định tuyến thông minh đã đọc tin nhắn đầu tiên của cuộc trò chuyện này.",
+            "compaction": "Định tuyến thông minh đã đọc lại tin nhắn sau khi cuộc trò chuyện này được tóm tắt.",
+            "idle": "Định tuyến thông minh đã đọc lại tin nhắn sau một khoảng nghỉ lâu hơn thời gian bộ đệm giữ cuộc trò chuyện."
+        },
+        "routeMatched": "Khớp với tuyến:",
+        "routeMatchedSure": "Khớp với tuyến, chắc chắn {percent}%:",
+        "routeUnsure": "Không có tuyến nào khớp rõ, nên cuộc trò chuyện này chạy trên {model}, model dự phòng.",
+        "routeUnavailable": "Định tuyến thông minh không phản hồi kịp, nên cuộc trò chuyện này chạy trên {model}, model dự phòng.",
+        "routeStays": "Cuộc trò chuyện này giữ {model} đến lần nghỉ hoặc lần tóm tắt tiếp theo, để bộ đệm tiếp tục hoạt động."
     },
     "paidSources": {
         "count": "{count, plural, other {# nguồn}}",
@@ -246,6 +260,7 @@
         "answerPlaceholder": "Trả lời {name}",
         "attachFailed": "Không thể đính kèm file",
         "defaultModel": "Mặc định · {model}",
+        "smartRouting": "Định tuyến thông minh",
         "loadFailed": "Chúng tôi không thể tải cuộc trò chuyện này.",
         "loading": "Đang tải cuộc trò chuyện",
         "openBrowser": "Mở trình duyệt",
@@ -345,7 +360,7 @@
         "openInBrowser": "Mở trong trình duyệt",
         "copyLink": "Sao chép liên kết",
         "backToChat": "Quay lại cuộc trò chuyện",
-        "brand": "Rerun"
+        "brand": "{brand}"
     },
     "quote": {
         "placeholder": "Trả lời đoạn này…",
@@ -381,22 +396,15 @@
         "close": "Đóng",
         "emptyDescription": "Một luồng sẽ mở khi bạn bắt đầu một luồng, hoặc khi một tác vụ định kỳ hay một coworker khác giao việc cho coworker này.",
         "emptyTitle": "Chưa có luồng nào",
-        "sections": {
+        "places": {
             "needsYou": "Cần bạn",
-            "working": "Đang làm việc",
-            "done": "Xong"
+            "chats": "Chat",
+            "fromCoworkers": "Từ coworker"
         },
+        "placesLabel": "Vị trí của các luồng",
+        "emptyNeeds": "Không có gì đang chờ bạn",
+        "emptyPlace": "Chưa có luồng nào ở đây",
         "showOlder": "Hiện các luồng cũ hơn",
-        "title": "Luồng",
-        "origins": {
-            "all": "Tất cả luồng",
-            "chat": "Chat",
-            "routine": "Tác vụ định kỳ",
-            "webhook": "Webhook",
-            "coworker": "Coworker",
-            "withCount": "{origin} · {count}",
-            "filterLabel": "Lọc luồng theo nguồn, {current}",
-            "empty": "Không có luồng nào từ nguồn này"
-        }
+        "title": "Luồng"
     }
 }

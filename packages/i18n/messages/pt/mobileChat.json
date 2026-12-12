@@ -125,8 +125,8 @@
     "error": {
         "connectChatGpt": "Conectar ChatGPT",
         "connectClaude": "Conectar Claude",
-        "creditsBody": "Você usou todos os seus créditos Rerun deste período. Já paga pelo Claude ou ChatGPT? Rode seus coworkers nesse plano, sem custo extra aqui.",
-        "creditsTitle": "Créditos Rerun",
+        "creditsBody": "Você usou todos os seus créditos {brand} deste período. Já paga pelo Claude ou ChatGPT? Rode seus coworkers nesse plano, sem custo extra aqui.",
+        "creditsTitle": "Créditos {brand}",
         "fallbackTitle": "Algo deu errado",
         "reconnect": "Reconectar",
         "switchModel": "Trocar de modelo",
@@ -235,7 +235,21 @@
         "webhookReceived": "Webhook recebido",
         "jobEnded": "Tarefa concluída em #{computer}",
         "viewReport": "Ver relatório",
-        "reportOf": "O que #{computer} informou"
+        "reportOf": "O que #{computer} informou",
+        "smartRouting": "Roteamento inteligente",
+        "routeOtherwise": "Todo o resto",
+        "routeWhy": "Por quê",
+        "routeWhyTitle": "Por que {route}",
+        "routeBoundary": {
+            "first-message": "O roteamento inteligente leu a primeira mensagem desta conversa.",
+            "compaction": "O roteamento inteligente releu a mensagem depois que esta conversa foi resumida.",
+            "idle": "O roteamento inteligente releu a mensagem após uma pausa maior que a duração do cache."
+        },
+        "routeMatched": "A mensagem corresponde à rota:",
+        "routeMatchedSure": "A mensagem corresponde à rota, com {percent}% de certeza:",
+        "routeUnsure": "Nenhuma rota correspondeu com clareza, então esta conversa usa o {model}, seu modelo de reserva.",
+        "routeUnavailable": "O roteamento inteligente não respondeu a tempo, então esta conversa usa o {model}, seu modelo de reserva.",
+        "routeStays": "Esta conversa fica no {model} até a próxima pausa ou resumo, para que o cache continue funcionando."
     },
     "paidSources": {
         "count": "{count, plural, one {# fonte} other {# fontes}}",
@@ -246,6 +260,7 @@
         "answerPlaceholder": "Responder a {name}",
         "attachFailed": "Não foi possível anexar os arquivos",
         "defaultModel": "Padrão · {model}",
+        "smartRouting": "Roteamento inteligente",
         "loadFailed": "Não conseguimos carregar esta conversa.",
         "loading": "Carregando a conversa",
         "openBrowser": "Abrir navegador",
@@ -345,7 +360,7 @@
         "openInBrowser": "Abrir no navegador",
         "copyLink": "Copiar link",
         "backToChat": "Voltar à conversa",
-        "brand": "Rerun"
+        "brand": "{brand}"
     },
     "quote": {
         "placeholder": "Responda a este trecho…",
@@ -381,22 +396,15 @@
         "close": "Fechar",
         "emptyDescription": "Um tópico abre quando você inicia um, ou quando uma rotina ou outro coworker passa algum trabalho para este.",
         "emptyTitle": "Nenhum tópico ainda",
-        "sections": {
+        "places": {
             "needsYou": "Precisa de você",
-            "working": "Trabalhando",
-            "done": "Concluídos"
+            "chats": "Chats",
+            "fromCoworkers": "De coworkers"
         },
+        "placesLabel": "Locais dos tópicos",
+        "emptyNeeds": "Nada espera por você",
+        "emptyPlace": "Nenhum tópico aqui ainda",
         "showOlder": "Mostrar tópicos mais antigos",
-        "title": "Tópicos",
-        "origins": {
-            "all": "Todos os tópicos",
-            "chat": "Chats",
-            "routine": "Rotinas",
-            "webhook": "Webhooks",
-            "coworker": "Coworkers",
-            "withCount": "{origin} · {count}",
-            "filterLabel": "Filtrar tópicos por origem, {current}",
-            "empty": "Nenhum tópico desta origem"
-        }
+        "title": "Tópicos"
     }
 }

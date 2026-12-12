@@ -1,4 +1,4 @@
-import { and, desc, eq } from 'drizzle-orm'
+import { and, desc, eq, isNotNull } from 'drizzle-orm'
 import type { SessionSource } from '@rerun/contracts'
 import { getSystemDb } from '../systemDb.js'
 import { compactionCheckpoints, messages, sessions, skillProposals, toolCalls, type SessionRow } from '../schema.js'
@@ -18,6 +18,7 @@ export async function createSession(agentId: string, title = 'Untitled', origin?
         originSessionId: origin?.originSessionId ?? null,
         createdAt: now,
         updatedAt: now,
+        routeJson: null,
     }
     const { db } = await getSystemDb(agentId)
     await db.insert(sessions).values(row)
@@ -42,13 +43,25 @@ export async function touchSession(agentId: string, id: string, title?: string):
     await db.update(sessions).set(patch).where(eq(sessions.id, id))
 }
 
+// The route Smart routing holds for the conversation until its next boundary.
+export async function setSessionRoute(agentId: string, id: string, routeJson: string): Promise<void> {
+    const { db } = await getSystemDb(agentId)
+    await db.update(sessions).set({ routeJson }).where(eq(sessions.id, id))
+}
+
+// A turn that ran off its route: the conversation holds none until its next boundary routes it again.
+export async function clearSessionRoute(agentId: string, id: string): Promise<void> {
+    const { db } = await getSystemDb(agentId)
+    await db.update(sessions).set({ routeJson: null }).where(and(eq(sessions.id, id), isNotNull(sessions.routeJson)))
+}
+
 export async function sessionBelongsToAgent(id: string, agentId: string): Promise<boolean> {
     const { db } = await getSystemDb(agentId)
     const rows = await db.select({ id: sessions.id }).from(sessions).where(and(eq(sessions.id, id), eq(sessions.agentId, agentId))).limit(1)
     return rows.length > 0
 }
 
-export const SESSION_ARCHIVED = 'archived'
+const SESSION_ARCHIVED = 'archived'
 const SESSION_OPEN = 'open'
 
 export const isArchived = (session: Pick<SessionRow, 'status'> | undefined) => session?.status === SESSION_ARCHIVED

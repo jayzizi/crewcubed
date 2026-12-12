@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { WorkspaceContext } from '@/app/api/_auth/ownership'
-import { NO_BOX_BACKUPS } from '@rerun/contracts'
+import { NO_BOX_BACKUPS, NO_BOX_ROUTES } from '@rerun/contracts'
 
 const mocks = vi.hoisted(() => ({ getAgent: vi.fn(), listConnections: vi.fn(), patchAgent: vi.fn(), resolveRunTarget: vi.fn() }))
 vi.mock('@/app/api/_services/chat.service', () => ({ resolveRunTarget: mocks.resolveRunTarget }))
@@ -20,7 +20,7 @@ vi.mock('@rerun/cloud/billing', async () => ({
 
 const { readAgentModels, setAgentModel } = await import('./agent-model.service')
 
-const ctx = { userId: 'u1', role: 'member', boxScope: 'all', workspace: { id: 7, subscription_status: 'active', is_sandbox: false } } as unknown as WorkspaceContext
+const ctx = { userId: 'u1', role: 'member', boxScope: 'all', workspace: { id: 7, subscription_status: 'active' } } as unknown as WorkspaceContext
 const actor = { kind: 'user', userId: 'u1', workspaceId: 7, role: 'member', boxScope: 'all' }
 const connection = (patch: object) => ({ id: 'claude', name: 'Claude', provider: 'claude-code', models: ['claude-opus-5-5'], extraModels: [], createdAt: '', connected: true, credentialRejected: false, planLimits: null, ...patch })
 
@@ -29,7 +29,7 @@ describe('agent models', () => {
         Object.values(mocks).forEach(mock => mock.mockReset())
         mocks.resolveRunTarget.mockResolvedValue({ conn: { host: 'box' }, engineAgentId: 'eng-1' })
         readModelPins.mockReset().mockResolvedValue([])
-        mocks.listConnections.mockResolvedValue({ connections: [connection({}), connection({ id: 'rerun', name: 'Rerun', provider: 'openrouter', models: ['rerun-fast', 'rerun-max'] }), connection({ id: 'gone', connected: false })], default: null, backups: NO_BOX_BACKUPS })
+        mocks.listConnections.mockResolvedValue({ connections: [connection({}), connection({ id: 'rerun', name: 'Rerun', provider: 'openrouter', models: ['rerun-fast', 'rerun-max'] }), connection({ id: 'gone', connected: false })], default: null, backups: NO_BOX_BACKUPS, routes: NO_BOX_ROUTES })
         mocks.getAgent.mockResolvedValue({ config: { connectionId: 'claude', model: 'claude-opus-5-5' }, resolvedConnectionId: 'claude', resolvedModel: 'claude-opus-5-5' })
     })
 

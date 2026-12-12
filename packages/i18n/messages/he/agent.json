@@ -30,21 +30,24 @@
         "title": "שרשורים",
         "newThread": "שרשור חדש",
         "close": "סגירה",
-        "filters": {
-            "all": "הכול",
+        "places": {
+            "needsYou": "מחכה לך",
             "chats": "צ'אטים",
-            "automations": "אוטומציות",
-            "needs": "מחכה לך"
+            "fromCoworkers": "מעמיתים",
+            "automations": "אוטומציות"
         },
+        "search": "חיפוש בשרשורים",
+        "noMatch": "אין שרשור תואם.",
         "markAllRead": {
             "title": "לסמן הכול כנקרא?",
             "description": "{count, plural, one {שרשור אחד ייצא} two {שני שרשורים ייצאו} other {# שרשורים ייצאו}} מהרשימה הזו. גם בקשות שעדיין ממתינות לתשובה יימחקו, בלי לקבל תשובה.",
             "confirm": "לסמן הכול כנקרא"
         },
         "emptyNeeds": "שום דבר לא מחכה לך.",
+        "emptyChats": "עדיין אין צ'אטים.",
         "emptyThreads": "עדיין אין שרשורים.",
-        "emptyAutomations": "עדיין אין הרצה אוטומטית.",
         "running": "פועל",
+        "notOpened": "עדיין לא נפתח",
         "startedBy": "הותחל על ידי {name}",
         "moreFor": "עוד עבור {title}",
         "loadOlderFailed": "לא הצלחנו לטעון שרשורים ישנים יותר. כדאי לנסות שוב",
@@ -99,13 +102,13 @@
             "monitoring": "ניטור",
             "logs": "יומנים",
             "settings": "כללי",
-            "tools": "יכולות",
-            "setup": "התקנה"
+            "tools": "יכולות"
         }
     },
     "openChatsTabs": {
         "closeTab": "לסגור את {title}",
         "closeTabMenu": "לסגור את הלשונית",
+        "closeOtherTabs": "לסגור את שאר הלשוניות",
         "newThread": "שרשור חדש",
         "general": "כללי"
     },
@@ -629,6 +632,9 @@
         "loading": "טוען",
         "empty": "אין מודלים זמינים",
         "workspaceDefault": "ברירת המחדל של סביבת העבודה",
+        "smartRouting": "ניתוב חכם",
+        "smartRoutingLead": "שולח כל שיחה למודל המתאים",
+        "smartRoutingNoRoute": "קודם צריך להוסיף נתיב בספקי AI",
         "pinned": "מוצמדים",
         "pin": "הצמדת {model}",
         "unpin": "ביטול הצמדה של {model}",
@@ -690,12 +696,27 @@
         "connected": "מחובר",
         "manage": "לנהל חיבורים"
     },
+    "coworkerRoutes": {
+        "title": "נתיבים",
+        "workspaceRoutes": "הנתיבים של סביבת העבודה",
+        "ownRoutes": "נתיבים משלו",
+        "followsReason": "אפשר להתאים אישית כדי לשנות את הנתיבים של העמית הזה",
+        "customize": "להתאים אישית",
+        "reset": "להשתמש בנתיבים של סביבת העבודה",
+        "editWorkspace": "לערוך את הנתיבים של סביבת העבודה",
+        "full": "עד {max} נתיבים"
+    },
     "runModelField": {
         "label": "מודל",
         "placeholder": "לבחור מודל",
         "coworkerDefault": "ברירת המחדל של העמית",
         "coworkerDefaultWithModel": "ברירת המחדל של העמית · {model}",
-        "current": "נוכחי"
+        "current": "נוכחי",
+        "smartRouting": "ניתוב חכם",
+        "smartRoutingHint": "בוחר נתיב בזמן השמירה",
+        "smartRoutingRoute": "ניתוב חכם ← {route} ({model})",
+        "smartRoutingOther": "ניתוב חכם ← כל דבר אחר ({model})",
+        "smartRoutingNoRoute": "קודם צריך להוסיף נתיב בספקי AI"
     },
     "planLimitHint": {
         "windows": {
@@ -931,10 +952,6 @@
             "label": "יומנים",
             "description": "יומני פעילות והרצות"
         },
-        "setup": {
-            "label": "התקנה",
-            "description": "מה העמית הזה עושה בפעם הראשונה שמישהו מתקין אותו"
-        },
         "settings": {
             "label": "הגדרות",
             "description": "להגדיר את העמית הזה"
@@ -959,10 +976,6 @@
             "updatePaymentToResume": "אפשר לעדכן את אמצעי התשלום, ו-{name} ימשיך בדיוק מאיפה שעצר.",
             "updatePayment": "לעדכן תשלום",
             "subscribe": "להירשם כדי לשחזר"
-        },
-        "sandboxArchived": {
-            "title": "{name} בארכיון יחד עם סביבת הניסוי שלך",
-            "requestReactivation": "אפשר לבקש הפעלה מחדש מהלוח, ו-{name} ימשיך בדיוק מאיפה שעצר."
         },
         "restoring": {
             "title": "{name} בדרך חזרה",
@@ -1048,14 +1061,6 @@
     "agentPanelChat": {
         "notSetUp": "העמית הזה עדיין לא הוגדר",
         "setUp": "להגדיר אותו"
-    },
-    "agentPanelSetup": {
-        "unreachable": "לא הצלחנו להגיע למנוע של העמית הזה.",
-        "saveFailed": "השמירה נכשלה",
-        "intro": "עותק של הסוכן הזה מגיע לחשבון של מישהו אחר בלי פרטי גישה ובלי שום דבר מחובר. ההוראות האלה הן מה שהוא מריץ, בעצמו, בפעם הראשונה שהם פותחים אותו.",
-        "saved": "נשמר",
-        "saving": "שומר...",
-        "save": "לשמור"
     },
     "agentPanelSettings": {
         "unreachable": "לא הצלחנו להגיע למנוע של העמית הזה.",
@@ -1207,12 +1212,21 @@
         "uploaded": "התמונה שלך"
     },
     "agentPanelLogs": {
+        "routeOtherwise": "כל דבר אחר",
+        "routeWhy": "ניתוב חכם, בוודאות של {confidence}%, על סמך {boundary}",
+        "routeBoundary": {
+            "first-message": "ההודעה הראשונה",
+            "compaction": "ההודעה הראשונה אחרי סיכום",
+            "idle": "ההודעה הראשונה אחרי הפסקה"
+        },
+        "routeUnsure": "הניתוב החכם לא מצא התאמה ברורה: מודל הגיבוי",
+        "routeUnavailable": "הניתוב החכם לא הגיב: מודל הגיבוי",
         "empty": {
             "title": "עדיין אין הרצות",
             "description": "כל הרצה של העמית שלך מתועדת כאן, כדי שתוכל לבדוק שלב אחר שלב מה הוא עשה ולמה."
         },
         "tokens": "{total} טוקנים",
-        "tokensShort": "{total} טוק'",
+        "cacheWrite": "{total} נכתבו למטמון",
         "stepCount": "{count, plural, one {שלב אחד} two {שני שלבים} other {# שלבים}}",
         "step": "שלב {number}",
         "noSteps": "לא תועדו שלבים בהרצה הזו.",
@@ -1239,7 +1253,8 @@
             "contentPlaceholder": "המשתמש מעדיף תשובות תמציתיות.",
             "kindPlaceholder": "סוג (לדוגמה העדפה)",
             "tagsPlaceholder": "תגיות, מופרדות,בפסיק",
-            "save": "לשמור זיכרון"
+            "save": "לשמור זיכרון",
+            "tooLong": "{count, number} / {max, number} תווים. יש לפצל את הטקסט הזה לכמה זיכרונות."
         },
         "empty": {
             "noMatches": "אין התאמות",

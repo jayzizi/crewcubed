@@ -1,5 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+const edition = vi.hoisted(() => ({ rerunCloud: false }))
+const fetchPublic = vi.hoisted(() => vi.fn())
+vi.mock('@rerun/cloud/edition', () => ({ get RERUN_CLOUD() { return edition.rerunCloud } }))
+vi.mock('@/lib/net/public-fetch', () => ({ fetchPublic }))
+
 const { providerKeyProblem } = await import('./verify-provider-key')
 
 const realFetch = globalThis.fetch
@@ -10,6 +15,8 @@ function answer(status: number, body = '{}') {
 }
 
 beforeEach(() => {
+    edition.rerunCloud = false
+    fetchPublic.mockReset()
     fetchMock = vi.fn()
     globalThis.fetch = fetchMock as unknown as typeof fetch
 })
@@ -54,6 +61,59 @@ describe('providerKeyProblem', () => {
     it('reads a 403 as a refusal too', async () => {
         answer(403)
         expect(await providerKeyProblem('openai', { OPENAI_API_KEY: 'sk-revoked' })).toEqual({ code: 'providerKeyRejected', params: { provider: 'OpenAI' } })
+    })
+
+    it('asks the OpenAI host the connection names, such as the European one', async () => {
+        answer(200)
+        expect(await providerKeyProblem('openai', { OPENAI_API_KEY: 'sk-proj-eu' }, 'https://eu.api.openai.com/v1/')).toBeNull()
+        expect(fetchMock.mock.calls.map(call => call[0])).toEqual(['https://eu.api.openai.com/v1/models', 'https://eu.api.openai.com/v1/files?limit=1'])
+    })
+
+    it('stays on api.openai.com, with no region to check, when the connection names no host', async () => {
+        answer(401)
+        expect(await providerKeyProblem('openai', { OPENAI_API_KEY: 'sk-proj' }, '')).toEqual({ code: 'providerKeyRejected', params: { provider: 'OpenAI' } })
+        answer(200)
+        expect(await providerKeyProblem('openai', { OPENAI_API_KEY: 'sk-proj' }, 'https://api.openai.com/v1')).toBeNull()
+        expect(fetchMock.mock.calls.map(call => call[0])).toEqual(['https://api.openai.com/v1/models', 'https://api.openai.com/v1/models'])
+    })
+
+    it('refuses a key whose project has no data residency for the regional host', async () => {
+        const geography = JSON.stringify({ error: { message: 'This endpoint is only accessible by projects with geography restrictions enabled.', type: null, code: null }, status: 401 })
+        fetchMock.mockResolvedValueOnce(new Response('{"object":"list","data":[]}', { status: 200 })).mockResolvedValueOnce(new Response(geography, { status: 401 }))
+        expect(await providerKeyProblem('openai', { OPENAI_API_KEY: 'sk-proj-global' }, 'https://eu.api.openai.com/v1')).toEqual({ code: 'openaiKeyNotRegional', params: { host: 'eu.api.openai.com' } })
+    })
+
+    it('lets through a regional key that may only lack the scope to list files', async () => {
+        const noScope = JSON.stringify({ error: { code: 'missing_scope', message: 'Missing scopes: api.files.read' } })
+        fetchMock.mockResolvedValueOnce(new Response('{}', { status: 200 })).mockResolvedValueOnce(new Response(noScope, { status: 401 }))
+        expect(await providerKeyProblem('openai', { OPENAI_API_KEY: 'sk-proj-eu-restricted' }, 'https://eu.api.openai.com/v1')).toBeNull()
+    })
+
+    describe('on Rerun Cloud', () => {
+        beforeEach(() => {
+            edition.rerunCloud = true
+        })
+
+        it('asks a regional host only through the fetch that refuses private addresses and redirects to them', async () => {
+            fetchPublic.mockImplementation(async () => new Response('{"object":"list","data":[]}', { status: 200 }))
+            expect(await providerKeyProblem('openai', { OPENAI_API_KEY: 'sk-proj-eu' }, 'https://eu.api.openai.com/v1')).toBeNull()
+            expect(fetchPublic.mock.calls.map(call => call[0])).toEqual(['https://eu.api.openai.com/v1/models', 'https://eu.api.openai.com/v1/files?limit=1'])
+            expect(fetchMock).not.toHaveBeenCalled()
+        })
+
+        it('lets the key through without calling a host that turns out private', async () => {
+            fetchPublic.mockRejectedValue(new Error('169.254.169.254 is not a public host'))
+            expect(await providerKeyProblem('openai', { OPENAI_API_KEY: 'sk-proj' }, 'https://metadata.example.com/v1')).toBeNull()
+            expect(fetchPublic).toHaveBeenCalledTimes(1)
+            expect(fetchMock).not.toHaveBeenCalled()
+        })
+
+        it('keeps asking api.openai.com directly when the connection names no host', async () => {
+            answer(200)
+            expect(await providerKeyProblem('openai', { OPENAI_API_KEY: 'sk-proj' })).toBeNull()
+            expect(fetchMock.mock.calls[0][0]).toBe('https://api.openai.com/v1/models')
+            expect(fetchPublic).not.toHaveBeenCalled()
+        })
     })
 
     it('lets through an OpenAI key that is only short of the scope to list models', async () => {

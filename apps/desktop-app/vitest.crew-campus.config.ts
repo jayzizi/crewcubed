@@ -7,6 +7,6 @@
 import { defineConfig } from 'vitest/config'
 
 export default defineConfig({
-    define: { __RERUN_CHANNEL__: '"dev"', __RERUN_DEFAULT_SERVER_URL__: '""' },
+    define: { __RERUN_CHANNEL__: '"dev"', __RERUN_DEFAULT_SERVER_URL__: '""', __RERUN_PRODUCT_NAME__: '"Crew Cubed Dev"', __RERUN_APP_ID__: '"com.crewcubed.desktop.dev"', __RERUN_EXECUTABLE__: '"crew-cubed-dev"', __RERUN_UPDATES__: 'true' },
     test: { include: ['crew-campus-test/**/*.test.ts'] },
 })

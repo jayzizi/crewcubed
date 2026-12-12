@@ -125,8 +125,8 @@
     "error": {
         "connectChatGpt": "ChatGPTを接続",
         "connectClaude": "Claudeを接続",
-        "creditsBody": "今期のRerunクレジットを使い切りました。すでにClaudeやChatGPTをお支払い中ですか？そのプランでコワーカーを動かせば、ここでの追加費用はかかりません。",
-        "creditsTitle": "Rerunクレジット",
+        "creditsBody": "今期の{brand}クレジットを使い切りました。すでにClaudeやChatGPTをお支払い中ですか？そのプランでコワーカーを動かせば、ここでの追加費用はかかりません。",
+        "creditsTitle": "{brand}クレジット",
         "fallbackTitle": "問題が発生しました",
         "reconnect": "再接続",
         "switchModel": "モデルを切り替え",
@@ -235,7 +235,21 @@
         "webhookReceived": "Webhookを受信",
         "jobEnded": "#{computer}でジョブが終了しました",
         "viewReport": "レポートを表示",
-        "reportOf": "#{computer}からの報告"
+        "reportOf": "#{computer}からの報告",
+        "smartRouting": "スマートルーティング",
+        "routeOtherwise": "その他すべて",
+        "routeWhy": "理由",
+        "routeWhyTitle": "{route}が選ばれた理由",
+        "routeBoundary": {
+            "first-message": "スマートルーティングがこのチャットの最初のメッセージを読みました。",
+            "compaction": "このチャットが要約された後、スマートルーティングがメッセージを読み直しました。",
+            "idle": "キャッシュがチャットを保持する時間より長い中断の後、スマートルーティングがメッセージを読み直しました。"
+        },
+        "routeMatched": "一致したルート：",
+        "routeMatchedSure": "一致したルート（確信度{percent}%）：",
+        "routeUnsure": "明確に一致するルートがなかったため、このチャットは代替モデルの{model}で動作します。",
+        "routeUnavailable": "スマートルーティングが時間内に応答しなかったため、このチャットは代替モデルの{model}で動作します。",
+        "routeStays": "キャッシュを有効に保つため、次の中断または要約まで、このチャットは{model}のままです。"
     },
     "paidSources": {
         "count": "{count, plural, other {#件のソース}}",
@@ -246,6 +260,7 @@
         "answerPlaceholder": "{name}に回答",
         "attachFailed": "ファイルを添付できませんでした",
         "defaultModel": "デフォルト・{model}",
+        "smartRouting": "スマートルーティング",
         "loadFailed": "この会話を読み込めませんでした。",
         "loading": "会話を読み込んでいます",
         "openBrowser": "ブラウザを開く",
@@ -345,7 +360,7 @@
         "openInBrowser": "ブラウザで開く",
         "copyLink": "リンクをコピー",
         "backToChat": "会話に戻る",
-        "brand": "Rerun"
+        "brand": "{brand}"
     },
     "quote": {
         "placeholder": "この部分に返信…",
@@ -381,22 +396,15 @@
         "close": "閉じる",
         "emptyDescription": "スレッドは、あなたが開始したとき、またはルーティンや別のコワーカーがこのコワーカーに仕事を任せたときに開きます。",
         "emptyTitle": "スレッドはまだありません",
-        "sections": {
+        "places": {
             "needsYou": "要対応",
-            "working": "作業中",
-            "done": "完了"
+            "chats": "チャット",
+            "fromCoworkers": "コワーカーから"
         },
+        "placesLabel": "スレッドの場所",
+        "emptyNeeds": "対応待ちのものはありません",
+        "emptyPlace": "ここにはまだスレッドがありません",
         "showOlder": "以前のスレッドを表示",
-        "title": "スレッド",
-        "origins": {
-            "all": "すべてのスレッド",
-            "chat": "チャット",
-            "routine": "ルーティン",
-            "webhook": "Webhook",
-            "coworker": "コワーカー",
-            "withCount": "{origin}・{count}",
-            "filterLabel": "スレッドを発生元で絞り込む：{current}",
-            "empty": "この発生元のスレッドはありません"
-        }
+        "title": "スレッド"
     }
 }

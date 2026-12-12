@@ -2,20 +2,22 @@ import type { Locale } from '@rerun/i18n'
 import * as Application from 'expo-application'
 import { router } from 'expo-router'
 import * as WebBrowser from 'expo-web-browser'
+import { Fragment } from 'react'
 import { Linking, Pressable, ScrollView, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useLocale, useTranslations } from 'use-intl'
 
 import { appBuild } from '@/api/client'
 import { useAuth } from '@/auth/AuthProvider'
-import { askToDeleteAccount, askToLeaveServer, contactSupport, initialsOf } from '@/components/home/account-actions'
+import { useLegalUrl } from '@/data/useBrand'
+import { askToDeleteAccount, askToLeaveServer, initialsOf, supportAction } from '@/components/home/account-actions'
 import { useGroupMode, type GroupMode } from '@/components/home/useGroupMode'
 import { workspaceLabel } from '@/components/home/workspace-logos'
 import { AppText } from '@/components/ui/AppText'
 import { GlassButton, GLASS_BUTTON_SIZE } from '@/components/ui/GlassButton'
 import { Card, Section, SectionTitle, Separator, SettingsRow } from '@/components/ui/GroupedList'
 import { SegmentedControl } from '@/components/ui/SegmentedControl'
-import { PHONE_ALIAS_SUFFIX, PRIVACY_URL, SOURCE_LICENSE, SOURCE_URL, TERMS_URL } from '@/config/brand'
+import { PHONE_ALIAS_SUFFIX, SOURCE_LICENSE, SOURCE_URL } from '@/config/brand'
 import { environment, onCustomServer, webHost } from '@/config/environment'
 import { track } from '@/lib/analytics'
 import { useLinkTarget, type LinkTarget } from '@/lib/link-target'
@@ -59,6 +61,15 @@ export function PreferencesSheet() {
     const locale = useLocale()
 
     const user = me?.user
+    // An organization's own pages under its brand, and none of Rerun's.
+    const privacyUrl = useLegalUrl('privacy')
+    const termsUrl = useLegalUrl('terms')
+    const contactSupport = supportAction(me)
+    const supportRows = [
+        ...(contactSupport ? [{ label: t('contactSupport'), external: false, onPress: contactSupport }] : []),
+        ...(privacyUrl ? [{ label: t('privacy'), external: true, onPress: () => void WebBrowser.openBrowserAsync(privacyUrl) }] : []),
+        ...(termsUrl ? [{ label: t('terms'), external: true, onPress: () => void WebBrowser.openBrowserAsync(termsUrl) }] : []),
+    ]
     const email = user?.email && !isPhoneAlias(user.email) ? user.email : null
     const version = `${Application.nativeApplicationVersion ?? '0.0.0'} (${appBuild})`
 
@@ -123,19 +134,17 @@ export function PreferencesSheet() {
 
             <Section>
                 <SettingsRow testID="row-notifications" label={t('notifications')} value={push.status !== null && (push.status !== 'granted' || push.on === false) ? t('pushOff') : undefined} accessory="chevron" onPress={() => router.push('/settings/notifications')} />
+                <Separator />
+                <SettingsRow testID="row-storage" label={t('storage')} accessory="chevron" onPress={() => router.push('/settings/storage')} />
             </Section>
 
             <Section title={t('support')}>
-                {!onCustomServer && (
-                    <>
-                        <SettingsRow label={t('contactSupport')} onPress={() => contactSupport(user)} />
+                {supportRows.map(row => (
+                    <Fragment key={row.label}>
+                        <SettingsRow label={row.label} accessory={row.external ? 'external' : undefined} onPress={row.onPress} />
                         <Separator />
-                    </>
-                )}
-                <SettingsRow label={t('privacy')} accessory="external" onPress={() => WebBrowser.openBrowserAsync(PRIVACY_URL)} />
-                <Separator />
-                <SettingsRow label={t('terms')} accessory="external" onPress={() => WebBrowser.openBrowserAsync(TERMS_URL)} />
-                <Separator />
+                    </Fragment>
+                ))}
                 <SettingsRow testID="row-source-code" label={t('sourceCode')} value={SOURCE_LICENSE} accessory="external" onPress={() => WebBrowser.openBrowserAsync(SOURCE_URL)} />
             </Section>
 

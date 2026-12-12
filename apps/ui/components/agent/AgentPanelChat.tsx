@@ -6,7 +6,8 @@ import { useOpenChatsSync } from '@/hooks/useOpenChatsSync'
 import { useAgentSetup } from '@/hooks/useAgentSetup'
 import { useAgentThreads } from '@/hooks/useAgentThreads'
 import { invalidateAgentSkillSummaries } from '@/hooks/useAgentSkillSummaries'
-import { isGeneralTab, NEW_THREAD_TITLE, useSessionTabs } from '@/hooks/useSessionTabs'
+import { isGeneralTab, NEW_THREAD_TITLE, useSessionTabs, type SessionTab } from '@/hooks/useSessionTabs'
+import { useCountedUnseenSessionIds } from '@/hooks/useUnseenGroups'
 import { installSessionTitle } from '@/lib/chat/install-marker'
 import { useBoardStore } from '@/stores/board.store'
 import { useRealtimeSubscription } from '@/supabase/useRealtimeSubscription'
@@ -41,6 +42,8 @@ function trimMountedTabs(uids: string[], busy: Set<string>): string[] {
     return kept
 }
 
+const isWorking = (tab: SessionTab | undefined): boolean => !!tab?.id && useBoardStore.getState().sessions.some(session => session.id === tab.id && session.status === 'working')
+
 type AgentPanelChatProps = {
     agentId: string
     agentName: string
@@ -68,7 +71,8 @@ export function AgentPanelChat({ agentId, agentName, selected, openSessionReques
     const t = useTranslations('agent.agentPanelChat')
     const tView = useTranslations('workspaceView.chat')
     const sessionTabs = useSessionTabs(agentId)
-    const { tabs, activeIndex, createNew, selectTab, closeTab, openTab, updateTabByUid, updateTabTitle, setGeneralSessionId } = sessionTabs
+    const unseenIds = useCountedUnseenSessionIds(agentId)
+    const { tabs, activeIndex, createNew, selectTab, closeTab, closeOtherTabs, moveTab, openTab, updateTabByUid, updateTabTitle, setGeneralSessionId } = sessionTabs
     const { resume, dismiss: dismissResume, stay } = useOpenChatsSync({ agentId, storageKey: agentId, tabs: sessionTabs, onScreen: selected })
     const { feed: threadFeed, refresh: refreshThreads, patch: patchThread } = useAgentThreads(agentId)
 
@@ -153,6 +157,15 @@ export function AgentPanelChat({ agentId, agentName, selected, openSessionReques
         clearPendingOpenSession()
     }, [pendingOpenSession, agentId, openTab, clearPendingOpenSession, arriveAt])
 
+    const pendingGeneralFor = useBoardStore(s => s.pendingGeneralFor)
+    const clearPendingGeneral = useBoardStore(s => s.clearPendingGeneral)
+    useEffect(() => {
+        if (pendingGeneralFor !== agentId) return
+        stay()
+        selectTab(0)
+        clearPendingGeneral()
+    }, [pendingGeneralFor, agentId, stay, selectTab, clearPendingGeneral])
+
     // Keep-alive: the last visited tabs stay mounted so the stream/state in progress is not lost when
     // switching tabs. A tab is mounted only once displayed (lazy mounting), and ordered from oldest to
     // newest, the cap evicting the oldest. An unmounted tab reads its transcript again from the engine
@@ -178,13 +191,12 @@ export function AgentPanelChat({ agentId, agentName, selected, openSessionReques
     const requestCloseTab = useCallback(
         (index: number) => {
             if (isGeneralTab(tabs[index])) return
-            const sessionId = tabs[index]?.id
-            const working = !!sessionId && useBoardStore.getState().sessions.some(s => s.id === sessionId && s.status === 'working')
-            if (working) setPendingCloseIndex(index)
+            if (isWorking(tabs[index])) setPendingCloseIndex(index)
             else closeTab(index)
         },
         [tabs, closeTab]
     )
+    const closeOtherThreads = useCallback((index: number) => closeOtherTabs(index, isWorking), [closeOtherTabs])
 
     // The tab takes the new title at once: the sessions channel brings it too, to every other client.
     const renameSession = useCallback(
@@ -254,7 +266,7 @@ export function AgentPanelChat({ agentId, agentName, selected, openSessionReques
     })
 
     const docked = presentation === 'docked'
-    const openChatsTabs = <OpenChatsTabs tabs={tabs} activeIndex={activeIndex} onSelect={selectTab} onClose={requestCloseTab} onCreate={createNew} rename={tabRename} />
+    const openChatsTabs = <OpenChatsTabs tabs={tabs} activeIndex={activeIndex} onSelect={selectTab} onClose={requestCloseTab} onCloseOthers={closeOtherThreads} onCreate={createNew} onMove={moveTab} rename={tabRename} unseenIds={unseenIds} />
     // Closing sets `chats` to null while the popover is still fading out: its list stays on the last filter until it has left.
     const [lastChats, setLastChats] = useState(chats)
     if (chats && chats !== lastChats) setLastChats(chats)
@@ -303,7 +315,7 @@ export function AgentPanelChat({ agentId, agentName, selected, openSessionReques
                             align="end"
                             onFocusOutside={event => event.preventDefault()}
                             onEscapeKeyDown={event => isTypingTarget(event.target) && event.preventDefault()}
-                            className="max-h-[min(36rem,var(--radix-popover-content-available-height))] w-[min(340px,calc(100vw-1.5rem))] gap-0 overflow-hidden p-0"
+                            className="max-h-[min(36rem,var(--radix-popover-content-available-height))] w-[min(620px,calc(100vw-1.5rem))] gap-0 overflow-hidden p-0"
                         >
                             {chatsList}
                         </PopoverContent>
@@ -368,7 +380,7 @@ export function AgentPanelChat({ agentId, agentName, selected, openSessionReques
             })}
             <AnimatePresence>
                 {!docked && chats && (
-                    <FloatingSurface key="chats" className="top-16 start-3 w-[min(340px,calc(100%-1.5rem))]">
+                    <FloatingSurface key="chats" className="top-16 start-3 w-[min(620px,calc(100%-1.5rem))]">
                         {chatsList}
                     </FloatingSurface>
                 )}

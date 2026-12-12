@@ -22,8 +22,9 @@ let state: DesktopUpdateState = { status: 'idle' }
 let updater: AppUpdater | null = null
 let interactiveCheck = false
 
-// A development build has no feed; `RERUN_DESKTOP_UPDATE_TEST=1` lets a packaged development build
-// update from the feed it was built with, to test the whole loop locally.
+// A development build has no feed, nor an app built under another name without one of its own;
+// `RERUN_DESKTOP_UPDATE_TEST=1` lets a packaged development build update from the feed it was built
+// with, to test the whole loop locally.
 function packagedFeedPointsAtOfficialRerun(): boolean {
     try {
         return OFFICIAL_RERUN_FEED.test(readFileSync(join(process.resourcesPath, 'app-update.yml'), 'utf8'))
@@ -33,7 +34,7 @@ function packagedFeedPointsAtOfficialRerun(): boolean {
 }
 
 export function updatesEnabled(): boolean {
-    if (!app.isPackaged) return false
+    if (!app.isPackaged || !__RERUN_UPDATES__) return false
     if (packagedFeedPointsAtOfficialRerun()) return false
     return CHANNEL !== 'dev' || process.env.RERUN_DESKTOP_UPDATE_TEST === '1'
 }

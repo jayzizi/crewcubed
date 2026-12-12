@@ -2,8 +2,9 @@ import { Hono } from 'hono'
 import { rm, writeFile, readFile } from 'node:fs/promises'
 import { existsSync } from 'node:fs'
 import { Readable } from 'node:stream'
-import { createAgentSchema, duplicateAgentSchema, mcpTokenSchema, updateAgentKeysSchema, updateAgentMcpServersSchema, validTimeZone, type BoxDefaultModel } from '@rerun/contracts'
+import { createAgentSchema, duplicateAgentSchema, mcpTokenSchema, updateAgentKeysSchema, updateAgentMcpServersSchema, validTimeZone, type BoxDefaultModel, type ModelRoute } from '@rerun/contracts'
 import { refuseBackupChain } from '../../connections/backups.js'
+import { readBoxRoutes, refuseRoutes } from '../../connections/routes.js'
 import { clearToken, saveToken } from '../../tools/mcp-auth.js'
 import { probeMcpStatuses } from '../../tools/mcp-status.js'
 import { agentMcpSpawn } from '../../tools/mcp-pool.js'
@@ -61,7 +62,7 @@ agentRoutes.post('/import', async c => {
     if (!name) throw badRequest('An import needs a `name` for the copy')
     const body = c.req.raw.body
     if (!body) throw badRequest('Expected a gzipped agent archive as the request body')
-    const imported = await importAgent({ body, name, displayName: c.req.query('displayName') })
+    const imported = await importAgent({ body, name, displayName: c.req.query('displayName'), rerunTexts: c.req.query('rerunTexts') === '1' })
     await applyVaultChange([imported.id])
     return c.json(imported, 201)
 })
@@ -134,14 +135,24 @@ agentRoutes.patch('/:id', async c => {
         const refused = await refuseBackupChain(patch.backups as BoxDefaultModel[])
         if (refused) return c.json({ error: refused.error }, refused.status)
     }
+    if (Array.isArray(patch.routes)) {
+        // A coworker's own list starts as a copy of the workspace's: the picks of either go through as they are.
+        const saved = agentConfigSchema.parse(JSON.parse(await readFile(configPath(id), 'utf8')))
+        const refused = await refuseRoutes(patch.routes as ModelRoute[], [...(saved.routes ?? []), ...(await readBoxRoutes()).routes])
+        if (refused) return c.json({ error: refused.error }, refused.status)
+    }
     const agent = await withAgentLock(id, async () => {
         const current = agentConfigSchema.parse(JSON.parse(await readFile(configPath(id), 'utf8')))
         // An effort was picked for one model: a caller that moves the agent to another one without
         // naming an effort (the iPhone app, the box default) gets the new model's own default.
         const modelChanged = ('model' in patch && patch.model !== current.model) || ('connectionId' in patch && patch.connectionId !== current.connectionId)
+        // Picking a model, the workspace default included, takes the coworker out of Smart routing: a
+        // fixed model always wins over a route.
+        const modelNamed = 'model' in patch || 'connectionId' in patch
         const next = agentConfigSchema.parse({
             ...current,
             ...(modelChanged && !('effort' in patch) ? { effort: null } : {}),
+            ...(modelNamed && !('smartRouting' in patch) ? { smartRouting: false } : {}),
             ...patch,
             mcpServers: current.mcpServers,
             tools: { ...current.tools, ...(body.tools as object | undefined) },
