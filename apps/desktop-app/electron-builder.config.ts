@@ -1,6 +1,7 @@
 import type { Configuration } from 'electron-builder'
+import './crew-cubed-build-env.apply' // [CREW-CUBED] Crew Cubed's build variables, before build-config reads them
 import { buildSettings } from './build-config'
-import { channelSchemes, GITHUB_RELEASE } from './src/shared/channels'
+import { channelSchemes, GITHUB_RELEASE, UPDATE_FEED } from './src/shared/crew-cubed-brand'
 
 // Packaging of Crew Cubed, one app per `RERUN_DESKTOP_CHANNEL`, each with its own id, name, icon,
 // URL scheme and data folder:
@@ -18,7 +19,8 @@ import { channelSchemes, GITHUB_RELEASE } from './src/shared/channels'
 
 export function desktopPublish(env: NodeJS.ProcessEnv = process.env): NonNullable<Configuration['publish']> {
     const override = env.RERUN_DESKTOP_UPDATE_URL?.trim()
-    if (override) return [{ provider: 'generic', url: override }]
+    // Crew Cubed's own feed (crew-cubed-build-env.ts fills it in) is its GitHub releases.
+    if (override && override !== UPDATE_FEED) return [{ provider: 'generic', url: override }]
     return [{ provider: 'github', owner: GITHUB_RELEASE.owner, repo: GITHUB_RELEASE.repo }]
 }
 
@@ -52,7 +54,8 @@ const config: Configuration = {
     // `resources` is the buildResources folder, never packed on its own: the main process loads the
     // tray icons from `app.asar/resources/tray` (a `?asset` import of electron-vite's public folder).
     files: ['out/**/*', 'resources/tray/*.png', 'package.json'],
-    extraMetadata: { productName: identity.productName, name: identity.executableName },
+    // package.json stays Rerun's: the installers' name, author and site come from here.
+    extraMetadata: { productName: identity.productName, name: identity.executableName, description: `${identity.productName} for macOS, Windows and Linux`, author: { name: 'Crew Cubed' }, homepage: 'https://crewcubed.com', desktopName: 'crew-cubed' },
     asar: true,
     // Only the updater is a runtime dependency; everything else is bundled by electron-vite.
     npmRebuild: false,
@@ -75,7 +78,7 @@ const config: Configuration = {
             // The zip is what the updater downloads; without it no latest-mac.yml is written.
             { target: 'zip', arch: ['arm64', 'x64'] },
         ],
-        icon: `resources/icons/${channel}/icon.icns`,
+        icon: `${identity.iconDir}/icon.icns`,
         // The updater zip gets a name without a space: GitHub stores "Crew Cubed-…" as "Crew.Cubed-…" while
         // latest-mac.yml says "Crew-Cubed-…", so the update download would not be found.
         artifactName: `${identity.executableName}-\${version}-mac-\${arch}.\${ext}`,
@@ -113,7 +116,7 @@ const config: Configuration = {
     },
     win: {
         target: [{ target: 'nsis', arch: ['x64', 'arm64'] }],
-        icon: `resources/icons/${channel}/icon.ico`,
+        icon: `${identity.iconDir}/icon.ico`,
         // The helper of screen control, one per chip, out of the asar. Copied from its folder: electron-builder
         // only signs an extra resource it copies out of a directory, a `from` naming the file alone ships it
         // unsigned (0.10.0, 04/12/2026: the signature check of the release refused it).

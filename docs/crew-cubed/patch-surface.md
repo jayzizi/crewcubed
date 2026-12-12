@@ -13,7 +13,8 @@ git diff --name-only --diff-filter=M $(git merge-base origin/dev upstream/master
 | | Modified Rerun files |
 |---|---|
 | `origin/dev` at f3477f16 (Rerun 0.13.0, 14ad71f4) | **181** (87 apps/mobile, 47 packages/i18n, 42 apps/desktop-app, 5 other) |
-| After this change | **115** (67 back to Rerun's, 1 newly hooked) |
+| After PR #47 | **115** (67 back to Rerun's, 1 newly hooked) |
+| After the desktop build-variables step | **107** (8 more back to Rerun's) |
 
 New Crew Cubed-only files (`git diff --diff-filter=A`) never clash: Rerun has no file of that name.
 
@@ -46,18 +47,18 @@ config changed, so the next phone release is probably a store build rather than 
 
 ## Next steps, not done here (need a desktop release to prove)
 
-1. **Desktop identity from the build variables (a).** Put `channels.ts` `CHANNEL_IDENTITIES` back to
-   Rerun's and set `RERUN_DESKTOP_PRODUCT_NAME`, `_APP_ID`, `_EXECUTABLE`, `_ICONS` and
-   `RERUN_DESKTOP_DEFAULT_URL` per channel in `crew-cubed-desktop-release.yml`, `ci.yml` and the follow
-   job. Then `build-config.ts`, `package.json`, `test/build-config.test.ts`, the three
-   `resources/icons/*/icon.png` and much of `electron-builder.config.ts` could go back to Rerun's
-   (about 8 files). Not done now because: development builds and the tests would then be Rerun-named
-   unless every runner sets the variables; electron-builder must still upload to GitHub Releases (a
-   `generic` feed from `RERUN_DESKTOP_UPDATE_URL` does not upload); and an `appId` or executable
-   change by mistake would strand installed apps. It needs one test release before it ships.
+1. **Desktop identity from the build variables: DONE.** Crew Cubed's identities, server and feed
+   live in `src/shared/crew-cubed-brand.ts`. `crew-cubed-build-env.ts` passes them to the build
+   through Rerun's `RERUN_DESKTOP_PRODUCT_NAME`, `_APP_ID`, `_EXECUTABLE`, `_ICONS`, `_DEFAULT_URL` and
+   `_UPDATE_URL`; both build configs import `crew-cubed-build-env.apply.ts` (one marked line each), so
+   dev, CI, the release and the follow job need no settings. A variable already set wins. Our feed is
+   still uploaded to GitHub Releases (`desktopPublish` treats it as GitHub). Icons moved to
+   `resources/crew-cubed/icons/` with `scripts/crew-cubed-make-icons.mjs`. The app ids and executables
+   did not change, so installed apps keep updating. Still to prove with the next desktop release:
+   the installed app's name, icon and `app-update.yml` (a local package check was blocked by a full disk).
 2. **Desktop window titles (c→b).** The four `src/renderer/*.html` titles could be set from the main
    process instead. Small gain (4 files), low risk.
-3. **`make-icons.mjs` (b).** A Crew Cubed-only icon script beside Rerun's.
+3. **`make-icons.mjs`: DONE** with step 1.
 4. **Ask Rerun for nothing.** Every step above uses what Rerun already ships; Crew Cubed never contacts Rerun.
 
 ## Every modified Rerun file left, with its bucket
@@ -65,24 +66,18 @@ config changed, so the next phone release is probably a store build rather than 
 | File | Bucket | Why it stays (or how it could go) |
 |---|---|---|
 | `.github/workflows/ci.yml` | a | CI desktop build opens app.crewcubed.com (`RERUN_DESKTOP_DEFAULT_URL`). Could go: build-config.ts already defaults stable/staging to app.crewcubed.com; left until the build-config patch itself goes. |
-| `apps/desktop-app/build-config.ts` | a | Default server and own update feed. With the 0.13.0 env vars set in the release workflow (`RERUN_DESKTOP_DEFAULT_URL`, `_UPDATE_URL`) this could be Rerun's again. Step 2 below. |
 | `apps/desktop-app/e2e/self-hosted.mjs` | c | E2E expectations of the Crew Cubed app name and button text. |
 | `apps/desktop-app/e2e/update-loop.mjs` | c | E2E expectations of the Crew Cubed app name and button text. |
-| `apps/desktop-app/electron-builder.config.ts` | a/c | GitHub publish, icns/ico icons, mac artifact name without a space, helper binary name, Info.plist prompts, linux maintainer. Publish could be `RERUN_DESKTOP_UPDATE_URL`; GitHub upload and the prompts stay. |
-| `apps/desktop-app/electron.vite.config.ts` | c | Crew Campus (Blocks) hook lines, marked `// [CREW-CUBED] Blocks`; menu.ts and index.ts also hold the docs URL, product name and the hosted-page import. Already minimal: one marked line per hook. |
+| `apps/desktop-app/electron-builder.config.ts` | c | Loads Crew Cubed's build variables; GitHub publish, icns/ico icons, mac artifact name without a space, helper binary name, Info.plist prompts, linux maintainer. Publish could be `RERUN_DESKTOP_UPDATE_URL`; GitHub upload and the prompts stay. |
+| `apps/desktop-app/electron.vite.config.ts` | c | Loads Crew Cubed's build variables (one marked import), plus the Crew Campus (Blocks) hook lines, marked `// [CREW-CUBED] Blocks`; menu.ts and index.ts also hold the docs URL, product name and the hosted-page import. Already minimal: one marked line per hook. |
 | `apps/desktop-app/native/mac/screen-helper.swift` | c | Screen helper binary named `crew-cubed-screen-helper` and its Accessibility message: macOS shows the binary name in its permission list. |
 | `apps/desktop-app/native/win/smoke.mjs` | c | Screen helper binary named `crew-cubed-screen-helper` and its Accessibility message: macOS shows the binary name in its permission list. |
-| `apps/desktop-app/package.json` | a | productName/description/author/homepage. `extraMetadata` already sets productName from the identity; the rest could follow step 2. |
 | `apps/desktop-app/resources/background.png` | c | Crew Cubed tray icon and installer background: loaded by fixed path, no setting for them. |
 | `apps/desktop-app/resources/background@2x.png` | c | Crew Cubed tray icon and installer background: loaded by fixed path, no setting for them. |
-| `apps/desktop-app/resources/icons/dev/icon.png` | a | Crew Cubed icon. `RERUN_DESKTOP_ICONS=resources/crew-cubed/icons` would let Rerun's png come back (step 2). |
-| `apps/desktop-app/resources/icons/stable/icon.png` | a | Crew Cubed icon. `RERUN_DESKTOP_ICONS=resources/crew-cubed/icons` would let Rerun's png come back (step 2). |
-| `apps/desktop-app/resources/icons/staging/icon.png` | a | Crew Cubed icon. `RERUN_DESKTOP_ICONS=resources/crew-cubed/icons` would let Rerun's png come back (step 2). |
 | `apps/desktop-app/resources/tray/tray.png` | c | Crew Cubed tray icon and installer background: loaded by fixed path, no setting for them. |
 | `apps/desktop-app/resources/tray/trayTemplate.png` | c | Crew Cubed tray icon and installer background: loaded by fixed path, no setting for them. |
 | `apps/desktop-app/resources/tray/trayTemplate@2x.png` | c | Crew Cubed tray icon and installer background: loaded by fixed path, no setting for them. |
 | `apps/desktop-app/scripts/build-native.mjs` | c | Screen helper binary named `crew-cubed-screen-helper` and its Accessibility message: macOS shows the binary name in its permission list. |
-| `apps/desktop-app/scripts/make-icons.mjs` | b | Crew Cubed icon generator. Could become a Crew Cubed-only script next to Rerun's (later). |
 | `apps/desktop-app/src/main/coworker-dock.ts` | c | Crew Campus (Blocks) hook lines, marked `// [CREW-CUBED] Blocks`; menu.ts and index.ts also hold the docs URL, product name and the hosted-page import. Already minimal: one marked line per hook. |
 | `apps/desktop-app/src/main/deep-links.ts` | c | Registers both the `crew-cubed` scheme and Rerun's `rerun-desktop` scheme the hub hands back. |
 | `apps/desktop-app/src/main/identity.ts` | c | Registers both the `crew-cubed` scheme and Rerun's `rerun-desktop` scheme the hub hands back. |
@@ -100,11 +95,9 @@ config changed, so the next phone release is probably a store build rather than 
 | `apps/desktop-app/src/renderer/server.html` | c | Window titles and the offline/server pages' download link and placeholder: no setting for them. |
 | `apps/desktop-app/src/renderer/src/offline.tsx` | c | Window titles and the offline/server pages' download link and placeholder: no setting for them. |
 | `apps/desktop-app/src/renderer/src/server.tsx` | c | Window titles and the offline/server pages' download link and placeholder: no setting for them. |
-| `apps/desktop-app/src/shared/channels.ts` | a/c | Crew Cubed identities (app ids, names, executables), URLs, GitHub feed, the extra `crew-cubed` URL scheme. Identities can come from `RERUN_DESKTOP_PRODUCT_NAME/_APP_ID/_EXECUTABLE/_ICONS` (step 2); the scheme list and URLs stay. |
 | `apps/desktop-app/src/shared/messages.ts` | b | NEW in this PR: one marked line, `renameRerun`, replacing 13 desktopApp.json files and the i18n lock. |
 | `apps/desktop-app/src/worker/computer-worker.ts` | c | Computer control texts and names a person sees (work folder `~/Crew Cubed`, process name, "Update Crew Cubed", `.crew-cubed-part`). |
 | `apps/desktop-app/src/worker/files.ts` | c | Computer control texts and names a person sees (work folder `~/Crew Cubed`, process name, "Update Crew Cubed", `.crew-cubed-part`). |
-| `apps/desktop-app/test/build-config.test.ts` | a | Expects the Crew Cubed identities: goes when channels.ts identities go back to Rerun's (step 2). |
 | `apps/desktop-app/test/remote-files.test.ts` | c | Computer control texts and names a person sees (work folder `~/Crew Cubed`, process name, "Update Crew Cubed", `.crew-cubed-part`). |
 | `apps/desktop-app/test/remote-screen.test.ts` | c | Screen helper binary named `crew-cubed-screen-helper` and its Accessibility message: macOS shows the binary name in its permission list. |
 | `apps/mobile/.env.example` | c | App name, bundle ids, scheme, hub URLs, EAS profiles. Expo has no white-label setting for these. |

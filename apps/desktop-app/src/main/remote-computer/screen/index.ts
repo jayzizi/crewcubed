@@ -4,13 +4,13 @@ import { mkdtemp, readFile, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import type { DesktopScreenPermission, RemoteScreenEndReason } from '@rerun/contracts'
-import { CHANNEL_IDENTITIES } from '../../../shared/channels'
 import { shellPlatform } from '../../identity'
 import { ScreenController, ScreenFailure, type ScreenPermissions } from './controller'
 import { helperAvailable, ScreenHelper } from './helper'
 import { hideOverlay, passThroughIds, showOverlay } from './overlay'
 
-const PRODUCT_NAME = CHANNEL_IDENTITIES[__RERUN_CHANNEL__].productName
+// The name the app was built under (build-config.ts): Crew Cubed's, or an organization's.
+const PRODUCT_NAME = __RERUN_PRODUCT_NAME__
 
 // Screen control on this computer, put together from the controller, the native helper, the system's
 // permissions and the overlay. On macOS and Windows, once the helper ships with the app.

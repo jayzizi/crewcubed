@@ -1,5 +1,5 @@
 import { app, Menu, type MenuItemConstructorOptions } from 'electron'
-import { MARKETING_URL } from '../shared/channels'
+import { MARKETING_URL } from '../shared/crew-cubed-brand'
 import { devToolsAllowed } from './identity'
 import { brandName, t, underBrand } from './messages'
 import { quickAskMenuAccelerator } from './quick-ask'

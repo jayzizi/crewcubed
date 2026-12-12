@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslations } from 'use-intl'
 import { mount } from './mount'
 import { ShellFrame } from './ShellFrame'
-import { RELEASES_URL } from '../../shared/channels'
+import { RELEASES_URL } from '../../shared/crew-cubed-brand'
 import { shellLocal } from './shell-local'
 
 const RETRY_EVERY_MS = 5000

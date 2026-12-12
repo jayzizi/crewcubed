@@ -83,7 +83,7 @@ describe('screen control on this Mac', () => {
 
     it('refuses with the reason: a missing permission, a locked or sleeping screen', async () => {
         const accessibility = await failure(setup({ permissions: { accessibility: false } }).controller.handle('c1', 'screen.begin', { windowId: '42', coworker: JULIA }))
-        expect([accessibility.code, accessibility.message]).toEqual(['permission', 'Accessibility is off for Crew Cubed Dev on this Mac.'])
+        expect([accessibility.code, accessibility.message]).toEqual(['permission', `Accessibility is off for ${__RERUN_PRODUCT_NAME__} on this Mac.`])
         expect((await failure(setup({ state: { locked: true } }).controller.handle('c1', 'screen.begin', { windowId: '42', coworker: JULIA }))).code).toBe('locked')
         expect((await failure(setup({ state: { displayAsleep: true } }).controller.handle('c1', 'screen.begin', { windowId: '42', coworker: JULIA }))).code).toBe('asleep')
         expect((await failure(setup().controller.handle('c1', 'screen.begin', { windowId: '99', coworker: JULIA }))).code).toBe('not_found')

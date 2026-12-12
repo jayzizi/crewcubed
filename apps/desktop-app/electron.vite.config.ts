@@ -3,6 +3,7 @@ import { resolve } from 'node:path'
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'electron-vite'
+import './crew-cubed-build-env.apply' // [CREW-CUBED] Crew Cubed's build variables, before build-config reads them
 import { buildDefines } from './build-config'
 
 // Three bundles: the main process (ESM), the preload (CommonJS, because a sandboxed preload is run as

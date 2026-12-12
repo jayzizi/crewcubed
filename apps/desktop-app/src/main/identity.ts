@@ -1,5 +1,5 @@
 import { app } from 'electron'
-import { channelSchemes } from '../shared/channels'
+import { channelSchemes } from '../shared/crew-cubed-brand'
 import {
     DESKTOP_SHELL_API_VERSION,
     desktopShellUserAgentToken,
