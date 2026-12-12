@@ -35,7 +35,14 @@ const BRAND_RULES = [
     ['apps/mobile/app.json', /"package": "com\.crewcubed\.app"/, 'the Android package is com.crewcubed.app'],
     ['apps/mobile/eas.json', /"EXPO_PUBLIC_API_URL": "https:\/\/app\.crewcubed\.com"/, 'mobile builds talk to app.crewcubed.com'],
     ['apps/mobile/src/config/brand.ts', /BRAND_NAME = 'Crew Cubed'/, 'the mobile brand name is Crew Cubed'],
+    // Kept out of Rerun's own files (docs/crew-cubed/patch-surface.md): each needs its one hook to stay.
+    ['apps/desktop-app/src/shared/messages.ts', /renameRerun\(/, "the desktop texts rename Rerun's leftover names (shared/crew-cubed-messages.ts)"],
+    ['apps/mobile/src/i18n/messages.ts', /withCrewCubedTexts\('en'/, 'the mobile app carries the Crew Cubed texts (config/crew-cubed-messages.ts)'],
+    ['apps/mobile/app.config.ts', /\.\/crew-cubed\/locales\//, 'the iOS permission prompts come from apps/mobile/crew-cubed/locales'],
 ]
+
+// Crew Cubed's own copies of files Rerun ships with its name in them: none may say Rerun.
+const NO_RERUN_DIRS = ['apps/mobile/crew-cubed/locales']
 
 const BRAND_BANS = [
     ['apps/desktop-app/electron-builder.config.ts', /downloads\.rerun\.build\/desktop/, "the desktop build publishes to Rerun's update server"],
@@ -117,6 +124,11 @@ function brandProblems() {
     for (const [file, pattern, meaning] of BRAND_BANS) {
         const text = read(file)
         if (text !== null && pattern.test(text)) problems.push(`${file}: ${meaning}`)
+    }
+    for (const dir of NO_RERUN_DIRS) {
+        const path = join(ROOT, dir)
+        if (!existsSync(path)) problems.push(`${dir} is gone`)
+        else for (const name of readdirSync(path)) if (/rerun/i.test(read(`${dir}/${name}`) ?? '')) problems.push(`${dir}/${name} names Rerun`)
     }
     // With Crew Campus taken out, no marked line may be left behind.
     const present = campusPresent()

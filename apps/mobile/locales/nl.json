@@ -1,7 +1,7 @@
 {
     "ios": {
-        "NSPhotoLibraryUsageDescription": "Crew Cubed gebruikt je fotobibliotheek om foto's aan een bericht toe te voegen.",
-        "NSCameraUsageDescription": "Crew Cubed gebruikt de camera om een foto aan een bericht toe te voegen.",
-        "NSMicrophoneUsageDescription": "Crew Cubed gebruikt de microfoon om spraakberichten op te nemen."
+        "NSPhotoLibraryUsageDescription": "Rerun gebruikt je fotobibliotheek om foto's aan een bericht toe te voegen.",
+        "NSCameraUsageDescription": "Rerun gebruikt de camera om een foto aan een bericht toe te voegen.",
+        "NSMicrophoneUsageDescription": "Rerun gebruikt de microfoon om spraakberichten op te nemen."
     }
 }

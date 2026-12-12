@@ -216,8 +216,6 @@
             "green": "Verde",
             "teal": "Verde-albăstrui",
             "graphite": "Grafit"
-        },
-        "cubeHint": "Fiecare coleg poartă unul dintre agenții noștri cub. Ca să-i dai altul, deschide Crew Cubed pe web, apoi Aspectul acestui coleg.",
-        "openWeb": "Deschide pe web"
+        }
     }
 }

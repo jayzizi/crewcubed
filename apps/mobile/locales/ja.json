@@ -1,7 +1,7 @@
 {
     "ios": {
-        "NSPhotoLibraryUsageDescription": "Crew Cubedはメッセージに写真を添付するために写真ライブラリを使用します。",
-        "NSCameraUsageDescription": "Crew Cubedはメッセージに写真を添付するためにカメラを使用します。",
-        "NSMicrophoneUsageDescription": "Crew Cubedはボイスメッセージを録音するためにマイクを使用します。"
+        "NSPhotoLibraryUsageDescription": "Rerunはメッセージに写真を添付するために写真ライブラリを使用します。",
+        "NSCameraUsageDescription": "Rerunはメッセージに写真を添付するためにカメラを使用します。",
+        "NSMicrophoneUsageDescription": "Rerunはボイスメッセージを録音するためにマイクを使用します。"
     }
 }

@@ -1,0 +1,114 @@
+<!-- [CREW-CUBED] The Crew Cubed version of apps/docs/desktop-app.mdx. apps/docs is Rerun's docs site and Crew Cubed does not publish it. -->
+
+---
+title: "Desktop app"
+description: "Crew Cubed for macOS, Windows and Linux, with notifications, a menu bar or tray icon and Quick ask."
+---
+
+import { Shot } from '/snippets/media.jsx'
+
+The desktop app is Crew Cubed in a window of its own. It opens [app.crewcubed.com](https://app.crewcubed.com). Everything you see inside the window is that app, updated at the same time as the site, plus what a browser tab cannot do. AGPL-3.0. Based on Rerun.
+
+## Install
+
+Download Crew Cubed from the [GitHub releases](https://github.com/jayzizi/crewcubed/releases) (`desktop-v*`). The app updates itself from those releases: when a new version is ready, a message offers to restart.
+
+- **macOS** 13 or later: take the `.dmg` for your Mac's chip (Apple Silicon or Intel, shown in **Apple menu > About This Mac**), open it and drag **Crew Cubed** to your **Applications** folder.
+- **Windows** 10 or later, in beta: run the installer for your PC (x64, or Arm on a Windows on Arm PC). The Windows app is not signed yet, so Windows may show **Windows protected your PC**: click **More info**, then **Run anyway**.
+- **Linux** x64: the AppImage runs on most distributions and updates itself (make it executable, then open it). A `.deb` and a `.rpm` are there too.
+
+## Sign in
+
+Click **Sign in with Google** or **Sign in with Apple**. Your browser opens on Crew Cubed and asks you to confirm the account: click **Continue**, and the app signs in on its own.
+
+If the app does not open by itself, the browser shows a code. In the app, click **Paste a code instead**, paste it, and click **Sign in**. The code works once, for two minutes.
+
+You can also sign in with an email code or your phone number, right in the app.
+
+## What the app adds
+
+- **Notifications** from your coworkers as soon as you are in another app. Click one to open the conversation.
+- **What waits for you on the app icon**: a count on the Dock icon on a Mac, a dot on the taskbar icon on Windows. It counts what your inbox shows: under **Only when I am needed** in your [notification settings](/agents/human-in-the-loop#choose-what-reaches-you), the requests and mentions, not the runs that finished. The app also keeps an icon in the menu bar on a Mac, in the notification area on Windows and Linux.
+- **Quick ask**: press <kbd>⌘</kbd> <kbd>⇧</kbd> <kbd>Space</kbd> (<kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>Space</kbd> on Windows and Linux) from any app, type a question for your Chief of Staff, press <kbd>Enter</kbd>. The app opens on the answer. Rather talk? Hold <kbd>Space</kbd> in the empty field, ask your question out loud and let go: it is sent as soon as it is written out. Or press <kbd>⌥</kbd> <kbd>⇧</kbd> <kbd>Space</kbd> (<kbd>Alt</kbd> <kbd>Shift</kbd> <kbd>Space</kbd> on Windows and Linux) from any app: Quick ask opens listening, press the shortcut again or <kbd>Enter</kbd> to send, <kbd>Esc</kbd> to cancel. You can pick another shortcut in the settings. In a workspace run by an [organization](/organizations), which has no Chief of Staff, the window says Quick ask is not available there and keeps what you typed.
+- **The coworker dock**: once you have a coworker, a small bar on the right edge of the screen, above every app and on every desktop, with your Chief of Staff at the top and one buddy per coworker, wearing the look you gave it on the board. Each buddy shows whether its coworker is working, waiting for an answer, failed or at rest. A number on a buddy counts what it has for you: an answer you have not read, a question, an approval; it turns red when the coworker failed. When a coworker finishes, asks a question, needs your go or gets stuck, a bubble with what it said shows next to its buddy for a few seconds; point at it to keep it. Under **Only when I am needed** in your [notification settings](/agents/human-in-the-loop#choose-what-reaches-you), a finished run neither counts on its buddy nor brings up a bubble. Click a buddy, your Chief of Staff included, to chat with it right there: a card opens beside the dock on your latest conversation with it. Write and press Enter, the reply shows in the card, and you go on from there without the Rerun window coming up. When the coworker asks you a question or needs your go, the card shows it under the conversation: answer there, and its reply comes in the card. The buttons at the top of the card list your other conversations with it, start a new one, and **Open in Rerun** opens the conversation in the app. The bell at the top of the card wears a red dot when the coworker left you notes: click it to list them, the arrow takes you back to the conversation. Click a bubble to read its note on the spot, or the inbox button under the grip for everyone's. From a note you answer a question, approve or decline, reply to a finished run or mark it as read, without leaving the app you are in. A note answered in the Rerun window, or by a teammate, closes on its own and the card goes back to the list. Click **+** to create a coworker. Drag a buddy up or down to change the order. Right-click a buddy to hide it from the dock; it stays in the app, and **Show in Dock** in the same menu brings it back. A new coworker shows in the dock until you hide it. The order and the hidden coworkers are kept on this computer, for each workspace, and do not change the order of the sidebar. Drag the grip at the top along the edge, or to the other side of the screen; double-click it to fold the dock into a tab. Point at the dock and drag the short line that shows above or below it to set how tall the dock may grow: past that, its coworkers scroll. Double-click that line to let it grow with them again. When coworkers that wait for you are scrolled out of sight, a small count on the top or bottom edge of the dock says how many; click it to scroll to the nearest one. Right-click the dock to fold it, move it to the other edge or hide it.
+- **The island in the notch**, on a Mac: a black shape around the notch at the top of a MacBook's screen, above every app and over full-screen apps. At rest it shows the buddies of the coworkers at work on the left, and on the right how many of them wait for you, or a pulsing dot while one works. Point at it and it opens: one line per coworker at work, waiting or stuck (three at most), with what it is doing and for how long, and **Ask the Chief of Staff**, which opens Quick ask. Click a line to open that coworker's conversation in Rerun. When a coworker needs your go or asks a question with a few options, the island opens on its own: click **Allow** or **Deny**, or an option, and the coworker gets your answer without the Rerun window coming up. While the pointer is over it, <kbd>⌘</kbd> <kbd>Y</kbd> allows, <kbd>⌘</kbd> <kbd>N</kbd> denies and <kbd>⌘</kbd> <kbd>1</kbd> to <kbd>⌘</kbd> <kbd>3</kbd> pick an option. A request it cannot answer there (several questions, a password, an app to connect) shows **Open in Rerun**. When a coworker finishes a task, the island says so for a few seconds: click it to open the conversation. A short sound plays when a request comes in and when a task ends. The island never takes the keyboard from the app you are in, and outside its shape your clicks reach the menu bar. On a screen without a notch (an older Mac, an external display only), it is a small bar floating at the top center of the main screen.
+- **Open from your email**: in a browser where you signed the app in, Crew Cubed offers to open the page in the app.
+- **Links in Rerun**: a link to another site opens in your browser. Pick **In Rerun** under **Open links** in the settings to open it in the app instead, over the conversation, with back, forward, reload, **Copy link** and **Open in browser**. Press <kbd>Esc</kbd> or click the cross to come back. Pages there are kept apart from your Rerun account, and signing in to an app (Gmail, Slack…) still goes through your browser.
+- **More than one window**: **File** > **New Window**.
+- **Link this computer**: your coworkers run commands, use files and start long jobs on it, each time with your yes. On a Mac or a Windows PC, a coworker can also use one window of your screen, your own Chrome already signed in for instance, once you turn **Screen control** on (on a Mac, also allow Screen Recording and Accessibility). See [Computers](/computers#let-a-coworker-use-a-window).
+
+<Shot src="/images/desktop-app/quick-ask" alt="The Quick ask window over another app, with a question for the Chief of Staff typed in" />
+
+On a Mac, closing the window keeps Crew Cubed running, so notifications still arrive: quit from the menu bar icon or with <kbd>⌘</kbd> <kbd>Q</kbd>. On Windows and Linux, closing the window leaves Crew Cubed in the notification area while **Keep running when closed** is on, which it is by default. Quit from its icon.
+
+## Settings
+
+Open the workspace pill, then your name at the foot of the menu, then **Preferences**. **Desktop app** is its last section:
+
+- **Open at login** starts Crew Cubed with your computer, in the menu bar or the notification area.
+- **Quick ask** shows its shortcut. Click it and press the keys you want instead: the shortcut needs <kbd>⌘</kbd>, <kbd>⌥</kbd> or <kbd>⌃</kbd> (<kbd>Ctrl</kbd> or <kbd>Alt</kbd> on Windows and Linux), and keys the system or another app already uses are refused. Press <kbd>Esc</kbd> to keep the current one, or <kbd>⌫</kbd> to turn Quick ask off; record a shortcut again to turn it back on.
+- On a Mac and on Windows, the shortcut can also be <kbd>⌃</kbd> (<kbd>Ctrl</kbd>) tapped twice: click the shortcut and tap the key twice. A single <kbd>Ctrl</kbd>, or <kbd>Ctrl</kbd> with another key, does nothing. On a Mac, Rerun needs **Accessibility** to see it from other apps: the Mac asks for it, allow Rerun in **System Settings** > **Privacy & Security** > **Accessibility**, then record it again. While Rerun's window is in front, <kbd>Ctrl</kbd> tapped twice goes to the Chief of Staff's field there instead (see [Chief of Staff](/chief-of-staff)).
+- **Voice quick ask** is the shortcut that opens Quick ask listening, changed or turned off the same way.
+- **Coworker dock** shows or hides the dock of coworkers on the edge of the screen. It is on by default.
+- **Island in the notch**, on a Mac, shows or hides the island at the top of the screen. It is on by default, and also in the menu of the menu bar icon.
+- **Island sounds**, on a Mac, turns the island's sounds on or off. They are on by default.
+- **Open links** picks where a link to another site opens: **In your browser**, the default, or **In Rerun**.
+- **Keep running when closed**, on Windows and Linux: closing the window leaves Crew Cubed in the notification area, so notifications still arrive. Turn it off to quit when you close the window.
+- **Updates** shows the version and checks for a new one.
+- **This computer** links this computer to your workspace, or shows it linked, with **Pause**, **Screen control** (Mac and Windows) and **Unlink this computer**. See [Computers](/computers).
+
+<Shot src="/images/desktop-app/desktop-settings" alt="The Desktop app tab of the account: this computer linked to Acme Studio, Open at login, the Quick ask shortcuts, the coworker dock and Open links" />
+
+In a workspace run by an [organization](/organizations), the app's menus, its tray and these settings say the organization's name instead of Rerun, and the **Help** menu is gone. The system still lists the app as Rerun, in its settings and its permissions.
+
+## Your own server
+
+The app opens Crew Cubed. It also works with another server. Click **Change Server…** (in the **Crew Cubed** menu on a Mac, in the **File** menu on Windows and Linux), or **Use another Rerun server** on the sign-in screen, and enter the address of your server. **Use Crew Cubed** brings you back to [app.crewcubed.com](https://app.crewcubed.com). See [Desktop app](/self-host/desktop).
+
+## Other apps
+
+Crew Cubed also runs in your browser, and in the [iPhone app](/iphone-app).
+
+
+---
+
+<!-- apps/docs/self-host/desktop.mdx -->
+
+---
+title: "Desktop app"
+description: "Use the Crew Cubed desktop app with your own install."
+---
+
+The Crew Cubed desktop app opens [app.crewcubed.com](https://app.crewcubed.com). It can also load your own install. It shows that install's pages, so it follows your updates without a new download. AGPL-3.0. Based on Rerun.
+
+## Connect
+
+<Steps>
+  <Step title="Open the app">
+    Install Crew Cubed from the [GitHub releases](https://github.com/jayzizi/crewcubed/releases) and open it. Under the sign-in methods, click **Use another Rerun server**. Later, the **Change Server…** menu item does the same.
+  </Step>
+  <Step title="Type your address">
+    Type the address you open the app at in a browser, for example `app.crewcubed.com`, then click **Connect**. The app checks that the address is an install that serves its version, then opens on it.
+  </Step>
+  <Step title="Sign in">
+    Sign in as you do in a browser. Google and Apple go through your browser, see [Desktop app](/desktop-app#sign-in).
+  </Step>
+</Steps>
+
+Each server keeps its own session: moving to another server and back does not sign you out of either. **Use Crew Cubed** on the same screen goes back to [app.crewcubed.com](https://app.crewcubed.com).
+
+## What the app needs from your install
+
+- **`https://`** on the internet. Plain `http://` only works for an install on the same computer: the app warns you otherwise.
+- **`GET /api/desktop/config`**, which every recent install answers. If **Connect** says the address is not a Crew Cubed server, update your install.
+- **`DESKTOP_MIN_SHELL_VERSION`** (optional): the oldest app version your install accepts. Older apps update before they open anything.
+
+## Build it yourself
+
+The app lives in `apps/desktop-app` of the repository. A build from the sources opens on [app.crewcubed.com](https://app.crewcubed.com), unless you set another address:
+
+```bash
+RERUN_DESKTOP_DEFAULT_URL=https://app.example.com pnpm --filter rerun-desktop package
+```
+
+The build is unsigned until `CSC_LINK` (and, on macOS, the Apple notarization secrets) are set. Updates publish to GitHub Releases of this repository. See `apps/desktop-app/README.md`.

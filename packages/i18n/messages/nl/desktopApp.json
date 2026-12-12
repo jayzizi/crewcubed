@@ -76,15 +76,15 @@
     },
     "server": {
         "title": "Verbinden met je server",
-        "description": "Vul het adres in van de {brand}-server die je gebruikt.",
+        "description": "Vul het adres in van de Rerun-server die je gebruikt.",
         "label": "Serveradres",
         "connect": "Verbinden",
-        "invalid": "Vul een adres in zoals app.crewcubed.com.",
+        "invalid": "Vul een adres in zoals rerun.example.com.",
         "unreachable": "Op dit adres reageerde niets.",
-        "notRerun": "Dit adres is geen {brand}-server.",
+        "notRerun": "Dit adres is geen Rerun-server.",
         "tooOld": "Deze server heeft versie {version} van de app of nieuwer nodig.",
         "insecure": "Dit adres is niet versleuteld. Gebruik https://, tenzij de server op deze computer draait.",
-        "useRerunCloud": "{brand} gebruiken",
+        "useRerunCloud": "Rerun Cloud gebruiken",
         "cancel": "Annuleren"
     },
     "updates": {

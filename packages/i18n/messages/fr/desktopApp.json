@@ -76,15 +76,15 @@
     },
     "server": {
         "title": "Connectez-vous à votre serveur",
-        "description": "Saisissez l’adresse du serveur {brand} que vous utilisez.",
+        "description": "Saisissez l’adresse du serveur Rerun que vous utilisez.",
         "label": "Adresse du serveur",
         "connect": "Se connecter",
-        "invalid": "Saisissez une adresse comme app.crewcubed.com.",
+        "invalid": "Saisissez une adresse comme rerun.example.com.",
         "unreachable": "Rien ne répond à cette adresse.",
-        "notRerun": "Cette adresse n’est pas un serveur {brand}.",
+        "notRerun": "Cette adresse n’est pas un serveur Rerun.",
         "tooOld": "Ce serveur demande la version {version} de l’app ou plus récente.",
         "insecure": "Cette adresse n’est pas chiffrée. Utilisez https:// sauf si le serveur tourne sur cet ordinateur.",
-        "useRerunCloud": "Utiliser {brand}",
+        "useRerunCloud": "Utiliser Rerun Cloud",
         "cancel": "Annuler"
     },
     "updates": {

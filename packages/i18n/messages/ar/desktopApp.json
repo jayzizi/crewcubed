@@ -76,15 +76,15 @@
     },
     "server": {
         "title": "اتصل بخادمك",
-        "description": "أدخل عنوان خادم {brand} الذي تستخدمه.",
+        "description": "أدخل عنوان خادم Rerun الذي تستخدمه.",
         "label": "عنوان الخادم",
         "connect": "اتصال",
-        "invalid": "أدخل عنوانًا مثل app.crewcubed.com.",
+        "invalid": "أدخل عنوانًا مثل rerun.example.com.",
         "unreachable": "لم يستجب أي شيء على هذا العنوان.",
-        "notRerun": "هذا العنوان ليس خادم {brand}.",
+        "notRerun": "هذا العنوان ليس خادم Rerun.",
         "tooOld": "يتطلّب هذا الخادم الإصدار {version} من التطبيق أو أحدث.",
         "insecure": "هذا العنوان غير مشفّر. استخدم https:// ما لم يكن الخادم يعمل على هذا الكمبيوتر.",
-        "useRerunCloud": "استخدم {brand}",
+        "useRerunCloud": "استخدم Rerun Cloud",
         "cancel": "إلغاء"
     },
     "updates": {
