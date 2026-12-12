@@ -197,7 +197,8 @@
             "title": "Your machine’s disk is {percent} full"
         },
         "disk": {
-            "body": "{used} of {total} GB used. Delete the files the coworkers no longer need."
+            "body": "{used} of {total} GB used. Delete the files the coworkers no longer need.",
+            "open": "Opens what fills the disk"
         }
     },
     "machineRecap": {
@@ -205,7 +206,56 @@
         "details": "in the last 24 h{count, plural, =0 {} one { · # task failed} other { · # tasks failed}}",
         "dismiss": "Dismiss"
     },
+    "rewind": {
+        "title": "Your Rewind {year} is ready",
+        "body": "The story of your team's year, in about a minute.",
+        "dismiss": "Hide",
+        "failed": "We could not open your Rewind.",
+        "publicTitle": "Make your Rewind public?",
+        "publicBody": "Anyone with the link sees the story of your year: hours, runs, coworkers and apps. The memory of the year stays private. You can turn the link off at any time.",
+        "publicConfirm": "Make public",
+        "cancel": "Cancel",
+        "shareFailed": "The link could not be updated. Try again.",
+        "downloadFailed": "The card could not be made. Try again."
+    },
     "split": {
         "pick": "Pick a coworker on the left."
+    },
+    "machineState": {
+        "backup": {
+            "title": "Nightly backup in progress",
+            "description": "Your coworkers sleep while their data is saved."
+        },
+        "updating": {
+            "title": "Updating your machine",
+            "description": "Your coworkers get the latest engine."
+        },
+        "restarting": {
+            "title": "Restarting your machine",
+            "description": "Your coworkers wake up in a moment."
+        },
+        "archived": {
+            "title": "Your machine is archived",
+            "description": "Your coworkers and their data are kept safe."
+        },
+        "restoring": {
+            "title": "Reactivating your machine",
+            "description": "Your data comes back, then your coworkers wake up."
+        },
+        "back": {
+            "title": "Your machine is back",
+            "description": "Your coworkers are awake again."
+        },
+        "eta": "Back in about {minutes, plural, one {# minute} other {# minutes}}",
+        "etaSoon": "Back in a moment",
+        "etaUnknown": "Back within minutes",
+        "tile": {
+            "backup": "Asleep during the backup",
+            "updating": "Asleep during the update",
+            "restarting": "Waking up after the restart",
+            "archived": "Archived with the machine",
+            "restoring": "Waking up"
+        },
+        "composer": "You can send your message once the machine is back."
     }
 }

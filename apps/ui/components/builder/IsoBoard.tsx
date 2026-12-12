@@ -33,8 +33,9 @@ import { boxContainerFor, boxTileFor, emptyBoardOffersBox, placementNeedsBoxFirs
 import { flushCamera, readCamera, writeCamera } from '@/lib/camera-storage'
 import { attentionCountByAgent } from '@/lib/board/attention'
 import { useNextRuns } from '@/hooks/useNextRuns'
-import { useUnseenGroups } from '@/hooks/useUnseenGroups'
+import { useCountedUnseenGroups, useCountedUnseenRuns } from '@/hooks/useUnseenGroups'
 import { wasOpenedHere } from '@/hooks/useSessionTabs'
+import { openFromNumber } from '@/lib/notifications/open-inbox-item'
 import { useUnseenRunsStore } from '@/stores/unseen-runs.store'
 import { containerFromSpace, linksFromSessions, tileFromAgent } from '@/lib/board/iso-adapter'
 import { useKitTranslations } from '@rerun/ui/locale'
@@ -140,10 +141,6 @@ export function IsoBoard({ onRequestRecruitAgent, onRequestBoxAgent, initialSpac
     // screen until the real ones arrive.
     const placingFromQueue = !!placement && !placement.installing
     const placing = placingFromQueue || !!placingAgentId
-    // The sandbox is not an onboarding: its engine is assigned automatically (useEnsureSandboxSpace).
-    // Until it lands, show the assignment in progress instead of the "recruit your first agent" path,
-    // which would end on the paywall.
-    const isSandbox = workspace?.is_sandbox === true
     // A parked template (shared link) replaces the "recruit your first agent" promise with what will
     // actually land, while waiting and while loading.
     const parkedTitle = pendingTemplate ? clampLabel(pendingTemplate.title) : null
@@ -153,7 +150,7 @@ export function IsoBoard({ onRequestRecruitAgent, onRequestBoxAgent, initialSpac
     // their ghost, like an onboarded account whose Box was deleted: the placeholder is its only way
     // to the library.
     const guidedByForeman = foremanFunnel === 'unknown' && !workspace?.onboarded_at
-    const emptyOnboardingBoard = !memberWithoutBox && !isSandbox && guidedByForeman && !startingFirstAgent && !placing && !parkedTitle
+    const emptyOnboardingBoard = !memberWithoutBox && guidedByForeman && !startingFirstAgent && !placing && !parkedTitle
     // What the company search finds, laid over the board while it only has the preview to show. The
     // full exploration is read again only once the welcome card is rendered and the account created:
     // before that, the card's stream feeds the same cards.
@@ -168,7 +165,7 @@ export function IsoBoard({ onRequestRecruitAgent, onRequestBoxAgent, initialSpac
     const agentIdeas = useAgentIdeas()
     const industry = useOnboardingIndustry()
     const tSuggestions = useTranslations('agentSuggestions')
-    const invitesAgents = hydrated && !!workspace && createCoworkers && !isSandbox && !needsMachineReason && !guidedByForeman && !startingFirstAgent && !placement && !placingAgentId && mode !== 'space'
+    const invitesAgents = hydrated && !!workspace && createCoworkers && !needsMachineReason && !guidedByForeman && !startingFirstAgent && !placement && !placingAgentId && mode !== 'space'
     const boxInvites = useMemo(() => {
         const invites = new Map<string, Pick<Container, 'cta' | 'ctaExamples'>>()
         if (!invitesAgents) return invites
@@ -193,19 +190,15 @@ export function IsoBoard({ onRequestRecruitAgent, onRequestBoxAgent, initialSpac
                 ? emptyOnboardingBoard
                     ? []
                     : [
-                          isSandbox
-                              ? workspaceAccess === 'paused'
-                                  ? { ...PLACEHOLDER_CONTAINER, variant: 'default' as const, placeholderLabel: undefined }
-                                  : { ...PLACEHOLDER_CONTAINER, variant: 'loading' as const, placeholderLabel: t('preparingSandbox') }
-                              : startingFirstAgent
-                                ? { ...PLACEHOLDER_CONTAINER, variant: 'loading' as const, placeholderLabel: parkedTitle ? t('settingUpTemplate', { title: parkedTitle }) : t('settingUpCoworker') }
-                                : placing
-                                  ? { ...PLACEHOLDER_CONTAINER, variant: 'default' as const, placeholderLabel: undefined, readOnly: memberWithoutBox }
-                                  : parkedTitle
-                                    ? { ...PLACEHOLDER_CONTAINER, placeholderLabel: t('installTemplate', { title: parkedTitle }) }
-                                    : !createCoworkers
-                                      ? { ...PLACEHOLDER_CONTAINER, variant: 'default' as const, placeholderLabel: undefined, readOnly: true }
-                                      : memberWithoutBox
+                          startingFirstAgent
+                              ? { ...PLACEHOLDER_CONTAINER, variant: 'loading' as const, placeholderLabel: parkedTitle ? t('settingUpTemplate', { title: parkedTitle }) : t('settingUpCoworker') }
+                              : placing
+                                ? { ...PLACEHOLDER_CONTAINER, variant: 'default' as const, placeholderLabel: undefined, readOnly: memberWithoutBox }
+                                : parkedTitle
+                                  ? { ...PLACEHOLDER_CONTAINER, placeholderLabel: t('installTemplate', { title: parkedTitle }) }
+                                  : !createCoworkers
+                                    ? { ...PLACEHOLDER_CONTAINER, variant: 'default' as const, placeholderLabel: undefined, readOnly: true }
+                                    : memberWithoutBox
                                       ? { ...MEMBER_PLACEHOLDER_CONTAINER, placeholderLabel: t('createBox') }
                                       : { ...PLACEHOLDER_CONTAINER, placeholderLabel: t('recruitFirst') },
                       ]
@@ -216,7 +209,7 @@ export function IsoBoard({ onRequestRecruitAgent, onRequestBoxAgent, initialSpac
                       const numbered = number ? { ...container, label: t('numberedBox', { number, name: container.label ?? '' }) } : container
                       return boxContainerFor(invite ? { ...numbered, ...invite } : numbered, manageableSpaceIds.has(space.id), tErrors('boxManagerOnly'))
                   }),
-        [showPlaceholder, emptyOnboardingBoard, isSandbox, workspaceAccess, startingFirstAgent, placing, parkedTitle, memberWithoutBox, createCoworkers, realSpaces, boxInvites, shortcutNumbers, manageableSpaceIds, t, tKit, tErrors]
+        [showPlaceholder, emptyOnboardingBoard, startingFirstAgent, placing, parkedTitle, memberWithoutBox, createCoworkers, realSpaces, boxInvites, shortcutNumbers, manageableSpaceIds, t, tKit, tErrors]
     )
     const containers = boardContainers
 
@@ -233,31 +226,33 @@ export function IsoBoard({ onRequestRecruitAgent, onRequestBoxAgent, initialSpac
         const foreman = useForemanStore.getState()
         if (foreman.open) foreman.close()
     }, [belowMd, guidedByForeman])
-    const unseenGroups = useUnseenGroups()
+    const unseenGroups = useCountedUnseenGroups()
+    const unseenRuns = useCountedUnseenRuns()
     // A coworker opened in this browser before comes back on the conversation left on screen, its
-    // results still counted on its badge. Only the first time does it open on the newest result:
-    // opening it is what marks it read, and the runs of the same scheduled task go with it.
+    // results still counted on its badge. Only the first time does it open on the newest result, which
+    // opening marks read; a routine's or a webhook's opens General instead.
     const handleTileSelect = useCallback(
         (id: string | null) => {
             dismissForemanSheet()
-            const latest = id ? unseenGroups.find(group => group.agentId === id) : undefined
-            if (!id || !latest || wasOpenedHere(id)) {
+            if (!id || wasOpenedHere(id) || !unseenRuns.some(run => run.agent_id === id)) {
                 selectAgent(id)
                 return
             }
             const board = useBoardStore.getState()
             board.openAgentChat(id)
-            board.setPendingOpenSession({ agentId: id, sessionId: latest.latestSessionId, runId: null })
-            void useUnseenRunsStore.getState().markSeen(latest.sessionIds)
+            const newest = openFromNumber(id, unseenRuns, () => board.showAgentGeneral(id))
+            if (!newest) return
+            board.setPendingOpenSession({ agentId: id, sessionId: newest.session_id, runId: null })
+            void useUnseenRunsStore.getState().markSeen([newest.session_id])
         },
-        [dismissForemanSheet, selectAgent, unseenGroups]
+        [dismissForemanSheet, selectAgent, unseenRuns]
     )
 
     const handleSelectSpace = useCallback(
         (id: string | null) => {
             dismissForemanSheet()
             if (id === PLACEHOLDER_ID) {
-                if (startingFirstAgent || isSandbox) return
+                if (startingFirstAgent) return
                 // Parked template (the paywall was closed): resume the chain, otherwise the wizard
                 // would overwrite it and the user would get no feedback.
                 if (pendingTemplate) {
@@ -274,7 +269,7 @@ export function IsoBoard({ onRequestRecruitAgent, onRequestBoxAgent, initialSpac
             selectSpace(id)
             if (id && boxInvites.has(id) && manageableSpaceIds.has(id)) onRequestBoxAgent?.(id)
         },
-        [dismissForemanSheet, startingFirstAgent, isSandbox, pendingTemplate, resumePendingStart, memberWithoutBox, onRequestRecruitAgent, selectSpace, boxInvites, manageableSpaceIds, onRequestBoxAgent]
+        [dismissForemanSheet, startingFirstAgent, pendingTemplate, resumePendingStart, memberWithoutBox, onRequestRecruitAgent, selectSpace, boxInvites, manageableSpaceIds, onRequestBoxAgent]
     )
 
     // The prompt typed in the landing hero composer, `?prompt=<text>`: it becomes the agent's first
@@ -293,9 +288,7 @@ export function IsoBoard({ onRequestRecruitAgent, onRequestBoxAgent, initialSpac
         if (!prompt || heroPromptStarted.current || !workspace || !showPlaceholder) return
         if (hasPendingStart(useOnboardingStore.getState())) return
         heroPromptStarted.current = true
-        // The sandbox has no onboarding (useEnsureSandboxSpace gives it its engine on its own), so
-        // nobody would come to pick up a marker set there.
-        const foremanTakesOver = !workspace.is_sandbox && !workspace.onboarded_at
+        const foremanTakesOver = !workspace.onboarded_at
         void (async () => {
             const name = readHeroAgentName(searchParams) ?? (await nameAgentFromPromptAction(prompt))
             router.replace('/')
@@ -458,9 +451,9 @@ export function IsoBoard({ onRequestRecruitAgent, onRequestBoxAgent, initialSpac
     useEffect(() => flushCamera, [])
 
     // Adding a Box from a face of an existing Box. Closed during onboarding (the placeholder is not a
-    // real Box), in sandbox (the Box is placed on its own) and during an agent placement, when the
+    // real Box) and during an agent placement, when the
     // board is already telling something else.
-    const canAddSpace = !!workspace && createCoworkers && !isSandbox && !showPlaceholder && !placing
+    const canAddSpace = !!workspace && createCoworkers && !showPlaceholder && !placing
     const handleContainerAdd = useCallback((spaceId: string, side: ContainerSide) => setClaimTarget({ spaceId, side }), [])
     const handleContainerAddPreview = useCallback(
         (spaceId: string, side: ContainerSide) => {

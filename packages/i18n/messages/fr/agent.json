@@ -30,21 +30,24 @@
         "title": "Fils",
         "newThread": "Nouveau fil",
         "close": "Fermer",
-        "filters": {
-            "all": "Tous",
+        "places": {
+            "needsYou": "Pour vous",
             "chats": "Discussions",
-            "automations": "Automatisations",
-            "needs": "Pour vous"
+            "fromCoworkers": "Des coworkers",
+            "automations": "Automatisations"
         },
+        "search": "Rechercher des fils",
+        "noMatch": "Aucun fil ne correspond.",
         "markAllRead": {
             "title": "Tout marquer comme lu ?",
             "description": "{count, plural, one {# fil quittera} other {# fils quitteront}} cette liste. Les demandes qui attendent encore une réponse sont aussi effacées, sans réponse.",
             "confirm": "Tout marquer comme lu"
         },
         "emptyNeeds": "Rien ne vous attend.",
+        "emptyChats": "Aucune discussion pour l’instant.",
         "emptyThreads": "Aucun fil pour l’instant.",
-        "emptyAutomations": "Aucune exécution automatique pour l’instant.",
         "running": "En cours",
+        "notOpened": "Pas encore ouvert",
         "startedBy": "Lancé par {name}",
         "moreFor": "Plus d’actions pour {title}",
         "loadOlderFailed": "Impossible de charger les fils plus anciens. Réessayer",
@@ -99,13 +102,13 @@
             "monitoring": "Suivi",
             "logs": "Journaux",
             "settings": "Général",
-            "tools": "Capacités",
-            "setup": "Installation"
+            "tools": "Capacités"
         }
     },
     "openChatsTabs": {
         "closeTab": "Fermer {title}",
         "closeTabMenu": "Fermer l’onglet",
+        "closeOtherTabs": "Fermer les autres onglets",
         "newThread": "Nouveau fil",
         "general": "Général"
     },
@@ -629,6 +632,9 @@
         "loading": "Chargement",
         "empty": "Aucun modèle disponible",
         "workspaceDefault": "Par défaut du workspace",
+        "smartRouting": "Routage intelligent",
+        "smartRoutingLead": "Envoie chaque conversation au bon modèle",
+        "smartRoutingNoRoute": "Ajoutez d’abord une route dans Fournisseurs d’IA",
         "pinned": "Épinglés",
         "pin": "Épingler {model}",
         "unpin": "Désépingler {model}",
@@ -690,12 +696,27 @@
         "connected": "Connecté",
         "manage": "Gérer les connexions"
     },
+    "coworkerRoutes": {
+        "title": "Routes",
+        "workspaceRoutes": "Routes du workspace",
+        "ownRoutes": "Routes propres",
+        "followsReason": "Personnalisez pour changer les routes de ce coworker",
+        "customize": "Personnaliser",
+        "reset": "Utiliser les routes du workspace",
+        "editWorkspace": "Modifier les routes du workspace",
+        "full": "{max} routes au maximum"
+    },
     "runModelField": {
         "label": "Modèle",
         "placeholder": "Choisir un modèle",
         "coworkerDefault": "Par défaut du coworker",
         "coworkerDefaultWithModel": "Par défaut du coworker · {model}",
-        "current": "Actuel"
+        "current": "Actuel",
+        "smartRouting": "Routage intelligent",
+        "smartRoutingHint": "Choisit une route à l’enregistrement",
+        "smartRoutingRoute": "Routage intelligent → {route} ({model})",
+        "smartRoutingOther": "Routage intelligent → Tout le reste ({model})",
+        "smartRoutingNoRoute": "Ajoutez d’abord une route dans Fournisseurs d’IA"
     },
     "planLimitHint": {
         "windows": {
@@ -931,10 +952,6 @@
             "label": "Logs",
             "description": "Activité et logs d'exécution"
         },
-        "setup": {
-            "label": "Installation",
-            "description": "Ce que fait ce coworker la première fois qu'on l'installe"
-        },
         "settings": {
             "label": "Réglages",
             "description": "Configurer ce coworker"
@@ -959,10 +976,6 @@
             "updatePaymentToResume": "Mettez à jour votre paiement et {name} reprend exactement là où il s'est arrêté.",
             "updatePayment": "Mettre à jour le paiement",
             "subscribe": "S'abonner pour restaurer"
-        },
-        "sandboxArchived": {
-            "title": "{name} est archivé avec votre sandbox",
-            "requestReactivation": "Demandez une réactivation depuis le board et {name} reprend exactement là où il s'est arrêté."
         },
         "restoring": {
             "title": "{name} est en train de revenir",
@@ -1048,14 +1061,6 @@
     "agentPanelChat": {
         "notSetUp": "Ce coworker n'est pas encore configuré",
         "setUp": "Le configurer"
-    },
-    "agentPanelSetup": {
-        "unreachable": "Impossible de joindre le moteur de ce coworker.",
-        "saveFailed": "Échec de l'enregistrement",
-        "intro": "Une copie de cet agent arrive sur le compte de quelqu'un d'autre sans identifiants et sans rien de connecté. Ces instructions sont ce qu'il exécute, seul, la première fois que cette personne l'ouvre.",
-        "saved": "Enregistré",
-        "saving": "Enregistrement...",
-        "save": "Enregistrer"
     },
     "agentPanelSettings": {
         "unreachable": "Impossible de joindre le moteur de ce coworker.",
@@ -1207,12 +1212,21 @@
         "uploaded": "Votre image"
     },
     "agentPanelLogs": {
+        "routeOtherwise": "Tout le reste",
+        "routeWhy": "Routage intelligent, sûr à {confidence} %, sur {boundary}",
+        "routeBoundary": {
+            "first-message": "le premier message",
+            "compaction": "le premier message après un résumé",
+            "idle": "le premier message après une pause"
+        },
+        "routeUnsure": "Le routage intelligent n’a trouvé aucune route claire : modèle de secours",
+        "routeUnavailable": "Le routage intelligent n’a pas répondu : modèle de secours",
         "empty": {
             "title": "Aucune exécution pour l'instant",
             "description": "Chaque exécution de votre coworker est enregistrée ici : vous pouvez voir étape par étape ce qu'il a fait et pourquoi."
         },
         "tokens": "{total} tokens",
-        "tokensShort": "{total} tok",
+        "cacheWrite": "{total} écrits en cache",
         "stepCount": "{count, plural, one {# étape} other {# étapes}}",
         "step": "Étape {number}",
         "noSteps": "Aucune étape enregistrée pour cette exécution.",
@@ -1239,7 +1253,8 @@
             "contentPlaceholder": "L'utilisateur préfère des réponses concises.",
             "kindPlaceholder": "type (ex. préférence)",
             "tagsPlaceholder": "tags, séparés,par des virgules",
-            "save": "Enregistrer le souvenir"
+            "save": "Enregistrer le souvenir",
+            "tooLong": "{count, number} / {max, number} caractères. Découpez ce texte en plusieurs souvenirs."
         },
         "empty": {
             "noMatches": "Aucun résultat",

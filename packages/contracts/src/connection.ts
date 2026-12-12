@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { MAX_BOX_BACKUPS, RERUN_MODELS, boxDefaultModelSchema, providerSchema, type Provider } from './agent.js'
+import { NO_BOX_ROUTES, boxRoutesSchema } from './model-route.js'
 import { OPENCODE_DEFAULT_MODEL, isFreeOpencodeModel, providerModelSchema, type ProviderModel } from './opencode.js'
 import { OPENCODE_SNAPSHOT } from './opencode-snapshot.js'
 import { reasoningEffortSchema } from './reasoning-effort.js'
@@ -17,9 +18,10 @@ export const connectionConfigSchema = z.object({
     // The model ids this connection offers. Curation lives here rather than in the browser, so it
     // is shared by everyone on the box and survives a new device.
     models: z.array(z.string()).default([]),
-    // Where the requests go: an OpenRouter-compatible router of the user's own, or the endpoint of a
-    // `custom` connection, which has nowhere else to go. Empty falls back to openrouter.ai, and it has
-    // to be a valid member of the type since a PATCH cannot clear a field by sending `undefined`.
+    // Where the requests go: an OpenRouter-compatible router of the user's own, a regional OpenAI
+    // endpoint (`OPENAI_EU_BASE_URL`), or the endpoint of a `custom` connection, which has nowhere else
+    // to go. Empty falls back to the provider's own host, and it has to be a valid member of the type
+    // since a PATCH cannot clear a field by sending `undefined`.
     baseUrl: z.url().or(z.literal('')).optional(),
     // Model ids beyond the UI's curated catalog, typed by hand on an OpenRouter or custom connection.
     extraModels: z.array(z.string()).default([]),
@@ -67,6 +69,15 @@ export function planRings<W extends MeteredWindow>(windows: W[]): PlanRings<W> |
     if (!inner) return null
     const outer = session ? longest : null
     return { inner: inner.usedPercent, outer: outer?.usedPercent ?? null, windows: outer ? [inner, outer] : [inner] }
+}
+
+// The colour of a usage gauge, on the web and in the app: the brand, a warning from 75 %, an alarm from 90 %.
+export type PlanLimitTone = 'brand' | 'warning' | 'destructive'
+
+export function planLimitTone(usedPercent: number): PlanLimitTone {
+    if (usedPercent >= 90) return 'destructive'
+    if (usedPercent >= 75) return 'warning'
+    return 'brand'
 }
 
 // Where a subscription stands against its plan, as last reported by its own CLI. Named "limits"
@@ -159,6 +170,7 @@ export const connectionsListSchema = z.object({
     // Defaulted rather than required: an engine older than box defaults answers a list without it.
     default: boxDefaultModelSchema.nullable().default(null),
     backups: boxBackupsSchema.default(NO_BOX_BACKUPS),
+    routes: boxRoutesSchema.default(NO_BOX_ROUTES),
 })
 export type ConnectionsList = z.infer<typeof connectionsListSchema>
 
@@ -208,6 +220,11 @@ export type ConnectionUsage = z.infer<typeof connectionUsageSchema>
 // A delete never refuses over usage: it releases everything that named the connection first and
 // reports it here, so the UI can say what moved instead of asking the user to repoint it by hand.
 export const deleteConnectionResultSchema = z.object({ deleted: z.string(), released: connectionUsageSchema })
+
+// OpenAI's default host, and the one a project with European data residency is served from: such a
+// project's key is meant for the regional host, which keeps the request inside the region.
+export const OPENAI_DEFAULT_BASE_URL = 'https://api.openai.com/v1'
+export const OPENAI_EU_BASE_URL = 'https://eu.api.openai.com/v1'
 
 // The env var name each provider's credential is stored under, and the satellites written
 // alongside it by the OAuth flows. `rerun` has none: it is keyless.
@@ -287,8 +304,10 @@ export const DEFAULT_CONNECTION_MODELS: Record<z.infer<typeof providerSchema>, s
     ],
     // Claude Code's own picker, id for id. `[1m]` is how the CLI names the 1M-context variant of a
     // model whose default window is smaller; Fable, Opus 5/5.5, Sonnet 5.5 and Haiku 5.5 are 1M
-    // natively and take no suffix.
+    // natively and take no suffix. Sonnet 5.5 leads: on Opus, coworkers and their sub-coworkers spent
+    // a Pro plan's 5-hour limit in minutes (RER-988). Opus stays one pick away.
     claude: [
+        'claude-sonnet-5-5',
         'claude-opus-5-5',
         'claude-fable-5-2',
         'claude-fable-5-1',
@@ -297,7 +316,6 @@ export const DEFAULT_CONNECTION_MODELS: Record<z.infer<typeof providerSchema>, s
         'claude-opus-4-8[1m]',
         'claude-opus-4-7[1m]',
         'claude-opus-4-6[1m]',
-        'claude-sonnet-5-5',
         'claude-sonnet-5[1m]',
         'claude-sonnet-4-6[1m]',
         'claude-sonnet-4-6',
@@ -394,6 +412,10 @@ export const agentModelsSchema = z.object({
     // The models the caller pinned at the top of every picker of the workspace, in pinning order. Not
     // to be confused with `pinned`, the model set on the coworker.
     pinnedToTop: z.array(modelChoiceSchema).optional(),
+    // Smart routing: `on` when the coworker picks a route per conversation (`pinned` then holds the
+    // model it falls back to), `available` when the workspace has a route ready to pick. Absent from an
+    // older hub.
+    smartRouting: z.object({ on: z.boolean(), available: z.boolean() }).optional(),
 })
 export type AgentModels = z.infer<typeof agentModelsSchema>
 
@@ -430,6 +452,11 @@ export function withModelPin(pins: readonly ModelChoice[], { pinned, ...choice }
 
 // A pin, or both null to follow the box again.
 export const setAgentModelSchema = z.union([pinnedModelSchema, z.object({ connectionId: z.null(), model: z.null() })])
+
+// Smart routing on (the coworker keeps the model it falls back to), or off. Picking a model with
+// `setAgentModelSchema` also turns it off.
+export const setAgentSmartRoutingSchema = z.object({ on: z.boolean() })
+export type SetAgentSmartRoutingInput = z.infer<typeof setAgentSmartRoutingSchema>
 export type SetAgentModelInput = z.infer<typeof setAgentModelSchema>
 
 // The AI providers screen of the app, shaped by the hub with the web dialog's own rules (catalog,

@@ -30,21 +30,24 @@
         "title": "Hilos",
         "newThread": "Nuevo hilo",
         "close": "Cerrar",
-        "filters": {
-            "all": "Todos",
+        "places": {
+            "needsYou": "Te necesita",
             "chats": "Chats",
-            "automations": "Automatizaciones",
-            "needs": "Te necesita"
+            "fromCoworkers": "De coworkers",
+            "automations": "Automatizaciones"
         },
+        "search": "Buscar hilos",
+        "noMatch": "Ningún hilo coincide.",
         "markAllRead": {
             "title": "¿Marcar todo como leído?",
             "description": "{count, plural, one {# hilo saldrá} other {# hilos saldrán}} de esta lista. Las solicitudes que aún esperan respuesta también se borran, sin responderse.",
             "confirm": "Marcar todo como leído"
         },
         "emptyNeeds": "Nada te espera.",
+        "emptyChats": "Aún no hay chats.",
         "emptyThreads": "Aún no hay hilos.",
-        "emptyAutomations": "Aún no hay ejecuciones automáticas.",
         "running": "En curso",
+        "notOpened": "Aún sin abrir",
         "startedBy": "Iniciado por {name}",
         "moreFor": "Más opciones de {title}",
         "loadOlderFailed": "No se pudieron cargar los hilos anteriores. Reintentar",
@@ -99,13 +102,13 @@
             "monitoring": "Monitoreo",
             "logs": "Registros",
             "settings": "General",
-            "tools": "Capacidades",
-            "setup": "Instalación"
+            "tools": "Capacidades"
         }
     },
     "openChatsTabs": {
         "closeTab": "Cerrar {title}",
         "closeTabMenu": "Cerrar pestaña",
+        "closeOtherTabs": "Cerrar las demás pestañas",
         "newThread": "Nuevo hilo",
         "general": "General"
     },
@@ -629,6 +632,9 @@
         "loading": "Cargando",
         "empty": "No hay modelos disponibles",
         "workspaceDefault": "Predeterminado del workspace",
+        "smartRouting": "Enrutamiento inteligente",
+        "smartRoutingLead": "Envía cada conversación al modelo adecuado",
+        "smartRoutingNoRoute": "Primero añade una ruta en Proveedores de IA",
         "pinned": "Fijados",
         "pin": "Fijar {model}",
         "unpin": "Dejar de fijar {model}",
@@ -690,12 +696,27 @@
         "connected": "Conectado",
         "manage": "Gestionar conexiones"
     },
+    "coworkerRoutes": {
+        "title": "Rutas",
+        "workspaceRoutes": "Rutas del workspace",
+        "ownRoutes": "Rutas propias",
+        "followsReason": "Personaliza para cambiar las rutas de este coworker",
+        "customize": "Personalizar",
+        "reset": "Usar las rutas del workspace",
+        "editWorkspace": "Editar las rutas del workspace",
+        "full": "Hasta {max} rutas"
+    },
     "runModelField": {
         "label": "Modelo",
         "placeholder": "Elige un modelo",
         "coworkerDefault": "Predeterminado del coworker",
         "coworkerDefaultWithModel": "Predeterminado del coworker · {model}",
-        "current": "Actual"
+        "current": "Actual",
+        "smartRouting": "Enrutamiento inteligente",
+        "smartRoutingHint": "Elige una ruta al guardar",
+        "smartRoutingRoute": "Enrutamiento inteligente → {route} ({model})",
+        "smartRoutingOther": "Enrutamiento inteligente → Todo lo demás ({model})",
+        "smartRoutingNoRoute": "Primero añade una ruta en Proveedores de IA"
     },
     "planLimitHint": {
         "windows": {
@@ -931,10 +952,6 @@
             "label": "Logs",
             "description": "Actividad y logs de ejecución"
         },
-        "setup": {
-            "label": "Instalación",
-            "description": "Lo que hace este coworker la primera vez que alguien lo instala"
-        },
         "settings": {
             "label": "Ajustes",
             "description": "Configura este coworker"
@@ -959,10 +976,6 @@
             "updatePaymentToResume": "Actualiza tu pago y {name} retoma exactamente donde se quedó.",
             "updatePayment": "Actualizar pago",
             "subscribe": "Suscribirse para restaurar"
-        },
-        "sandboxArchived": {
-            "title": "{name} está archivado junto con tu sandbox",
-            "requestReactivation": "Pide una reactivación desde el board y {name} retoma exactamente donde se quedó."
         },
         "restoring": {
             "title": "{name} está volviendo",
@@ -1048,14 +1061,6 @@
     "agentPanelChat": {
         "notSetUp": "Este coworker aún no está configurado",
         "setUp": "Configurarlo"
-    },
-    "agentPanelSetup": {
-        "unreachable": "No se pudo conectar con el motor de este coworker.",
-        "saveFailed": "No se pudo guardar",
-        "intro": "Una copia de este agente llega a la cuenta de otra persona sin credenciales y sin nada conectado. Estas instrucciones son lo que ejecuta, por su cuenta, la primera vez que esa persona lo abre.",
-        "saved": "Guardado",
-        "saving": "Guardando...",
-        "save": "Guardar"
     },
     "agentPanelSettings": {
         "unreachable": "No se pudo conectar con el motor de este coworker.",
@@ -1207,12 +1212,21 @@
         "uploaded": "Tu imagen"
     },
     "agentPanelLogs": {
+        "routeOtherwise": "Todo lo demás",
+        "routeWhy": "Enrutamiento inteligente, {confidence} % seguro, en {boundary}",
+        "routeBoundary": {
+            "first-message": "el primer mensaje",
+            "compaction": "el primer mensaje tras un resumen",
+            "idle": "el primer mensaje tras una pausa"
+        },
+        "routeUnsure": "El enrutamiento inteligente no halló una ruta clara: modelo de respaldo",
+        "routeUnavailable": "El enrutamiento inteligente no respondió: modelo de respaldo",
         "empty": {
             "title": "Aún no hay ejecuciones",
             "description": "Cada ejecución de tu coworker queda registrada aquí, para que veas paso a paso qué hizo y por qué."
         },
         "tokens": "{total} tokens",
-        "tokensShort": "{total} tok",
+        "cacheWrite": "{total} escritos en caché",
         "stepCount": "{count, plural, one {# paso} other {# pasos}}",
         "step": "Paso {number}",
         "noSteps": "No hay pasos registrados para esta ejecución.",
@@ -1239,7 +1253,8 @@
             "contentPlaceholder": "El usuario prefiere respuestas concisas.",
             "kindPlaceholder": "tipo (p. ej. preferencia)",
             "tagsPlaceholder": "etiquetas, separadas,por comas",
-            "save": "Guardar recuerdo"
+            "save": "Guardar recuerdo",
+            "tooLong": "{count, number} / {max, number} caracteres. Divide este texto en varios recuerdos."
         },
         "empty": {
             "noMatches": "Sin resultados",

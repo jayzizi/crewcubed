@@ -62,6 +62,7 @@ const { ensureRerunConnection } = await import('../../connections/store.js')
 const { unloadConnection } = await import('../../connections/registry.js')
 const { clearBoxDefault, readBoxDefault } = await import('../../connections/default.js')
 const { clearBoxBackups, readBoxBackups } = await import('../../connections/backups.js')
+const { clearBoxRoutes, readBoxRoutes } = await import('../../connections/routes.js')
 const { readSchedule } = await import('../../schedules/loader.js')
 
 type Summary = { id: string; name: string; provider: string; models: string[]; connected: boolean }
@@ -107,6 +108,7 @@ beforeEach(async () => {
     unloadConnection(RERUN_CONNECTION_ID)
     await clearBoxDefault()
     await clearBoxBackups()
+    await clearBoxRoutes()
     await rm(connectionsDir(), { recursive: true, force: true })
     await rm(agentsDir(), { recursive: true, force: true })
     await ensureRerunConnection()
@@ -276,13 +278,17 @@ describe('box default model', () => {
 
     // The top model of a family is not in every plan: a box adopting it on connect failed its first
     // run with "Fable 5.1 requires usage credits". A plugged subscription starts one step below.
-    it.each([
-        ['claude', 'claude-opus-5-5', { CLAUDE_CODE_OAUTH_TOKEN: 'sk-ant-oat-secret' }],
-        ['codex', 'gpt-6-sol', { CODEX_OAUTH_TOKEN: 'codex-secret' }],
-    ] as const)('adopts a %s subscription one step below the top tier', async (provider, model, keys) => {
-        const res = await post('/', { name: provider, provider, models: DEFAULT_CONNECTION_MODELS[provider], keys })
+    it('adopts a codex subscription one step below the top tier', async () => {
+        const res = await post('/', { name: 'codex', provider: 'codex', models: DEFAULT_CONNECTION_MODELS.codex, keys: { CODEX_OAUTH_TOKEN: 'codex-secret' } })
         const created = (await res.json()) as Summary
-        expect(await readBoxDefault()).toEqual({ connectionId: created.id, model })
+        expect(await readBoxDefault()).toEqual({ connectionId: created.id, model: 'gpt-6-sol' })
+    })
+
+    // Opus spent a Pro plan's 5-hour limit in minutes for a new customer (RER-988).
+    it('adopts Sonnet 5.5 on a new Claude subscription', async () => {
+        const res = await post('/', { name: 'claude', provider: 'claude', models: DEFAULT_CONNECTION_MODELS.claude, keys: { CLAUDE_CODE_OAUTH_TOKEN: 'sk-ant-oat-secret' } })
+        const created = (await res.json()) as Summary
+        expect(await readBoxDefault()).toEqual({ connectionId: created.id, model: 'claude-sonnet-5-5' })
     })
 
     // The reading is taken against the credential that just arrived, before the default is written:
@@ -570,5 +576,36 @@ describe('backup models', () => {
         const saved = (await (await patchAgent([{ connectionId: created.id, model: 'sonnet' }])).json()) as { config: { backups: unknown } }
         expect(saved.config.backups).toEqual([{ connectionId: created.id, model: 'sonnet' }])
         expect(((await (await patchAgent(null)).json()) as { config: { backups: unknown } }).config.backups).toBeNull()
+    })
+})
+
+describe('Smart routing routes', () => {
+    const route = (name: string, pick: { connectionId: string; model: string } | null) => ({ id: name.toLowerCase(), name, description: `asks for ${name}`, examples: [], pick, effort: null, template: null })
+
+    it('keeps a route whose connection went away, and still saves the rest of the list', async () => {
+        const created = await createClaude()
+        const gone = route('Code', { connectionId: created.id, model: 'opus' })
+        expect((await put('/routes', { enabled: true, routes: [gone] })).status).toBe(200)
+        expect((await connectionRoutes.request(`/${created.id}`, { method: 'DELETE' })).status).toBe(200)
+
+        expect((await put('/routes', { enabled: false, routes: [gone, route('Summaries', null)] })).status).toBe(200)
+        expect(await readBoxRoutes()).toMatchObject({ enabled: false, routes: [{ name: 'Code' }, { name: 'Summaries' }] })
+        expect((await put('/routes', { enabled: false, routes: [gone, route('Quick', { connectionId: 'nope', model: 'opus' })] })).status).toBe(404)
+        expect((await put('/routes', { enabled: false, routes: [gone, route('Quick', { connectionId: created.id, model: 'sonnet' })] })).status).toBe(404)
+    })
+
+    it("lets a coworker keep the picks it copied from the workspace, and checks the new ones", async () => {
+        const created = await createClaude()
+        const copied = route('Code', { connectionId: created.id, model: 'opus' })
+        await put('/routes', { enabled: true, routes: [copied] })
+        await writeAgent('star', { connectionId: null, provider: null, model: null })
+        const app = createServer()
+        const patchAgent = (routes: unknown) => app.request('/agents/star', { method: 'PATCH', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ routes }) })
+        expect((await connectionRoutes.request(`/${created.id}`, { method: 'DELETE' })).status).toBe(200)
+
+        expect((await patchAgent([copied])).status).toBe(200)
+        expect((await patchAgent([copied, route('Summaries', null)])).status).toBe(200)
+        expect((await patchAgent([copied, route('Quick', { connectionId: 'nope', model: 'opus' })])).status).toBe(404)
+        expect((await readAgent('star')).routes).toMatchObject([{ name: 'Code' }, { name: 'Summaries' }])
     })
 })

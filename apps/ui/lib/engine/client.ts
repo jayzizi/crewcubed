@@ -14,6 +14,7 @@ export {
     supportsBrowserFreshSession,
     supportsBrowserKeepConsentBanners,
     supportsAgentBackups,
+    supportsModelRoutes,
     supportsReadOnly,
     supportsCoworkerIntro,
     supportsCustomHeaders,
@@ -32,6 +33,7 @@ export {
     supportsMessageEdit,
     supportsMessagePaging,
     supportsOpencode,
+    supportsOpenaiBaseUrl,
     supportsRemoteComputers,
     supportsScheduleRename,
     supportsScheduleWeeks,
@@ -47,8 +49,9 @@ export {
 
 export { getEngineDoctor, getEngineHealth, getMachineResources, requestEngineUpdate } from './client/health'
 export type { EngineUpdateArtifact } from './client/health'
+export { clearMachineStorage, getMachineStorage } from './client/storage'
 
-export { createConnection, deleteConnection, getConnectionUsage, listConnections, patchConnection, probeCustomEndpoint, setBoxBackups, setBoxDefault, updateConnectionKeys } from './client/connections'
+export { createConnection, deleteConnection, getConnectionUsage, listConnections, patchConnection, probeCustomEndpoint, setBoxBackups, setBoxDefault, setBoxRoutes, updateConnectionKeys } from './client/connections'
 
 export {
     activateAgentAutomations,
@@ -117,7 +120,7 @@ export type { ScheduleCreateParams, ScheduleUpdateParams } from './client/schedu
 export { createTrigger, deleteTrigger, fireTrigger, getTrigger, listTriggers, rotateTriggerToken, runHeldMessage, updateTrigger } from './client/triggers'
 export type { TriggerCreateParams, TriggerFireOutcome, TriggerFirePayload, TriggerUpdateParams } from './client/triggers'
 
-export { cancelRun, cancelSubRun, getAgentStats, getAgentUsage, getRun, getRunSteps, getRunTools, listAuditEvents, listRuns, listUsageRuns, recordAuditEvent } from './client/runs'
+export { cancelRun, cancelSubRun, getAgentStats, getAgentUsage, getRun, getRunSteps, getRunTools, listAuditEvents, listRuns, listUsageRuns, readEngineRewind, recordAuditEvent } from './client/runs'
 export type { RunFilter } from './client/runs'
 
 export {

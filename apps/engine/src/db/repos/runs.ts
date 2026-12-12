@@ -94,6 +94,7 @@ export async function startRun(agentId: string, sessionId: string, id: string = 
         cachedInputTokens: null,
         reasoningTokens: null,
         totalTokens: null,
+        cacheWriteTokens: null,
         starterKind: null,
         starterId: null,
         startedAt: nowIso(),
@@ -101,6 +102,7 @@ export async function startRun(agentId: string, sessionId: string, id: string = 
         error: null,
         exitCode: null,
         scriptOutput: null,
+        routeJson: null,
     }
     const { db } = await getSystemDb(agentId)
     await db.insert(runs).values(row)
@@ -128,7 +130,7 @@ export async function settleScriptRun(agentId: string, id: string, result: Scrip
     await db.update(runs).set({ status: result.status, finishedAt: nowIso(), exitCode: result.exitCode, scriptOutput: result.output, error: result.error }).where(eq(runs.id, id))
 }
 
-export type RunContextPatch = { provider: string; model: string; triggerSource: string; triggerSlug: string | null }
+export type RunContextPatch = { provider: string; model: string; triggerSource: string; triggerSlug: string | null; routeJson?: string | null }
 
 export async function setRunContext(agentId: string, id: string, patch: RunContextPatch): Promise<void> {
     const { db } = await getSystemDb(agentId)
@@ -145,7 +147,7 @@ export async function bumpRunStep(agentId: string, id: string, stepCount: number
     await db.update(runs).set({ stepCount }).where(eq(runs.id, id))
 }
 
-type UsageTokens = { inputTokens?: number; outputTokens?: number; totalTokens?: number; reasoningTokens?: number; cachedInputTokens?: number }
+type UsageTokens = { inputTokens?: number; outputTokens?: number; totalTokens?: number; reasoningTokens?: number; cachedInputTokens?: number; inputTokenDetails?: { cacheWriteTokens?: number } }
 
 export async function finishRun(agentId: string, id: string, usage: UsageTokens | null | undefined, stepCount: number, costMicros: number | null = null, context?: ContextOccupancy): Promise<void> {
     const { db } = await getSystemDb(agentId)
@@ -160,6 +162,7 @@ export async function finishRun(agentId: string, id: string, usage: UsageTokens 
         cachedInputTokens: usage?.cachedInputTokens ?? null,
         reasoningTokens: usage?.reasoningTokens ?? null,
         totalTokens: usage?.totalTokens ?? null,
+        cacheWriteTokens: usage?.inputTokenDetails?.cacheWriteTokens ?? null,
     }).where(eq(runs.id, id))
 }
 

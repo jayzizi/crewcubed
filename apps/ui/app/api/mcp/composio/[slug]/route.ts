@@ -1,14 +1,16 @@
 import { after } from 'next/server'
 
-import { FOREMAN_AGENT_ID, SERVICE_INSTANCE_ID_RE, serviceRegistryKey } from '@rerun/contracts'
+import { FOREMAN_AGENT_ID, isRecord, SERVICE_INSTANCE_ID_RE, serviceRegistryKey } from '@rerun/contracts'
 import { loadManifest } from '@/app/api/_services/services.service'
 import { alertLostVaultEntry } from '@/app/api/_services/vault-alert.service'
 import { authenticateEngineToken, getWorkspaceConnection, type AuthenticatedWorkspace } from '@/app/api/_services/workspace-engine.service'
-import { ComposioApiError, composioUserId, deleteConnectedAccount, executeTool, getConnectedAccount, listToolkitTools, uploadComposioFile } from '@/lib/composio/client'
+import { ComposioApiError, type ComposioProject, authConfigIdFor, composioUserId, deleteConnectedAccount, executeTool, getConnectedAccount, listToolkitTools, uploadComposioFile, type ComposioExecuteResult } from '@/lib/composio/client'
+import { composioProjectOf, connectionProject, forgetConnectionProject } from '@/lib/composio/project'
 import { missingRequestedScopes } from '@/lib/composio/connected-account'
-import { boxFileLocations, resolveFileArgs, withFilePaths, type BoxFileLocation, type ComposioFile } from '@/lib/composio/files'
+import { resolveFileArgs, withFilePaths, type ComposioFile } from '@/lib/composio/files'
 import { GMAIL_LIST_SEND_AS, requestedGmailSender, unverifiedSenderMessage } from '@/lib/composio/gmail-sender'
-import { fetchRawFile } from '@/lib/engine/client'
+import { BoxFileRefusal, findBoxFile } from '@/lib/files/box-file'
+import { discardBody } from '@/lib/net/discard-body'
 import { readRegistry, upsertRegistryEntry } from '@/lib/services/registry'
 import { getVaultItem, patchVaultItem } from '@/lib/engine/vault-client'
 import { composioVaultUserId } from '@/lib/vault/composio'
@@ -41,6 +43,20 @@ function rpcError(id: unknown, code: number, message: string): Response {
 
 function toolError(id: unknown, message: string): Response {
     return rpcResult(id, { content: [{ type: 'text', text: JSON.stringify({ error: message }) }], isError: true })
+}
+
+// Composio can answer a failed call with an empty `error`, the provider's status left in `data`:
+// Reddit's 429s come back that way (RER-959).
+function toolFailureMessage(name: string, failedData: unknown): string {
+    const data = isRecord(failedData) ? failedData : {}
+    const status = typeof data.status_code === 'number' ? data.status_code : undefined
+    if (status === 429) return `${name} is rate limiting requests (HTTP 429). Wait a few minutes, then retry with fewer calls at once.`
+    const detail = [data.message, data.http_error]
+        .find((value): value is string => typeof value === 'string' && value.length > 0)
+        // http_error quotes the provider's full URL, whose path or query string can carry an API key.
+        ?.replace(/(https?:\/\/[^\s/?#]+)\S*/g, '$1')
+    if (status === undefined && !detail) return `${name} failed without giving a reason.`
+    return `${name} answered${status === undefined ? '' : ` HTTP ${status}`}${detail ? `: ${detail}` : ''}`
 }
 
 function isNotConnectedError(message: string): boolean {
@@ -90,12 +106,13 @@ function missingPermissionMessage(name: string, slug: string): string {
 // is the caller's own, of this app, and lacks a permission the app asks for. A tool wanting one the
 // app never asks for would otherwise loop through Connect forever.
 async function lacksRequestedScopes(connectedAccountId: string, ctx: MissingPermissionContext): Promise<boolean> {
-    const account = await getConnectedAccount(connectedAccountId)
+    if (!ctx.authConfigId) return false
+    const account = await getConnectedAccount(ctx.project, connectedAccountId)
     if (account.userId !== ctx.userId || account.toolkit !== ctx.toolkit) return false
-    return (await missingRequestedScopes(account, ctx.authConfigId)).length > 0
+    return (await missingRequestedScopes(ctx.project, account, ctx.authConfigId)).length > 0
 }
 
-type MissingPermissionContext = { workspaceId: number; isSandbox: boolean; engineAgentId: string; key: string; userId: string; toolkit: string; authConfigId: string; vaultItem: VaultItemSummary | null }
+type MissingPermissionContext = { workspaceId: number; engineAgentId: string; key: string; userId: string; toolkit: string; project: ComposioProject; authConfigId: string | undefined; vaultItem: VaultItemSummary | null }
 
 // A connection made with a box left unticked on Google's consent screen, before the sign-in checked
 // what Google granted. The coworker's partial account is deleted, since a reconnect does not revoke
@@ -116,7 +133,7 @@ async function settleMissingPermission(ctx: MissingPermissionContext): Promise<b
         const entry = (await readRegistry(conn, ctx.engineAgentId)).services[ctx.key]
         const accountId = entry?.composio?.connectedAccountId
         if (!entry?.composio || entry.status !== 'active' || !accountId || !(await lacksRequestedScopes(accountId, ctx))) return false
-        await deleteConnectedAccount(accountId).catch(err => console.warn(`[composio:${ctx.key}] partial account ${accountId} left at Composio:`, err instanceof Error ? err.message : err))
+        await deleteConnectedAccount(ctx.project, accountId).catch(err => console.warn(`[composio:${ctx.key}] partial account ${accountId} left at Composio:`, err instanceof Error ? err.message : err))
         const composio = { toolkit: entry.composio.toolkit, serverName: entry.composio.serverName }
         await upsertRegistryEntry(conn, ctx.engineAgentId, ctx.key, { ...entry, status: 'needs_auth', composio })
         return true
@@ -139,9 +156,9 @@ async function vaultEntryFor(workspaceId: number, itemId: string, engineAgentId:
 }
 
 // The admins hear of an entry that stopped working once the answer has left, as when the box reports
-// a refresh it was refused. A sandbox is told nothing, as there.
-function alertLost({ workspaceId, isSandbox }: AuthenticatedWorkspace, itemId: string): void {
-    if (!isSandbox) after(() => alertLostVaultEntry(workspaceId, itemId))
+// a refresh it was refused.
+function alertLost({ workspaceId }: AuthenticatedWorkspace, itemId: string): void {
+    after(() => alertLostVaultEntry(workspaceId, itemId))
 }
 
 // An entry that was connected and no longer answers goes back to needs_auth, for every coworker
@@ -161,30 +178,15 @@ async function vaultNotConnected(id: unknown, workspace: AuthenticatedWorkspace,
 // The hub holds the whole file while it uploads it: Gmail itself stops at 20 MB.
 const MAX_ATTACHMENT_BYTES = 25 * 1024 * 1024
 
-class FileRefusal extends Error {}
-
-type BoxFileRequest = { workspaceId: number; engineAgentId: string; toolkit: string; tool: string }
-
-async function findBoxFile(ctx: BoxFileRequest, requested: string): Promise<{ location: BoxFileLocation; res: Response }> {
-    const locations = boxFileLocations(requested, ctx.engineAgentId)
-    if (locations.length === 0) throw new FileRefusal(`Give the path of a file in your workspace or in the shared space, not ${requested}.`)
-    const conn = await getWorkspaceConnection(ctx.workspaceId)
-    for (const location of locations) {
-        const res = await fetchRawFile(conn, location.base, location.path)
-        if (res.ok) return { location, res }
-        await res.body?.cancel().catch(() => {})
-        if (res.status !== 404 && res.status !== 400) throw new Error(`the box answered ${res.status} for ${requested}`)
-    }
-    throw new FileRefusal(`No file at ${requested} in your files or the shared space.`)
-}
+type BoxFileRequest = { workspaceId: number; engineAgentId: string; project: ComposioProject; toolkit: string; tool: string }
 
 async function uploadBoxFile(ctx: BoxFileRequest, requested: string): Promise<ComposioFile> {
-    const { location, res } = await findBoxFile(ctx, requested)
+    const { location, res } = await findBoxFile(await getWorkspaceConnection(ctx.workspaceId), ctx.engineAgentId, requested)
 
     const name = location.path.split('/').pop() || 'file'
-    const tooLarge = new FileRefusal(`${name} is over ${MAX_ATTACHMENT_BYTES / 1024 / 1024} MB, too large to attach.`)
+    const tooLarge = new BoxFileRefusal(`${name} is over ${MAX_ATTACHMENT_BYTES / 1024 / 1024} MB, too large to attach.`)
     if (Number(res.headers.get('Content-Length') ?? 0) > MAX_ATTACHMENT_BYTES) {
-        await res.body?.cancel().catch(() => {})
+        discardBody(res)
         throw tooLarge
     }
     const bytes = new Uint8Array(await res.arrayBuffer())
@@ -192,13 +194,13 @@ async function uploadBoxFile(ctx: BoxFileRequest, requested: string): Promise<Co
 
     const contentType = res.headers.get('Content-Type')?.split(';')[0].trim() ?? ''
     const mimetype = contentType.includes('/') ? contentType : 'application/octet-stream'
-    const s3key = await uploadComposioFile(ctx.tool, ctx.toolkit, { name, mimetype, bytes })
+    const s3key = await uploadComposioFile(ctx.project, ctx.tool, ctx.toolkit, { name, mimetype, bytes })
     return { name, mimetype, s3key }
 }
 
-async function originalToolSchema(toolkit: string, tool: string): Promise<unknown> {
+async function originalToolSchema(project: ComposioProject, toolkit: string, tool: string): Promise<unknown> {
     try {
-        return (await listToolkitTools(toolkit)).find(t => t.slug === tool)?.inputParameters
+        return (await listToolkitTools(project, toolkit)).find(t => t.slug === tool)?.inputParameters
     } catch {
         return undefined
     }
@@ -222,7 +224,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ slug: s
     const manifest = await loadManifest(slug)
     const method = manifest?.authMethods.find(m => m.kind === 'composio' && m.composio)
     if (!manifest || !method?.composio) return new Response('Unknown Composio service', { status: 404 })
-    const { toolkit, allowedTools, authConfigId } = method.composio
+    const { toolkit, allowedTools } = method.composio
 
     let rpc: { jsonrpc?: string; id?: unknown; method?: string; params?: Record<string, unknown> }
     try {
@@ -249,7 +251,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ slug: s
 
     if (rpcMethod === 'tools/list') {
         try {
-            const tools = await listToolkitTools(toolkit)
+            const tools = await listToolkitTools(await composioProjectOf(engine.workspaceId), toolkit)
             const allowed = allowedTools?.length ? tools.filter(t => allowedTools.includes(t.slug)) : tools
             if (allowedTools?.length && allowed.length === 0) console.warn(`[composio:${slug}] allowedTools filtered out every ${toolkit} tool`)
             return rpcResult(id, { tools: allowed.map(t => ({ name: t.slug, description: t.description, inputSchema: withFilePaths(t.inputParameters) })) })
@@ -285,47 +287,55 @@ export async function POST(req: Request, { params }: { params: Promise<{ slug: s
         else if (agent) userId = composioUserId(agent.id, instanceId)
         else return rpcError(id, -32603, 'This coworker does not hold that Vault entry')
 
-        const missingPermission = { workspaceId: engine.workspaceId, isSandbox: engine.isSandbox, engineAgentId, key: serviceRegistryKey(slug, instanceId), userId, toolkit, authConfigId, vaultItem }
+        const project = await connectionProject(engine.workspaceId, userId, toolkit)
+        const authConfigId = authConfigIdFor(method.composio, project)
+        const missingPermission = { workspaceId: engine.workspaceId, engineAgentId, key: serviceRegistryKey(slug, instanceId), userId, toolkit, project, authConfigId, vaultItem }
+        // Another process may still hold the project an account was in before it was signed in again:
+        // asked afresh, an account now in the other project is no lost connection.
+        const notConnected = async (message: string): Promise<Response> => {
+            forgetConnectionProject(userId, toolkit)
+            const now = await connectionProject(engine.workspaceId, userId, toolkit).catch(() => project)
+            if (now !== project) return toolError(id, `${manifest.name} was just reconnected. Call the tool again.`)
+            if (vaultItem) return vaultNotConnected(id, engine, vaultItem, slug, manifest.name)
+            return notConnectedResponse(id, { workspaceId: engine.workspaceId, engineAgentId, slug, instanceId, name: manifest.name, tool: name, rawMessage: message })
+        }
         const failure = async (message: string): Promise<Response> => {
             if (isMissingPermissionError(message) && (await settleMissingPermission(missingPermission))) return toolError(id, missingPermissionMessage(manifest.name, slug))
-            if (isNotConnectedError(message)) {
-                if (vaultItem) return vaultNotConnected(id, engine, vaultItem, slug, manifest.name)
-                return notConnectedResponse(id, { workspaceId: engine.workspaceId, engineAgentId, slug, instanceId, name: manifest.name, tool: name, rawMessage: message })
-            }
+            if (isNotConnectedError(message)) return notConnected(message)
             return toolError(id, message)
         }
+        // Only Composio's own error is classified: the provider's text can say "expired" about anything.
+        const failed = (out: ComposioExecuteResult): Promise<Response> | Response =>
+            out.error ? failure(out.error) : toolError(id, toolFailureMessage(manifest.name, out.data))
 
         try {
             // Checked before any attachment is uploaded, since a refused sender sends nothing.
             const sender = requestedGmailSender(name, args)
             if (sender) {
-                const listing = await executeTool(GMAIL_LIST_SEND_AS, userId, { user_id: args.user_id ?? 'me' })
-                if (!listing.successful) return failure(listing.error ?? 'Tool failed')
+                const listing = await executeTool(project, GMAIL_LIST_SEND_AS, userId, { user_id: args.user_id ?? 'me' })
+                if (!listing.successful) return failed(listing)
                 const refusal = unverifiedSenderMessage(listing.data, sender)
                 if (refusal) return toolError(id, refusal)
             }
 
             let toolArgs: Record<string, unknown>
             try {
-                const fileRequest = { workspaceId: engine.workspaceId, engineAgentId, toolkit, tool: name }
-                toolArgs = await resolveFileArgs(await originalToolSchema(toolkit, name), args, path => uploadBoxFile(fileRequest, path))
+                const fileRequest = { workspaceId: engine.workspaceId, engineAgentId, project, toolkit, tool: name }
+                toolArgs = await resolveFileArgs(await originalToolSchema(project, toolkit, name), args, path => uploadBoxFile(fileRequest, path))
             } catch (err) {
-                if (err instanceof FileRefusal) return toolError(id, err.message)
+                if (err instanceof BoxFileRefusal) return toolError(id, err.message)
                 console.error(`[composio:${slug}] tools/call ${name}: file upload failed:`, err instanceof Error ? err.message : err)
                 return toolError(id, `${manifest.name} is temporarily unavailable. Try again later.`)
             }
 
-            const out = await executeTool(name, userId, toolArgs)
-            if (!out.successful) return failure(out.error ?? 'Tool failed')
+            const out = await executeTool(project, name, userId, toolArgs)
+            if (!out.successful) return failed(out)
             return rpcResult(id, { content: [{ type: 'text', text: JSON.stringify(out.data) }], structuredContent: out.data })
         } catch (err) {
             const message = err instanceof Error ? err.message : 'Tool failed'
             // Order matters: Composio reports a missing connected account as a 404 too, so the
             // not-connected check must run before the 404 → unknown-tool mapping.
-            if (isNotConnectedError(message)) {
-                if (vaultItem) return vaultNotConnected(id, engine, vaultItem, slug, manifest.name)
-                return notConnectedResponse(id, { workspaceId: engine.workspaceId, engineAgentId, slug, instanceId, name: manifest.name, tool: name, rawMessage: message })
-            }
+            if (isNotConnectedError(message)) return notConnected(message)
             if (isMissingPermissionError(message) && (await settleMissingPermission(missingPermission))) return toolError(id, missingPermissionMessage(manifest.name, slug))
             if (err instanceof ComposioApiError && err.status === 404) return rpcError(id, -32601, `Unknown tool: ${name}`)
             console.error(`[composio:${slug}] tools/call ${name} failed:`, message)

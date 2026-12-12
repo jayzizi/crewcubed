@@ -1,8 +1,9 @@
 import { MAX_UPLOAD_FILE_BYTES } from '@rerun/contracts'
 import * as engine from '@/lib/engine/client'
-import { attachmentUrl, audioFormatOf, baseMime, extensionOf, parseAttachmentRef, safeFileName, transcribeStream, type Transcription } from './attachments'
+import { attachmentExtension, attachmentUrl, audioFormatOf, baseMime, parseAttachmentRef, safeFileName, transcribeStream, type Transcription } from './attachments'
 import { downloadAttachment } from './linkup/client'
 import { AppToolRefusal, type AppTool, type AppToolContext } from './tools'
+import { discardBody } from '@/lib/net/discard-body'
 
 // The one tool both apps share: a file somebody sent, made usable. The bytes are streamed once from
 // Linkup, into the coworker's files and, for a voice note asked to be transcribed, to Whisper.
@@ -15,19 +16,19 @@ function timestamp(now: Date): string {
 
 export async function copyToFiles(context: AppToolContext, body: ReadableStream<Uint8Array>, name: string, size: number | null): Promise<{ path: string; size: number } | { fileError: string }> {
     if (size !== null && size > MAX_UPLOAD_FILE_BYTES) {
-        await body.cancel().catch(() => {})
+        discardBody(body)
         return { fileError: `The file is over ${MAX_UPLOAD_FILE_BYTES / 1024 / 1024} MB, too large to copy into your files.` }
     }
     try {
         const conn = await context.engine()
         if (!(await engine.supportsStreamedUploads(conn))) {
-            await body.cancel().catch(() => {})
+            discardBody(body)
             return { fileError: 'Your machine is updating and cannot take the file yet.' }
         }
         const result = await engine.uploadFileStream(conn, `/agents/${context.engineAgentId}/files`, { dir: `attachments/${context.slug}`, name: `${timestamp(new Date())}-${name}`, body, size })
         return { path: result.path, size: result.bytes }
     } catch (err) {
-        await body.cancel().catch(() => {})
+        discardBody(body)
         console.warn(`[apps:${context.slug}] attachment copy failed`, err instanceof Error ? err.message : err)
         return { fileError: 'The file could not be copied into your files.' }
     }
@@ -39,7 +40,7 @@ async function runDownload(context: AppToolContext, params: Record<string, unkno
 
     const file = await downloadAttachment(context.accountId, ref)
     const mimeType = baseMime(file.contentType)
-    const name = safeFileName(file.filename ?? ref.filename, `attachment-${ref.message_id ?? ref.asset_urn ?? ref.attachment_id ?? ''}`, extensionOf(mimeType, file.filename ?? ref.filename))
+    const name = safeFileName(file.filename ?? ref.filename, `attachment-${ref.message_id ?? ref.asset_urn ?? ref.attachment_id ?? ''}`, attachmentExtension(mimeType, file.filename ?? ref.filename))
     const link = attachmentUrl(context.connectionId, ref, { name, mimeType })
 
     const format = params.transcribe === true ? audioFormatOf(mimeType, name) : null

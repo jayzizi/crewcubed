@@ -20,12 +20,14 @@ import { scheduleRoutes } from './routes/schedules.js'
 import { triggerRoutes } from './routes/triggers.js'
 import { runRoutes, usageRoutes } from './routes/runs.js'
 import { workspaceUsageRoutes } from './routes/workspace-usage.js'
+import { rewindRoutes } from './routes/rewind.js'
 import { auditRoutes } from './routes/audit.js'
 import { statsRoutes } from './routes/stats.js'
 import { toolRoutes } from './routes/tools.js'
 import { updateRoutes } from './routes/update.js'
 import { doctorRoutes } from './routes/doctor.js'
 import { resourceRoutes } from './routes/resources.js'
+import { storageRoutes } from './routes/storage.js'
 import { createFilesRouter } from './routes/files.js'
 import { sharedFileMetaHooks } from '../brain/files.js'
 import { brainRoutes } from './routes/brain.js'
@@ -56,6 +58,7 @@ export function createServer(): Hono {
     api.route('/update', updateRoutes)
     api.route('/doctor', doctorRoutes)
     api.route('/resources', resourceRoutes)
+    api.route('/storage', storageRoutes)
     api.route('/tools', toolRoutes)
     api.route('/connections', connectionRoutes)
     api.route('/vault', vaultRoutes)
@@ -102,6 +105,7 @@ export function createServer(): Hono {
     api.route('/shared/files', createFilesRouter(() => sharedDir(), sharedFileMetaHooks))
     api.route('/shared/data', createDataRouter(() => getSharedDb(), { hidden: SHARED_HIDDEN_TABLES, sourceAgentIds: () => listAgentIdsOnDisk(), filesRoot: () => sharedDir() }))
     api.route('/usage', workspaceUsageRoutes)
+    api.route('/rewind', rewindRoutes)
     api.route('/audit', auditRoutes)
     api.route('/search', searchRoutes)
     api.route('/members', memberRoutes)

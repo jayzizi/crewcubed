@@ -30,21 +30,24 @@
         "title": "スレッド",
         "newThread": "新しいスレッド",
         "close": "閉じる",
-        "filters": {
-            "all": "すべて",
+        "places": {
+            "needsYou": "対応待ち",
             "chats": "チャット",
-            "automations": "自動化",
-            "needs": "対応待ち"
+            "fromCoworkers": "コワーカーから",
+            "automations": "自動化"
         },
+        "search": "スレッドを検索",
+        "noMatch": "一致するスレッドはありません。",
         "markAllRead": {
             "title": "すべて既読にしますか？",
             "description": "{count, plural, other {#件のスレッド}}がこの一覧から消えます。回答待ちのリクエストも、回答されないままクリアされます。",
             "confirm": "すべて既読にする"
         },
         "emptyNeeds": "対応待ちのものはありません。",
+        "emptyChats": "チャットはまだありません。",
         "emptyThreads": "スレッドはまだありません。",
-        "emptyAutomations": "自動実行はまだありません。",
         "running": "実行中",
+        "notOpened": "未読",
         "startedBy": "{name}が開始",
         "moreFor": "{title}のその他の操作",
         "loadOlderFailed": "以前のスレッドを読み込めませんでした。もう一度お試しください",
@@ -99,13 +102,13 @@
             "monitoring": "モニタリング",
             "logs": "ログ",
             "settings": "一般",
-            "tools": "機能",
-            "setup": "インストール"
+            "tools": "機能"
         }
     },
     "openChatsTabs": {
         "closeTab": "{title}を閉じる",
         "closeTabMenu": "タブを閉じる",
+        "closeOtherTabs": "他のタブを閉じる",
         "newThread": "新しいスレッド",
         "general": "全般"
     },
@@ -629,6 +632,9 @@
         "loading": "読み込み中",
         "empty": "利用できるモデルがありません",
         "workspaceDefault": "ワークスペースのデフォルト",
+        "smartRouting": "スマートルーティング",
+        "smartRoutingLead": "各チャットを最適なモデルに振り分けます",
+        "smartRoutingNoRoute": "先にAIプロバイダーでルートを追加してください",
         "pinned": "ピン留め",
         "pin": "{model} をピン留め",
         "unpin": "{model} のピン留めを外す",
@@ -690,12 +696,27 @@
         "connected": "接続済み",
         "manage": "接続を管理"
     },
+    "coworkerRoutes": {
+        "title": "ルート",
+        "workspaceRoutes": "ワークスペースのルート",
+        "ownRoutes": "独自のルート",
+        "followsReason": "このコワーカーのルートを変更するには、カスタマイズしてください",
+        "customize": "カスタマイズ",
+        "reset": "ワークスペースのルートを使用",
+        "editWorkspace": "ワークスペースのルートを編集",
+        "full": "ルートは最大{max}件"
+    },
     "runModelField": {
         "label": "モデル",
         "placeholder": "モデルを選択",
         "coworkerDefault": "コワーカーのデフォルト",
         "coworkerDefaultWithModel": "コワーカーのデフォルト · {model}",
-        "current": "現在"
+        "current": "現在",
+        "smartRouting": "スマートルーティング",
+        "smartRoutingHint": "保存時にルートを選択します",
+        "smartRoutingRoute": "スマートルーティング → {route}（{model}）",
+        "smartRoutingOther": "スマートルーティング → その他すべて（{model}）",
+        "smartRoutingNoRoute": "先にAIプロバイダーでルートを追加してください"
     },
     "planLimitHint": {
         "windows": {
@@ -931,10 +952,6 @@
             "label": "ログ",
             "description": "アクティビティと実行のログ"
         },
-        "setup": {
-            "label": "インストール",
-            "description": "誰かが初めてインストールしたときに、このコワーカーが行うこと"
-        },
         "settings": {
             "label": "設定",
             "description": "このコワーカーを設定"
@@ -959,10 +976,6 @@
             "updatePaymentToResume": "お支払い情報を更新すると、{name}は止まったところからそのまま再開します。",
             "updatePayment": "支払い情報を更新",
             "subscribe": "購読して復元"
-        },
-        "sandboxArchived": {
-            "title": "サンドボックスとともに{name}はアーカイブされています",
-            "requestReactivation": "ボードから再有効化をリクエストすると、{name}は止まったところからそのまま再開します。"
         },
         "restoring": {
             "title": "{name}はまもなく戻ります",
@@ -1048,14 +1061,6 @@
     "agentPanelChat": {
         "notSetUp": "このコワーカーはまだ設定されていません",
         "setUp": "設定する"
-    },
-    "agentPanelSetup": {
-        "unreachable": "このコワーカーのエンジンに接続できませんでした。",
-        "saveFailed": "保存できませんでした",
-        "intro": "このエージェントのコピーは、認証情報も接続も一切ない状態で他の人のアカウントに届きます。この手順は、その人が初めて開いたときにコピーが自分で実行する内容です。",
-        "saved": "保存しました",
-        "saving": "保存中...",
-        "save": "保存"
     },
     "agentPanelSettings": {
         "unreachable": "このコワーカーのエンジンに接続できませんでした。",
@@ -1207,12 +1212,21 @@
         "uploaded": "あなたの画像"
     },
     "agentPanelLogs": {
+        "routeOtherwise": "その他すべて",
+        "routeWhy": "スマートルーティング（確信度{confidence}%、{boundary}で判定）",
+        "routeBoundary": {
+            "first-message": "最初のメッセージ",
+            "compaction": "要約後の最初のメッセージ",
+            "idle": "中断後の最初のメッセージ"
+        },
+        "routeUnsure": "スマートルーティングで明確な一致なし：代替モデル",
+        "routeUnavailable": "スマートルーティングが応答しませんでした：代替モデル",
         "empty": {
             "title": "実行はまだありません",
             "description": "コワーカーのすべての実行がここに記録されるため、何をなぜ行ったのかをステップごとに確認できます。"
         },
         "tokens": "{total}トークン",
-        "tokensShort": "{total} tok",
+        "cacheWrite": "キャッシュ書き込み{total}",
         "stepCount": "{count, plural, other {#ステップ}}",
         "step": "ステップ{number}",
         "noSteps": "この実行で記録されたステップはありません。",
@@ -1239,7 +1253,8 @@
             "contentPlaceholder": "ユーザーは簡潔な回答を好む。",
             "kindPlaceholder": "種類（例：preference）",
             "tagsPlaceholder": "タグ（カンマ区切り）",
-            "save": "メモリを保存"
+            "save": "メモリを保存",
+            "tooLong": "{count, number} / {max, number}文字。このテキストを複数のメモリに分けてください。"
         },
         "empty": {
             "noMatches": "一致するものはありません",

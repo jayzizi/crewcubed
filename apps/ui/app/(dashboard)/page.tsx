@@ -1,6 +1,5 @@
 import { HomeContent } from '@/components/layout/HomeContent'
-import { hasPendingCreatorTerms } from '@/app/api/_auth/expert'
-import { resolveCreatorLandingWorkspace } from '@/app/api/_services/sandbox.service'
+import { ConsoleUnlessTabPinned } from '@/components/layout/home/ConsoleUnlessTabPinned'
 import { requestHostScope } from '@/lib/brand/host-scope'
 import { requestDesktopShell } from '@/lib/desktop-shell/server'
 import { workspaceBrand } from '@/lib/brand/workspace'
@@ -49,12 +48,10 @@ const namedWorkspace = (search: HomeSearch): number | null => {
     return readWorkspaceId(Array.isArray(value) ? value[0] : value)
 }
 
-// An organization's team signing in at its address lands in its console, not in the last client they
-// opened from it. Not while they move around in the app: the console and links name the workspace, and
-// the cookie of the last one opened here stays until they sign out.
+// An organization's team arriving at its address lands in its console, not in the last client they opened
+// from it. Not while they move around in the app: the console and links name the workspace.
 async function arrivesForConsole(organizationId: string, userId: string, search: HomeSearch): Promise<boolean> {
     if (namedWorkspace(search) !== null || (await getRequestWorkspaceId()) !== null) return false
-    if ((await cookies()).has(LAST_WORKSPACE_COOKIE)) return false
     const { membership } = await getSessionWorkspace()
     return !!membership?.organization_staff && (await isInOrganizationTeam(organizationId, userId))
 }
@@ -62,34 +59,27 @@ async function arrivesForConsole(organizationId: string, userId: string, search:
 export default async function Home({ searchParams }: { searchParams: Promise<HomeSearch> }) {
     let initialSpaces: SpacePublic[] = []
     let initialWorkspaceId: number | null = null
+    let consoleUnlessTabPinned = false
 
     // The token is checked locally. The middleware asks the auth server on every page load; a
     // navigation inside the app relies on the token, valid for under an hour.
     const [supabase, user] = await Promise.all([createClient(), getSessionIdentity()])
 
     if (user) {
-        const { data: storedRow } = await selectMaybeSingle(supabase, 'users', ['workspace_id', 'account_role'] as const, { id: user.id })
+        const { data: storedRow } = await selectMaybeSingle(supabase, 'users', ['workspace_id'] as const, { id: user.id })
         const scope = await requestHostScope()
         const opened = scope ? ((await getSessionWorkspace()).user?.workspace_id ?? null) : (storedRow?.workspace_id ?? null)
         if (scope && !scope.organizationId && opened !== null && (await getRequestWorkspaceId()) === null) {
             const search = await searchParams
             await leaveForOrganization(supabase, user.id, namedWorkspace(search) ?? opened, search)
         }
-        if (scope?.organizationId && opened !== null && (await arrivesForConsole(scope.organizationId, user.id, await searchParams))) redirect('/organization')
-        // A creator's own places are Rerun's: an organization's address opens none of them.
-        const userRow = storedRow && { workspace_id: opened, account_role: scope?.organizationId ? null : storedRow.account_role }
-
-        // An accepted creator who has not signed the program terms yet does not get in: the check runs
-        // BEFORE resolveCreatorLandingWorkspace, which would otherwise provision a sandbox they are not
-        // allowed to open.
-        if (userRow?.account_role === 'expert' && (await hasPendingCreatorTerms(user.id))) redirect('/creator/join')
-
-        if (userRow?.workspace_id) {
-            // A creator arriving for the first time is switched to their sandbox BEFORE rendering. The tab
-            // follows its own pin rather than `users.workspace_id`: the page lands naming the sandbox in the URL,
-            // which the session reads before the pin.
-            const workspaceId = await resolveCreatorLandingWorkspace(user.id, userRow.workspace_id, userRow.account_role === 'expert')
-            if (workspaceId !== userRow.workspace_id) redirect(`/?${WORKSPACE_PARAM}=${workspaceId}`)
+        // Once a client was opened here, a reload and a new arrival look the same to the server: the tab tells them apart.
+        if (scope?.organizationId && opened !== null && (await arrivesForConsole(scope.organizationId, user.id, await searchParams))) {
+            if (!(await cookies()).has(LAST_WORKSPACE_COOKIE)) redirect('/organization')
+            consoleUnlessTabPinned = true
+        }
+        if (storedRow && opened !== null) {
+            const workspaceId = opened
             initialWorkspaceId = workspaceId
 
             // The admin of a workspace that never went through the onboarding goes through it first,
@@ -109,8 +99,11 @@ export default async function Home({ searchParams }: { searchParams: Promise<Hom
     }
 
     return (
-        <Suspense fallback={null}>
-            <HomeContent initialSpaces={initialSpaces} initialWorkspaceId={initialWorkspaceId} />
-        </Suspense>
+        <>
+            {consoleUnlessTabPinned && <ConsoleUnlessTabPinned />}
+            <Suspense fallback={null}>
+                <HomeContent initialSpaces={initialSpaces} initialWorkspaceId={initialWorkspaceId} />
+            </Suspense>
+        </>
     )
 }

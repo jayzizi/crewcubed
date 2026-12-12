@@ -8,7 +8,7 @@ import { FORM_COLUMN_MAX_WIDTH } from '@/components/layout/split'
 import { ForemanOrb } from '@/components/orb/ForemanOrb'
 import { AppText } from '@/components/ui/AppText'
 import { Button } from '@/components/ui/Button'
-import { PRIVACY_URL } from '@/config/brand'
+import { useLegalUrl, useUnderBrand } from '@/data/useBrand'
 import { spacing } from '@/theme/tokens'
 
 // Asked before anything the person types or shares leaves for an AI provider (App Store guideline
@@ -17,6 +17,9 @@ export function AiConsent({ onAgree, onDecline }: { onAgree: () => Promise<void>
     const insets = useSafeAreaInsets()
     const [agreeing, setAgreeing] = useState(false)
     const t = useTranslations('mobileAuth')
+    const privacyUrl = useLegalUrl('privacy')
+    // Rerun's orb, which an organization's workspace never shows.
+    const underBrand = useUnderBrand()
 
     const agree = async () => {
         setAgreeing(true)
@@ -26,17 +29,22 @@ export function AiConsent({ onAgree, onDecline }: { onAgree: () => Promise<void>
     return (
         <View style={{ flex: 1, width: '100%', maxWidth: FORM_COLUMN_MAX_WIDTH, alignSelf: 'center' }}>
             <ScrollView contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', paddingHorizontal: spacing.xl, paddingVertical: spacing.xl, gap: spacing.lg }}>
-                <ForemanOrb size={48} />
+                {!underBrand && <ForemanOrb size={48} />}
                 <View style={{ gap: spacing.sm }}>
                     <AppText variant="title">{t('consent.title')}</AppText>
                     <AppText variant="callout" tone="muted">
                         {t('consent.body')}
                     </AppText>
                     <AppText variant="callout" tone="muted">
-                        {t('consent.noTraining')}{' '}
-                        <AppText variant="callout" style={{ textDecorationLine: 'underline' }} onPress={() => WebBrowser.openBrowserAsync(PRIVACY_URL)} accessibilityRole="link">
-                            {t('consent.privacy')}
-                        </AppText>
+                        {t('consent.noTraining')}
+                        {privacyUrl && (
+                            <>
+                                {' '}
+                                <AppText variant="callout" style={{ textDecorationLine: 'underline' }} onPress={() => WebBrowser.openBrowserAsync(privacyUrl)} accessibilityRole="link">
+                                    {t('consent.privacy')}
+                                </AppText>
+                            </>
+                        )}
                     </AppText>
                 </View>
             </ScrollView>

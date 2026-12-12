@@ -30,21 +30,24 @@
         "title": "Konular",
         "newThread": "Yeni konu",
         "close": "Kapat",
-        "filters": {
-            "all": "Tümü",
+        "places": {
+            "needsYou": "Sizi bekliyor",
             "chats": "Sohbetler",
-            "automations": "Otomasyonlar",
-            "needs": "Sizi bekliyor"
+            "fromCoworkers": "Coworker'lardan",
+            "automations": "Otomasyonlar"
         },
+        "search": "Konularda ara",
+        "noMatch": "Eşleşen konu yok.",
         "markAllRead": {
             "title": "Tümü okundu olarak işaretlensin mi?",
             "description": "{count, plural, one {# konu} other {# konu}} bu listeden çıkacak. Yanıt bekleyen istekler de yanıtlanmadan temizlenir.",
             "confirm": "Tümünü okundu işaretle"
         },
         "emptyNeeds": "Sizi bekleyen bir şey yok.",
+        "emptyChats": "Henüz sohbet yok.",
         "emptyThreads": "Henüz konu yok.",
-        "emptyAutomations": "Henüz otomatik çalıştırma yok.",
         "running": "Çalışıyor",
+        "notOpened": "Henüz açılmadı",
         "startedBy": "Başlatan: {name}",
         "moreFor": "Diğer işlemler: {title}",
         "loadOlderFailed": "Eski konular yüklenemedi. Tekrar dene",
@@ -99,13 +102,13 @@
             "monitoring": "İzleme",
             "logs": "Kayıtlar",
             "settings": "Genel",
-            "tools": "Yetenekler",
-            "setup": "Kurulum"
+            "tools": "Yetenekler"
         }
     },
     "openChatsTabs": {
         "closeTab": "Kapat: {title}",
         "closeTabMenu": "Sekmeyi kapat",
+        "closeOtherTabs": "Diğer sekmeleri kapat",
         "newThread": "Yeni konu",
         "general": "Genel"
     },
@@ -629,6 +632,9 @@
         "loading": "Yükleniyor",
         "empty": "Kullanılabilir model yok",
         "workspaceDefault": "Çalışma alanı varsayılanı",
+        "smartRouting": "Akıllı yönlendirme",
+        "smartRoutingLead": "Her sohbeti doğru modele gönderir",
+        "smartRoutingNoRoute": "Önce Yapay zeka sağlayıcıları bölümünde bir rota ekleyin",
         "pinned": "Sabitlenenler",
         "pin": "{model} modelini sabitle",
         "unpin": "{model} sabitlemesini kaldır",
@@ -690,12 +696,27 @@
         "connected": "Bağlı",
         "manage": "Bağlantıları yönet"
     },
+    "coworkerRoutes": {
+        "title": "Rotalar",
+        "workspaceRoutes": "Çalışma alanı rotaları",
+        "ownRoutes": "Kendi rotaları",
+        "followsReason": "Bu coworker'ın rotalarını değiştirmek için özelleştirin",
+        "customize": "Özelleştir",
+        "reset": "Çalışma alanı rotalarını kullan",
+        "editWorkspace": "Çalışma alanı rotalarını düzenle",
+        "full": "En fazla {max} rota"
+    },
     "runModelField": {
         "label": "Model",
         "placeholder": "Model seçin",
         "coworkerDefault": "Coworker varsayılanı",
         "coworkerDefaultWithModel": "Coworker varsayılanı · {model}",
-        "current": "Geçerli"
+        "current": "Geçerli",
+        "smartRouting": "Akıllı yönlendirme",
+        "smartRoutingHint": "Kaydettiğinizde bir rota seçer",
+        "smartRoutingRoute": "Akıllı yönlendirme → {route} ({model})",
+        "smartRoutingOther": "Akıllı yönlendirme → Diğer her şey ({model})",
+        "smartRoutingNoRoute": "Önce Yapay zeka sağlayıcıları bölümünde bir rota ekleyin"
     },
     "planLimitHint": {
         "windows": {
@@ -931,10 +952,6 @@
             "label": "Kayıtlar",
             "description": "Etkinlik ve çalıştırma kayıtları"
         },
-        "setup": {
-            "label": "Kurulum",
-            "description": "Biri bu coworker'ı ilk kez kurduğunda yaptıkları"
-        },
         "settings": {
             "label": "Ayarlar",
             "description": "Bu coworker'ı yapılandırın"
@@ -959,10 +976,6 @@
             "updatePaymentToResume": "Ödeme bilgilerinizi güncelleyin, {name} tam kaldığı yerden devam etsin.",
             "updatePayment": "Ödemeyi güncelle",
             "subscribe": "Geri getirmek için abone ol"
-        },
-        "sandboxArchived": {
-            "title": "{name}, sandbox'ınızla birlikte arşivlendi",
-            "requestReactivation": "Panodan yeniden etkinleştirme isteyin, {name} tam kaldığı yerden devam etsin."
         },
         "restoring": {
             "title": "{name} geri dönüyor",
@@ -1048,14 +1061,6 @@
     "agentPanelChat": {
         "notSetUp": "Bu coworker henüz kurulmadı",
         "setUp": "Kur"
-    },
-    "agentPanelSetup": {
-        "unreachable": "Bu coworker'ın engine'ine erişilemedi.",
-        "saveFailed": "Kaydedilemedi",
-        "intro": "Bu coworker'ın bir kopyası başka birinin hesabına kimlik bilgisi olmadan ve hiçbir şey bağlı olmadan gelir. Bu talimatlar, o kişi onu ilk kez açtığında kendi başına çalıştırdığı şeydir.",
-        "saved": "Kaydedildi",
-        "saving": "Kaydediliyor...",
-        "save": "Kaydet"
     },
     "agentPanelSettings": {
         "unreachable": "Bu coworker'ın engine'ine erişilemedi.",
@@ -1207,12 +1212,21 @@
         "uploaded": "Görseliniz"
     },
     "agentPanelLogs": {
+        "routeOtherwise": "Diğer her şey",
+        "routeWhy": "Akıllı yönlendirme, %{confidence} emin, okunan: {boundary}",
+        "routeBoundary": {
+            "first-message": "ilk mesaj",
+            "compaction": "özetten sonraki ilk mesaj",
+            "idle": "aradan sonraki ilk mesaj"
+        },
+        "routeUnsure": "Akıllı yönlendirme net bir eşleşme bulamadı: yedek model",
+        "routeUnavailable": "Akıllı yönlendirme yanıt vermedi: yedek model",
         "empty": {
             "title": "Henüz çalıştırma yok",
             "description": "Coworker'ınızın her çalıştırması burada kaydedilir; böylece ne yaptığını ve nedenini adım adım inceleyebilirsiniz."
         },
         "tokens": "{total} token",
-        "tokensShort": "{total} tok",
+        "cacheWrite": "{total} önbelleğe yazıldı",
         "stepCount": "{count, plural, one {# adım} other {# adım}}",
         "step": "Adım {number}",
         "noSteps": "Bu çalıştırma için kaydedilmiş adım yok.",
@@ -1239,7 +1253,8 @@
             "contentPlaceholder": "Kullanıcı kısa yanıtları tercih ediyor.",
             "kindPlaceholder": "tür (ör. tercih)",
             "tagsPlaceholder": "etiketler, virgülle",
-            "save": "Anıyı kaydet"
+            "save": "Anıyı kaydet",
+            "tooLong": "{count, number} / {max, number} karakter. Bu metni birkaç hafızaya bölün."
         },
         "empty": {
             "noMatches": "Eşleşme yok",

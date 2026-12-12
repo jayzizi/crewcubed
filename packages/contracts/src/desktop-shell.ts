@@ -14,7 +14,7 @@ export type DesktopShellPlatform = (typeof DESKTOP_SHELL_PLATFORMS)[number]
 export const DESKTOP_SHELL_CHANNELS = ['stable', 'staging', 'dev'] as const
 export type DesktopShellChannel = (typeof DESKTOP_SHELL_CHANNELS)[number]
 
-export const DESKTOP_SHELL_CAPABILITIES = ['window', 'find', 'links', 'update', 'auth', 'downloads', 'oauth', 'notifications', 'badge', 'settings', 'locale', 'quickAsk', 'server', 'quickAskShortcut', 'quickAskVoice', 'quickAskVoiceShortcut', 'quickAskDoubleControl', 'remoteComputer', 'coworkerDock', 'coworkerDockArrange', 'coworkerDockNotes', 'coworkerDockChat', 'remoteScreen', 'browser'] as const
+export const DESKTOP_SHELL_CAPABILITIES = ['window', 'find', 'links', 'update', 'auth', 'downloads', 'oauth', 'notifications', 'badge', 'settings', 'locale', 'quickAsk', 'server', 'quickAskShortcut', 'quickAskVoice', 'quickAskVoiceShortcut', 'quickAskDoubleControl', 'remoteComputer', 'coworkerDock', 'coworkerDockArrange', 'coworkerDockNotes', 'coworkerDockChat', 'remoteScreen', 'browser', 'brand', 'notchIsland'] as const
 export type DesktopShellCapability = (typeof DESKTOP_SHELL_CAPABILITIES)[number]
 
 // Appended to the browser's User-Agent by the shell: `RerunDesktop/0.1.0 (mac; stable)`. The server
@@ -28,6 +28,15 @@ export type DesktopShellIdentity = {
     version: string
     platform: DesktopShellPlatform
     channel: DesktopShellChannel
+}
+
+// The name each official app carries on the computer, for a shell that does not say its own.
+export const DESKTOP_SHELL_APP_NAMES: Record<DesktopShellChannel, string> = { stable: 'Rerun', staging: 'Rerun Staging', dev: 'Rerun Dev' }
+
+// What the computer calls the app (its menu bar, its settings, the list of its permissions): the name
+// it was built under, which a build for an organization may change.
+export function desktopShellAppName(shell: { channel: DesktopShellChannel; productName?: string }): string {
+    return shell.productName ?? DESKTOP_SHELL_APP_NAMES[shell.channel]
 }
 
 const UA_PATTERN = new RegExp(`${DESKTOP_SHELL_UA_TOKEN}/(\\d+\\.\\d+\\.\\d+(?:-[0-9A-Za-z.]+)?) \\((mac|win|linux); (stable|staging|dev)\\)`)
@@ -117,6 +126,10 @@ export type DesktopSettings = {
     quickAskVoiceShortcut?: string | null
     // The coworker dock on the edge of the screen. `coworkerDock` capability.
     coworkerDock?: boolean
+    // The island at the top of the screen, fused to the notch of a MacBook. `notchIsland` capability.
+    notchIsland?: boolean
+    // The short sounds the island plays when a request comes in or a run ends. `notchIsland` capability.
+    notchIslandSounds?: boolean
     // Where a link to another site opens. `browser` capability.
     linkTarget?: DesktopLinkTarget
 }
@@ -153,7 +166,11 @@ export type CoworkerDockMood = (typeof COWORKER_DOCK_MOODS)[number]
 // `pending` counts what the coworker has for the person (an unread answer, a question, an approval),
 // the same items the badge of the app icon adds up. `look`: the one the person gave it, left out when
 // its buddy keeps the one hashed from its id; a shell that predates it drops it.
-export type CoworkerDockCoworker = { id: string; name: string; mood: CoworkerDockMood; pending: number; look?: CoworkerLook }
+// `activity`: what it is doing now and since when, as the line under its name on the Home; left out
+// by a web app that predates the notch island.
+export type CoworkerDockCoworker = { id: string; name: string; mood: CoworkerDockMood; pending: number; look?: CoworkerLook; activity?: CoworkerDockActivity }
+
+export type CoworkerDockActivity = { line: string; since: string | null }
 
 // The Chief of Staff's entry among the coworkers, first unless the person moved it. A shell without
 // `coworkerDockArrange` shows it like any other, and its click comes back through `onOpen`.
@@ -196,6 +213,17 @@ export const COWORKER_DOCK_MIN_HEIGHT = 120
 // the rail, from 0 (top of the screen) to 1 (bottom). `maxHeight`: how tall the person let the rail
 // grow, in pixels, before its coworkers scroll; null, it grows with them up to the screen.
 export type CoworkerDockView = { state: CoworkerDockState; edge: CoworkerDockEdge; y: number; collapsed: boolean; maxHeight: number | null }
+
+// The page the notch island window shows (`notchIsland` capability, macOS only).
+export const NOTCH_ISLAND_PATH = '/notch-island'
+
+// The notch of the screen the island sits on, in points; null on a screen without one, where the
+// island becomes a small bar floating under the top edge.
+export type NotchIslandNotch = { width: number; height: number }
+
+// What the island window draws: the same state the main window publishes for the dock, the notch it
+// hangs from, and whether it may play its sounds.
+export type NotchIslandView = { state: CoworkerDockState; notch: NotchIslandNotch | null; sounds: boolean; quickAskShortcut: string | null }
 
 // This computer as the app sees it: the workspaces it is linked to and how each link is doing.
 export type DesktopRemoteLinkStatus = 'connecting' | 'online' | 'offline' | 'revoked'
@@ -262,6 +290,8 @@ export type DesktopShellApi = {
     version: string
     platform: DesktopShellPlatform
     channel: DesktopShellChannel
+    // The name the app was built under. Absent from an older shell: `desktopShellAppName`.
+    productName?: string
     capabilities: readonly DesktopShellCapability[]
     window: {
         getState(): Promise<DesktopWindowState>
@@ -309,6 +339,11 @@ export type DesktopShellApi = {
     locale: {
         // The language of the app's menus, as the person picked it in Rerun.
         set(locale: string): void
+    }
+    brand: {
+        // The name the app's menus, tray and dialogs give the product: the organization's in a workspace
+        // it runs, null for the name the app was built under.
+        set(name: string | null): void
     }
     server: {
         // Opens "Connect to your server", for a person whose Rerun is self-hosted.
@@ -385,6 +420,23 @@ export type DesktopShellApi = {
         onOpenChat?(callback: (agentId: string, sessionId: string) => void): Unsubscribe
         // Dock window.
         openChat?(agentId: string, sessionId: string): void
+    }
+    // Only with the `notchIsland` capability, in the island window. Its clicks reach the main window
+    // through the dock's events (`coworkerDock.onOpen`, `onOpenNote`, `onOpenChat`, `onMarkRead`).
+    notchIsland?: {
+        get(): Promise<NotchIslandView>
+        onChange(callback: (view: NotchIslandView) => void): Unsubscribe
+        // The window lets clicks through to the menu bar and the apps under it, except while the
+        // pointer is over the island (macOS forwards the pointer's moves to the page meanwhile).
+        setInteractive(interactive: boolean): void
+        // While the pointer is over a request, the window takes its shortcut keys without bringing the app forward.
+        setFocusable(focusable: boolean): void
+        open(agentId: string): void
+        openNote(noteId: string): void
+        openChat(agentId: string, sessionId: string): void
+        markRead(noteId: string): void
+        // Brings up Quick ask.
+        ask(): void
     }
     // Only with the `browser` capability, in the main window. The shell draws the page itself over the
     // box the web app gives it: nothing of the web app shows above it.

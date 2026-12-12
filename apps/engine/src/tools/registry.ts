@@ -13,6 +13,7 @@ import { selfTools } from './builtin/self.js'
 import { scheduleTools } from './builtin/schedule.js'
 import { triggerTools } from './builtin/trigger.js'
 import { delegateTools } from './builtin/delegate.js'
+import { delegationRoutes } from '../agents/routing.js'
 import { callAgentTools } from './builtin/call-agent.js'
 import { teamTools } from './builtin/team.js'
 import { createAgentTools } from './builtin/create-agent.js'
@@ -32,6 +33,7 @@ import { foremanToolGroups, foremanTools } from './builtin/foreman.js'
 import { memberInstructionsTools } from './builtin/member-instructions.js'
 import { reportToMemberTool } from './builtin/checkin.js'
 import { agentFilesTools } from './builtin/agent-files.js'
+import { conversationTools } from './builtin/conversation.js'
 import { hasPendingSetup } from '../agents/setup.js'
 import { pooledMcpServers, pooledMcpToolSet } from './mcp-pool.js'
 import { capToolSet, toolResultReadTool } from './builtin/tool-result-file.js'
@@ -41,7 +43,7 @@ import { untrustedSourceOf } from '../security/tool-sources.js'
 import { MCP_CALL_TOOL, MCP_SEARCH_TOOL, mcpSearchTool, mcpToolCatalog, mcpToolsAreDeferred, type McpCatalogEntry } from './mcp-search.js'
 import { mcpCallTool } from './mcp-wire.js'
 import { MAX_SENT_TOOLS, TOOL_CALL_TOOL, TOOL_SEARCH_TOOL, bridgedToolCallTool, checkingItsArguments, heldGroup, heldToolsOf, toolCallTool, toolSearchTool, type HeldGroup } from './tool-search.js'
-import { onDemandFamilyNote, type CapabilityKey } from './catalog.js'
+import { onDemandFamilyNote, switchedOffFamilies, type CapabilityKey } from './catalog.js'
 import { productText } from '../brand/brand.js'
 import { CLI_PROVIDERS } from '../agents/providers.js'
 import { closeAgentDb } from '../db/agentDb.js'
@@ -75,6 +77,8 @@ export const CHECKIN_TOOL_NAMES: ReadonlySet<string> = new Set([
     'web_search',
     'web_fetch',
     'tool_result_read',
+    'conversation_search',
+    'conversation_read',
     'memory_recall',
     'skill_list',
     'skill_read',
@@ -103,6 +107,7 @@ function checkinTools(ctx: RunContext): ToolSet {
         ...sharedTools(ctx),
         ...agentFilesTools(),
         ...toolResultReadTool(ctx.agent.id),
+        ...conversationTools(ctx),
         ...(cfg.web ? webTools(ctx) : {}),
         ...(cfg.memory ? memoryTools(ctx) : {}),
         ...(cfg.skills ? skillTools(ctx) : {}),
@@ -170,7 +175,7 @@ export async function buildTools(ctx: RunContext): Promise<{ tools: ToolSet; hel
     if (config.selfImprovement.enabled) add('self', selfTools(ctx))
     if (cfg.schedule) add('schedule', scheduleTools(ctx))
     if (cfg.trigger) add('trigger', triggerTools(ctx))
-    if (cfg.delegate) add('delegate', delegateTools(ctx))
+    if (cfg.delegate) add('delegate', delegateTools(ctx, await delegationRoutes(ctx.agent)))
     if (cfg.callAgent && ctx.callTargets?.length) add('callAgent', callAgentTools(ctx))
     if (cfg.team) add('team', teamTools(ctx))
     // The Chief of Staff creates coworkers with its own account tools, which these would replace.
@@ -199,6 +204,8 @@ export async function buildTools(ctx: RunContext): Promise<{ tools: ToolSet; hel
     if (hasPendingSetup(ctx.agent)) Object.assign(tools, installTools(ctx))
     // Any tool's result can be cut and saved, so the way to read the rest is always there.
     Object.assign(tools, toolResultReadTool(ctx.agent.id, untrusted))
+    // A compaction replaces the start of a conversation with a summary: its messages stay readable.
+    Object.assign(tools, conversationTools(ctx))
     if (config.readOnly) withoutWritingTools(tools)
     // The hub names the foreman's account tools apart from the engine's (coworker_db_query beside
     // db_query): one sharing a name would be replaced here without a word.
@@ -230,7 +237,9 @@ export async function buildTools(ctx: RunContext): Promise<{ tools: ToolSet; hel
     const heldNames = new Set(heldToolsOf(heldBackTools).map(held => held.name))
     const heldMcpNames = new Set(heldBackMcp?.map(entry => entry.name) ?? [])
     const inList = (name: string): boolean => Object.hasOwn(tools, name) && !heldNames.has(name) && !heldMcpNames.has(name)
-    if (heldOwn > 0) Object.assign(tools, toolSearchTool(heldBackTools), bridged ? {} : toolCallTool(heldBackTools, inList, name => heldMcpNames.has(name)))
+    const offFamilyOf = new Map(switchedOffFamilies(config).flatMap(({ name: family, tools: names }) => names.map(name => [name, family] as const)))
+    const switchedOff = (name: string): string | null => offFamilyOf.get(name) ?? null
+    if (heldOwn > 0) Object.assign(tools, toolSearchTool(heldBackTools), bridged ? {} : toolCallTool(heldBackTools, inList, name => heldMcpNames.has(name), switchedOff))
 
     const sent = Object.keys(tools).length - heldOwn - (heldBackMcp?.length ?? 0)
     if (!bridged && sent > MAX_SENT_TOOLS) ctx.logger.warn({ agent: ctx.agent.id, sent }, 'more tools sent than a chat completions provider takes')
@@ -238,7 +247,7 @@ export async function buildTools(ctx: RunContext): Promise<{ tools: ToolSet; hel
     // A CLI runs a tool held back through its bridge, where the call tool runs it itself: the tool it
     // runs is cut already, so the call tool is left uncut, or a long result would be cut twice and lose
     // the path of the whole one.
-    if (heldOwn > 0 && bridged) Object.assign(capped, bridgedToolCallTool(name => (heldNames.has(name) ? capped[name] : undefined), inList))
+    if (heldOwn > 0 && bridged) Object.assign(capped, bridgedToolCallTool(name => (heldNames.has(name) ? capped[name] : undefined), inList, switchedOff))
 
     return {
         tools: capped,

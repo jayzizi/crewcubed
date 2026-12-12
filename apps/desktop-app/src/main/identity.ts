@@ -1,5 +1,5 @@
 import { app } from 'electron'
-import { CHANNEL_IDENTITIES, channelSchemes } from '../shared/channels'
+import { channelSchemes } from '../shared/channels'
 import {
     DESKTOP_SHELL_API_VERSION,
     desktopShellUserAgentToken,
@@ -14,12 +14,15 @@ export const SCHEMES = channelSchemes(CHANNEL)
 
 export const SCHEME = SCHEMES[0]
 
-export const PRODUCT_NAME = CHANNEL_IDENTITIES[CHANNEL].productName
+// Who the app is on the computer, as it was built (build-config.ts): Rerun's, or an organization's.
+export const PRODUCT_NAME = __RERUN_PRODUCT_NAME__
 
-export const APP_ID = CHANNEL_IDENTITIES[CHANNEL].appId
+export const APP_ID = __RERUN_APP_ID__
+
+export const EXECUTABLE_NAME = __RERUN_EXECUTABLE__
 
 // No 'server': Crew Cubed stays on its own hub, so the web app shows no "Connect to your server" link.
-export const BASE_CAPABILITIES: readonly DesktopShellCapability[] = ['window', 'find', 'links', 'downloads', 'auth', 'oauth', 'notifications', 'badge', 'settings', 'locale', 'quickAsk', 'quickAskShortcut', 'quickAskVoice', 'quickAskVoiceShortcut', 'remoteComputer', 'coworkerDock', 'coworkerDockArrange', 'coworkerDockNotes', 'coworkerDockChat', 'remoteScreen', 'browser']
+const BASE_CAPABILITIES: readonly DesktopShellCapability[] = ['window', 'find', 'links', 'downloads', 'auth', 'oauth', 'notifications', 'badge', 'settings', 'locale', 'quickAsk', 'quickAskShortcut', 'quickAskVoice', 'quickAskVoiceShortcut', 'remoteComputer', 'coworkerDock', 'coworkerDockArrange', 'coworkerDockNotes', 'coworkerDockChat', 'remoteScreen', 'browser', 'brand']
 
 export function shellPlatform(): DesktopShellPlatform {
     if (process.platform === 'darwin') return 'mac'
@@ -27,12 +30,12 @@ export function shellPlatform(): DesktopShellPlatform {
     return 'linux'
 }
 
-export function shellIdentity(): DesktopShellIdentity {
+function shellIdentity(): DesktopShellIdentity {
     return { version: app.getVersion(), platform: shellPlatform(), channel: CHANNEL }
 }
 
 export function bootstrapPayload(extra: readonly DesktopShellCapability[]) {
-    return { apiVersion: DESKTOP_SHELL_API_VERSION, ...shellIdentity(), capabilities: [...BASE_CAPABILITIES, ...extra] }
+    return { apiVersion: DESKTOP_SHELL_API_VERSION, ...shellIdentity(), productName: PRODUCT_NAME, capabilities: [...BASE_CAPABILITIES, ...extra] }
 }
 
 // Chrome's own User-Agent with the shell's token at the end. Electron's default also names the app

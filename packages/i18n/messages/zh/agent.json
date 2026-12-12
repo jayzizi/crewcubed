@@ -30,21 +30,24 @@
         "title": "对话",
         "newThread": "新对话",
         "close": "关闭",
-        "filters": {
-            "all": "全部",
+        "places": {
+            "needsYou": "待您处理",
             "chats": "聊天",
-            "automations": "自动化",
-            "needs": "待您处理"
+            "fromCoworkers": "来自同事",
+            "automations": "自动化"
         },
+        "search": "搜索对话",
+        "noMatch": "没有匹配的对话。",
         "markAllRead": {
             "title": "全部标为已读？",
             "description": "{count, plural, other {# 个对话}}将从此列表中移除。仍在等待回复的请求也会被清除，且不会得到回复。",
             "confirm": "全部标为已读"
         },
         "emptyNeeds": "没有需要您处理的事项。",
+        "emptyChats": "还没有聊天。",
         "emptyThreads": "还没有对话。",
-        "emptyAutomations": "还没有自动运行。",
         "running": "运行中",
+        "notOpened": "尚未打开",
         "startedBy": "由 {name} 发起",
         "moreFor": "{title} 的更多操作",
         "loadOlderFailed": "无法加载更早的对话，请重试",
@@ -99,13 +102,13 @@
             "monitoring": "监控",
             "logs": "日志",
             "settings": "常规",
-            "tools": "能力",
-            "setup": "安装"
+            "tools": "能力"
         }
     },
     "openChatsTabs": {
         "closeTab": "关闭 {title}",
         "closeTabMenu": "关闭标签页",
+        "closeOtherTabs": "关闭其他标签页",
         "newThread": "新对话",
         "general": "常规"
     },
@@ -629,6 +632,9 @@
         "loading": "加载中",
         "empty": "没有可用的模型",
         "workspaceDefault": "工作区默认",
+        "smartRouting": "智能路由",
+        "smartRoutingLead": "将每个对话交给合适的模型",
+        "smartRoutingNoRoute": "请先在 AI 服务商中添加路由",
         "pinned": "已置顶",
         "pin": "置顶 {model}",
         "unpin": "取消置顶 {model}",
@@ -690,12 +696,27 @@
         "connected": "已连接",
         "manage": "管理连接"
     },
+    "coworkerRoutes": {
+        "title": "路由",
+        "workspaceRoutes": "工作区路由",
+        "ownRoutes": "专属路由",
+        "followsReason": "自定义后即可更改此同事的路由",
+        "customize": "自定义",
+        "reset": "使用工作区路由",
+        "editWorkspace": "编辑工作区路由",
+        "full": "最多 {max} 条路由"
+    },
     "runModelField": {
         "label": "模型",
         "placeholder": "选择模型",
         "coworkerDefault": "同事默认",
         "coworkerDefaultWithModel": "同事默认 · {model}",
-        "current": "当前"
+        "current": "当前",
+        "smartRouting": "智能路由",
+        "smartRoutingHint": "保存时选择路由",
+        "smartRoutingRoute": "智能路由 → {route}（{model}）",
+        "smartRoutingOther": "智能路由 → 其他情况（{model}）",
+        "smartRoutingNoRoute": "请先在 AI 服务商中添加路由"
     },
     "planLimitHint": {
         "windows": {
@@ -931,10 +952,6 @@
             "label": "日志",
             "description": "活动和运行日志"
         },
-        "setup": {
-            "label": "安装",
-            "description": "有人首次安装此同事时它要做的事"
-        },
         "settings": {
             "label": "设置",
             "description": "配置此同事"
@@ -959,10 +976,6 @@
             "updatePaymentToResume": "更新付款方式后，{name} 会从中断的地方继续。",
             "updatePayment": "更新付款方式",
             "subscribe": "订阅以恢复"
-        },
-        "sandboxArchived": {
-            "title": "{name} 已随您的沙盒归档",
-            "requestReactivation": "在看板上申请重新激活，{name} 会从中断的地方继续。"
         },
         "restoring": {
             "title": "{name} 正在恢复",
@@ -1048,14 +1061,6 @@
     "agentPanelChat": {
         "notSetUp": "此同事尚未设置",
         "setUp": "立即设置"
-    },
-    "agentPanelSetup": {
-        "unreachable": "无法连接此同事的引擎。",
-        "saveFailed": "保存失败",
-        "intro": "此同事的副本到达他人账号时没有任何凭据，也没有连接任何内容。对方首次打开时，它会自行执行这些说明。",
-        "saved": "已保存",
-        "saving": "正在保存...",
-        "save": "保存"
     },
     "agentPanelSettings": {
         "unreachable": "无法连接此同事的引擎。",
@@ -1207,12 +1212,21 @@
         "uploaded": "您的图片"
     },
     "agentPanelLogs": {
+        "routeOtherwise": "其他情况",
+        "routeWhy": "智能路由，把握 {confidence}%，依据{boundary}",
+        "routeBoundary": {
+            "first-message": "第一条消息",
+            "compaction": "摘要后的第一条消息",
+            "idle": "停顿后的第一条消息"
+        },
+        "routeUnsure": "智能路由没有找到明确匹配：使用回退模型",
+        "routeUnavailable": "智能路由未响应：使用回退模型",
         "empty": {
             "title": "还没有运行",
             "description": "同事的每次运行都会记录在这里，您可以逐步查看它做了什么以及原因。"
         },
         "tokens": "{total} 个 token",
-        "tokensShort": "{total} tok",
+        "cacheWrite": "写入缓存 {total}",
         "stepCount": "{count, plural, other {# 个步骤}}",
         "step": "第 {number} 步",
         "noSteps": "此次运行没有记录步骤。",
@@ -1239,7 +1253,8 @@
             "contentPlaceholder": "用户喜欢简洁的回答。",
             "kindPlaceholder": "类型（例如 preference）",
             "tagsPlaceholder": "标签，用逗号分隔",
-            "save": "保存记忆"
+            "save": "保存记忆",
+            "tooLong": "{count, number} / {max, number} 个字符。请将这段文字拆分成多条记忆。"
         },
         "empty": {
             "noMatches": "没有匹配项",

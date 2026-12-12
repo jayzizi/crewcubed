@@ -125,8 +125,8 @@
     "error": {
         "connectChatGpt": "Conectați ChatGPT",
         "connectClaude": "Conectați Claude",
-        "creditsBody": "Ați epuizat creditele Rerun pentru această perioadă. Plătiți deja pentru Claude sau ChatGPT? Rulați coworkerii pe acel abonament, fără cost suplimentar aici.",
-        "creditsTitle": "Credite Rerun",
+        "creditsBody": "Ați epuizat creditele {brand} pentru această perioadă. Plătiți deja pentru Claude sau ChatGPT? Rulați coworkerii pe acel abonament, fără cost suplimentar aici.",
+        "creditsTitle": "Credite {brand}",
         "fallbackTitle": "Ceva nu a funcționat",
         "reconnect": "Reconectați",
         "switchModel": "Schimbați modelul",
@@ -235,7 +235,21 @@
         "webhookReceived": "Webhook primit",
         "jobEnded": "Sarcină încheiată pe #{computer}",
         "viewReport": "Vedeți raportul",
-        "reportOf": "Ce a raportat #{computer}"
+        "reportOf": "Ce a raportat #{computer}",
+        "smartRouting": "Rutare inteligentă",
+        "routeOtherwise": "Orice altceva",
+        "routeWhy": "De ce",
+        "routeWhyTitle": "De ce {route}",
+        "routeBoundary": {
+            "first-message": "Rutarea inteligentă a citit primul mesaj al acestui chat.",
+            "compaction": "Rutarea inteligentă a citit din nou mesajul după ce acest chat a fost rezumat.",
+            "idle": "Rutarea inteligentă a citit din nou mesajul după o pauză mai lungă decât păstrează cache-ul un chat."
+        },
+        "routeMatched": "S-a potrivit cu ruta:",
+        "routeMatchedSure": "S-a potrivit cu ruta, cu o încredere de {percent}%:",
+        "routeUnsure": "Nicio rută nu s-a potrivit clar, așa că acest chat rulează pe {model}, modelul de rezervă.",
+        "routeUnavailable": "Rutarea inteligentă nu a răspuns la timp, așa că acest chat rulează pe {model}, modelul de rezervă.",
+        "routeStays": "Acest chat rămâne pe {model} până la următoarea pauză sau următorul rezumat, astfel încât cache-ul să funcționeze în continuare."
     },
     "paidSources": {
         "count": "{count, plural, one {# sursă} few {# surse} other {# de surse}}",
@@ -246,6 +260,7 @@
         "answerPlaceholder": "Răspundeți lui {name}",
         "attachFailed": "Fișierele nu au putut fi atașate",
         "defaultModel": "Implicit · {model}",
+        "smartRouting": "Rutare inteligentă",
         "loadFailed": "Nu am putut încărca această conversație.",
         "loading": "Se încarcă conversația",
         "openBrowser": "Deschideți browserul",
@@ -345,7 +360,7 @@
         "openInBrowser": "Deschideți în browser",
         "copyLink": "Copiați linkul",
         "backToChat": "Înapoi la conversație",
-        "brand": "Rerun"
+        "brand": "{brand}"
     },
     "quote": {
         "placeholder": "Răspundeți la acest pasaj…",
@@ -381,22 +396,15 @@
         "close": "Închideți",
         "emptyDescription": "Un fir se deschide când porniți unul sau când o rutină ori alt coworker îi dă de lucru acestui coworker.",
         "emptyTitle": "Niciun fir deocamdată",
-        "sections": {
+        "places": {
             "needsYou": "Vă așteaptă",
-            "working": "În lucru",
-            "done": "Finalizate"
+            "chats": "Discuții",
+            "fromCoworkers": "De la coworkeri"
         },
+        "placesLabel": "Locurile firelor",
+        "emptyNeeds": "Nimic nu vă așteaptă",
+        "emptyPlace": "Niciun fir aici deocamdată",
         "showOlder": "Afișați firele mai vechi",
-        "title": "Fire",
-        "origins": {
-            "all": "Toate firele",
-            "chat": "Discuții",
-            "routine": "Rutine",
-            "webhook": "Webhook-uri",
-            "coworker": "Coworkeri",
-            "withCount": "{origin} · {count}",
-            "filterLabel": "Filtrează firele după origine, {current}",
-            "empty": "Niciun fir din această origine"
-        }
+        "title": "Fire"
     }
 }

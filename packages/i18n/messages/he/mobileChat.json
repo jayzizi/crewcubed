@@ -125,8 +125,8 @@
     "error": {
         "connectChatGpt": "לחבר את ChatGPT",
         "connectClaude": "לחבר את Claude",
-        "creditsBody": "ניצלת את קרדיטי Rerun שלך לתקופה הזו. כבר משלם על Claude או ChatGPT? אפשר להריץ את העמיתים שלך על המינוי הזה, בלי עלות נוספת כאן.",
-        "creditsTitle": "קרדיטים של Rerun",
+        "creditsBody": "ניצלת את קרדיטי {brand} שלך לתקופה הזו. כבר משלם על Claude או ChatGPT? אפשר להריץ את העמיתים שלך על המינוי הזה, בלי עלות נוספת כאן.",
+        "creditsTitle": "קרדיטים של {brand}",
         "fallbackTitle": "משהו השתבש",
         "reconnect": "להתחבר מחדש",
         "switchModel": "להחליף מודל",
@@ -235,7 +235,21 @@
         "webhookReceived": "התקבל וובהוק",
         "jobEnded": "העבודה הסתיימה ב-#{computer}",
         "viewReport": "להציג דוח",
-        "reportOf": "מה ש-#{computer} דיווח"
+        "reportOf": "מה ש-#{computer} דיווח",
+        "smartRouting": "ניתוב חכם",
+        "routeOtherwise": "כל דבר אחר",
+        "routeWhy": "למה",
+        "routeWhyTitle": "למה {route}",
+        "routeBoundary": {
+            "first-message": "הניתוב החכם קרא את ההודעה הראשונה בשיחה הזו.",
+            "compaction": "הניתוב החכם קרא שוב את ההודעה אחרי שהשיחה הזו סוכמה.",
+            "idle": "הניתוב החכם קרא שוב את ההודעה אחרי הפסקה ארוכה מהזמן שהמטמון שומר שיחה."
+        },
+        "routeMatched": "ההודעה התאימה לנתיב:",
+        "routeMatchedSure": "ההודעה התאימה לנתיב, בוודאות של {percent}%:",
+        "routeUnsure": "אף נתיב לא התאים בבירור, ולכן השיחה הזו רצה על {model}, מודל הגיבוי.",
+        "routeUnavailable": "הניתוב החכם לא הגיב בזמן, ולכן השיחה הזו רצה על {model}, מודל הגיבוי.",
+        "routeStays": "השיחה הזו נשארת על {model} עד ההפסקה או הסיכום הבאים, כדי שהמטמון שלה ימשיך לעבוד."
     },
     "paidSources": {
         "count": "{count, plural, one {מקור אחד} two {# מקורות} other {# מקורות}}",
@@ -246,6 +260,7 @@
         "answerPlaceholder": "לענות ל-{name}",
         "attachFailed": "לא ניתן היה לצרף את הקבצים",
         "defaultModel": "ברירת מחדל · {model}",
+        "smartRouting": "ניתוב חכם",
         "loadFailed": "לא הצלחנו לטעון את השיחה הזו.",
         "loading": "טוען את השיחה",
         "openBrowser": "לפתוח דפדפן",
@@ -345,7 +360,7 @@
         "openInBrowser": "לפתוח בדפדפן",
         "copyLink": "להעתיק קישור",
         "backToChat": "חזרה לשיחה",
-        "brand": "Rerun"
+        "brand": "{brand}"
     },
     "quote": {
         "placeholder": "להשיב לקטע הזה…",
@@ -381,22 +396,15 @@
         "close": "לסגור",
         "emptyDescription": "שרשור נפתח כשאתה מתחיל אחד, או כששגרה או עמית אחר נותנים לעמית הזה עבודה.",
         "emptyTitle": "אין עדיין שרשורים",
-        "sections": {
+        "places": {
             "needsYou": "מחכה לך",
-            "working": "בעבודה",
-            "done": "הסתיימו"
+            "chats": "צ'אטים",
+            "fromCoworkers": "מעמיתים"
         },
+        "placesLabel": "מקומות השרשורים",
+        "emptyNeeds": "שום דבר לא מחכה לך",
+        "emptyPlace": "עדיין אין כאן שרשורים",
         "showOlder": "להציג שרשורים ישנים יותר",
-        "title": "שרשורים",
-        "origins": {
-            "all": "כל השרשורים",
-            "chat": "צ'אטים",
-            "routine": "שגרות",
-            "webhook": "וובהוקים",
-            "coworker": "עמיתים",
-            "withCount": "{origin} · {count}",
-            "filterLabel": "סינון שרשורים לפי מקור, {current}",
-            "empty": "אין שרשורים ממקור זה"
-        }
+        "title": "שרשורים"
     }
 }

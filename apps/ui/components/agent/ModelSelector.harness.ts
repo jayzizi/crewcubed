@@ -6,7 +6,7 @@ import { expect, vi } from 'vitest'
 // coworkers it reads, and the way it mounts and drives the picker. `vi.mock` stays in each test file
 // (it is hoisted there), its factories come from here.
 
-const TRIALING = { id: 1, subscription_status: 'trialing', is_sandbox: false, rerun_budget_micros: 0, rerun_used_micros: 0, rerun_topup_micros: 2_000_000 }
+const TRIALING = { id: 1, subscription_status: 'trialing', rerun_budget_micros: 0, rerun_used_micros: 0, rerun_topup_micros: 2_000_000 }
 
 export function createModelSelectorMocks() {
     return { loadModelPinsAction: vi.fn(async () => [] as { connectionId: string; model: string }[]), toggleModelPinAction: vi.fn(), getAgentContextAction: vi.fn(), listAiConnectionsAction: vi.fn(), updateAgentConfigAction: vi.fn(), canManage: true, boardAgentIds: [] as string[], workspace: null as Record<string, unknown> | null, toastError: vi.fn() }
@@ -65,7 +65,7 @@ export const CLAUDE_DEFAULT = {
     customOffered: false,
 }
 
-export const modelContext = (model: Record<string, unknown>) => ({ model: { connectionId: null, model: null, effort: null, resolvedConnectionId: null, resolvedModel: null, loaded: true, ...model }, setup: null })
+export const modelContext = (model: Record<string, unknown>) => ({ model: { connectionId: null, model: null, effort: null, resolvedConnectionId: null, resolvedModel: null, smartRouting: false, ownRoutes: null, loaded: true, ...model }, setup: null })
 export const FAILED_READ = modelContext({ loaded: false })
 export const FOLLOWS_CLAUDE = modelContext({ resolvedConnectionId: 'claude-1', resolvedModel: 'claude-sonnet-5-5' })
 

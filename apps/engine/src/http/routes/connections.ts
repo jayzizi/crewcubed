@@ -1,11 +1,12 @@
 import { Hono } from 'hono'
-import { RERUN_CONNECTION_ID, boxBackupsSchema, boxDefaultModelSchema, createConnectionSchema, customProbeInputSchema, updateConnectionKeysSchema, updateConnectionSchema } from '@rerun/contracts'
+import { CONNECTION_TOKEN_KEY, RERUN_CONNECTION_ID, boxBackupsSchema, boxDefaultModelSchema, boxRoutesSchema, createConnectionSchema, customProbeInputSchema, openaiRegionProblem, trimBaseUrl, updateConnectionKeysSchema, updateConnectionSchema } from '@rerun/contracts'
 import { connectionExists, isConnected, toSummary } from '../../connections/loader.js'
 import { findConnection, getConnection, listConnections } from '../../connections/registry.js'
 import { assertConnectionDeletable, createConnection, deleteConnection, patchConnection, updateConnectionKeys } from '../../connections/store.js'
 import { connectionUsage, releaseConnection } from '../../connections/release.js'
 import { clearBoxDefault, readBoxDefault, writeBoxDefault } from '../../connections/default.js'
 import { dropConnectionBackups, readBoxBackups, refuseBackupChain, writeBoxBackups } from '../../connections/backups.js'
+import { readBoxRoutes, refuseRoutes, writeBoxRoutes } from '../../connections/routes.js'
 import { servesModel } from '../../connections/resolve.js'
 import { defaultModelOf, repairBoxDefault } from '../../agents/availability.js'
 import { refreshRerunCatalog, rerunCatalog } from '../../agents/rerun-upstream.js'
@@ -15,7 +16,7 @@ import { opencodePlanLimits } from '../../connections/opencode-plan-limits.js'
 import { grokPlanLimits } from '../../connections/grok-plan-limits.js'
 import { refreshGrokModels, refreshStaleGrokModels } from '../../connections/grok-models.js'
 import { awaitPendingPlanLimits, refreshStalePlanLimits } from '../../connections/plan-limit-readers.js'
-import { probeConnectionBaseUrl, probeCustomEndpoint, refreshCustomCatalog, refreshStaleCustomCatalogs, trimBaseUrl } from '../../connections/custom-catalog.js'
+import { probeConnectionBaseUrl, probeCustomEndpoint, refreshCustomCatalog, refreshStaleCustomCatalogs } from '../../connections/custom-catalog.js'
 import type { LoadedConnection } from '../../connections/types.js'
 import { sendNotification } from '../../runtime/notify.js'
 import { logger } from '../../lib/logger.js'
@@ -47,7 +48,7 @@ connectionRoutes.get('/', async c => {
     refreshStaleGrokModels(connections)
     // A picker lists the models of the organization's catalogue too: read them, within the hub's 2 s.
     if (connections.some(connection => connection.id === RERUN_CONNECTION_ID)) await rerunCatalog()
-    return c.json({ connections: connections.map(toSummary), default: await readBoxDefault(), backups: await readBoxBackups() })
+    return c.json({ connections: connections.map(toSummary), default: await readBoxDefault(), backups: await readBoxBackups(), routes: await readBoxRoutes() })
 })
 
 // Registered before `/:id`: Hono matches same-method routes in registration order, so `/default`
@@ -72,6 +73,14 @@ connectionRoutes.put('/backups', async c => {
     const refused = await refuseBackupChain(next.backups)
     if (refused) return c.json({ error: refused.error }, refused.status)
     return c.json(await writeBoxBackups(next))
+})
+
+// The switch and the whole list at once, like the backups.
+connectionRoutes.put('/routes', async c => {
+    const next = boxRoutesSchema.parse(await c.req.json())
+    const refused = await refuseRoutes(next.routes, (await readBoxRoutes()).routes)
+    if (refused) return c.json({ error: refused.error }, refused.status)
+    return c.json(await writeBoxRoutes(next))
 })
 
 // Asked from the box rather than from the hub: on a self-hosted install the endpoint sits on the
@@ -100,6 +109,10 @@ connectionRoutes.patch('/:id', async c => {
         if (probe.problem) return c.json({ error: 'custom endpoint did not answer', probe, model, keyGiven, headersGiven }, 422)
         // The form that answered is the one kept (`https`, `/v1`).
         patch.baseUrl = probe.baseUrl
+    }
+    if (current.config.provider === 'openai' && patch.baseUrl && trimBaseUrl(patch.baseUrl) !== trimBaseUrl(current.config.baseUrl ?? '')) {
+        const notRegional = await openaiRegionProblem(patch.baseUrl, current.env[CONNECTION_TOKEN_KEY.openai])
+        if (notRegional) return c.json({ error: 'the key of this connection has no data residency at that host', notRegional }, 422)
     }
     const connection = await patchConnection(id, patch)
     if (patch.baseUrl !== undefined) await refreshCustomCatalog(connection)

@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { engineSecretsHealthSchema } from './engine-data-key.js'
-import { MACHINE_SIZES } from './machine.js'
+import { MACHINE_SIZES, MACHINE_TRANSITIONS } from './machine.js'
 
 // `capabilities` stays optional with an empty default: Boxes self-update on their own schedule, so
 // the UI keeps talking to engines that predate any given feature and has to detect them, not assume.
@@ -130,6 +130,11 @@ export const ENGINE_CAPABILITY_CUSTOM = 'connections.custom'
 // the probe takes `headers`: an older engine would keep them without ever sending them.
 export const ENGINE_CAPABILITY_CUSTOM_HEADERS = 'connections.custom.headers'
 
+// An OpenAI connection sends its requests to the host its `baseUrl` names (a regional endpoint such as
+// eu.api.openai.com) and checks the stored key there when it changes: an older engine would keep the
+// address and still send everything to api.openai.com, outside the project's data residency.
+export const ENGINE_CAPABILITY_OPENAI_BASE_URL = 'connections.openai.baseUrl'
+
 // The box keeps the workspace's Vault and answers `/vault`: an account is signed in once and
 // attached to the coworkers that use it. A box without it keeps every connector per coworker.
 export const ENGINE_CAPABILITY_VAULT = 'vault'
@@ -165,6 +170,10 @@ export const ENGINE_CAPABILITY_BROWSER_FRESH_SESSION = 'browser.freshSession'
 // An agent's config keeps its own `backups`, checked like the box's chain, and its runs move along it
 // once their subscription is out. An older engine drops the field from a PATCH without a word.
 export const ENGINE_CAPABILITY_AGENT_BACKUPS = 'agent.backups'
+
+// The engine keeps the workspace's routes (`/connections/routes`) and an agent's `smartRouting` and
+// `routes`, and picks a route per conversation. An older engine drops those fields without a word.
+export const ENGINE_CAPABILITY_MODEL_ROUTES = 'agent.modelRoutes'
 
 // An agent's config keeps `readOnly`, and its runs hold to it. An older engine drops the field from a
 // PATCH without a word, so the hub only offers the read-only preset to a box that lists this.
@@ -231,7 +240,34 @@ export const ENGINE_CAPABILITY_SERVICE_TARGET = 'hitl.service.target'
 export const MACHINE_ALERT_KINDS = ['saturated', 'memory', 'disk', 'cpu'] as const
 export type MachineAlertKind = (typeof MACHINE_ALERT_KINDS)[number]
 
+// The transition the app shows, with when the coworkers come back: `minutesLeft` and `progress`
+// (from 0 to 1) are null when nobody can tell.
+export const machineTransitionViewSchema = z.object({
+    kind: z.enum(MACHINE_TRANSITIONS),
+    minutesLeft: z.number().nullable(),
+    progress: z.number().nullable(),
+})
+export type MachineTransitionView = z.infer<typeof machineTransitionViewSchema>
+
+// A restart is only what is left when nothing on record explains a silent engine: one missed read is
+// not one yet. A backup or an update is on record, and shows at once.
+const RESTART_STRIKES = 2
+
+// What the app shows after a fresh read of the machine: a first unexplained silence keeps what it
+// already showed. `restartStrikes` counts the reads in a row that said `restarting`.
+export function settleMachineTransition(
+    reading: MachineTransitionView | null,
+    shown: MachineTransitionView | null,
+    restartStrikes: number
+): { transition: MachineTransitionView | null; restartStrikes: number } {
+    const strikes = reading?.kind === 'restarting' ? restartStrikes + 1 : 0
+    const unsure = reading?.kind === 'restarting' && strikes < RESTART_STRIKES
+    return { transition: unsure ? shown : reading, restartStrikes: strikes }
+}
+
 export const machineHealthViewSchema = z.object({
+    // What stopped the machine, while it is away. Optional for the builds of the hub before it.
+    transition: machineTransitionViewSchema.nullable().optional(),
     alert: z
         .object({
             kind: z.enum(MACHINE_ALERT_KINDS),

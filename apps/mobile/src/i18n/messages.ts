@@ -252,7 +252,7 @@ function brandTree<T>(value: T): T {
 }
 
 // Only the app's own namespaces ship in the bundle: the web's strings would weigh on every launch.
-const english = brandTree(fillBrand({ chatErrors: enChatErrors, errors: enErrors, mobileAuth: enMobileAuth, mobileCards: enMobileCards, mobileChat: enMobileChat, mobileCommon: enMobileCommon, mobileCoworker: enMobileCoworker, mobileHitl: enMobileHitl, mobileHome: enMobileHome, mobileOnboarding: enMobileOnboarding, mobileProviders: enMobileProviders, mobileSettings: enMobileSettings, mobileSteps: enMobileSteps, subRuns: enSubRuns, tools: enTools }, BRAND_NAME))
+const english = { chatErrors: enChatErrors, errors: enErrors, mobileAuth: enMobileAuth, mobileCards: enMobileCards, mobileChat: enMobileChat, mobileCommon: enMobileCommon, mobileCoworker: enMobileCoworker, mobileHitl: enMobileHitl, mobileHome: enMobileHome, mobileOnboarding: enMobileOnboarding, mobileProviders: enMobileProviders, mobileSettings: enMobileSettings, mobileSteps: enMobileSteps, subRuns: enSubRuns, tools: enTools }
 const french = { chatErrors: frChatErrors, errors: frErrors, mobileAuth: frMobileAuth, mobileCards: frMobileCards, mobileChat: frMobileChat, mobileCommon: frMobileCommon, mobileCoworker: frMobileCoworker, mobileHitl: frMobileHitl, mobileHome: frMobileHome, mobileOnboarding: frMobileOnboarding, mobileProviders: frMobileProviders, mobileSettings: frMobileSettings, mobileSteps: frMobileSteps, subRuns: frSubRuns, tools: frTools }
 const spanish = { chatErrors: esChatErrors, errors: esErrors, mobileAuth: esMobileAuth, mobileCards: esMobileCards, mobileChat: esMobileChat, mobileCommon: esMobileCommon, mobileCoworker: esMobileCoworker, mobileHitl: esMobileHitl, mobileHome: esMobileHome, mobileOnboarding: esMobileOnboarding, mobileProviders: esMobileProviders, mobileSettings: esMobileSettings, mobileSteps: esMobileSteps, subRuns: esSubRuns, tools: esTools }
 const portuguese = { chatErrors: ptChatErrors, errors: ptErrors, mobileAuth: ptMobileAuth, mobileCards: ptMobileCards, mobileChat: ptMobileChat, mobileCommon: ptMobileCommon, mobileCoworker: ptMobileCoworker, mobileHitl: ptMobileHitl, mobileHome: ptMobileHome, mobileOnboarding: ptMobileOnboarding, mobileProviders: ptMobileProviders, mobileSettings: ptMobileSettings, mobileSteps: ptMobileSteps, subRuns: ptSubRuns, tools: ptTools }
@@ -273,15 +273,16 @@ export type MobileMessages = typeof english
 
 const PACKS: Record<Locale, Partial<Record<keyof MobileMessages, object>>> = { en: english, fr: french, es: spanish, pt: portuguese, de: german, tr: turkish, ar: arabic, zh: chinese, 'zh-TW': taiwanese, he: hebrew, ko: korean, ro: romanian, uk: ukrainian, nl: dutch, vi: vietnamese, ja: japanese }
 
-const merged = new Map<Locale, MobileMessages>()
+const merged = new Map<string, MobileMessages>()
 
-// The English source under the pack, so a key the pack lacks still reads in English.
-export function messagesFor(locale: Locale): MobileMessages {
-    if (locale === DEFAULT_LOCALE) return english
-    let messages = merged.get(locale)
+// The English source under the pack, so a key the pack lacks still reads in English. `brandName` is what
+// the strings call the product (`{brand}`): the organization's, in a workspace it runs.
+export function messagesFor(locale: Locale, brandName: string = BRAND_NAME): MobileMessages {
+    const key = `${locale}\n${brandName}`
+    let messages = merged.get(key)
     if (!messages) {
-        messages = brandTree(fillBrand(mergeMessages(english, PACKS[locale] as Record<string, never>), BRAND_NAME))
-        merged.set(locale, messages)
+        messages = brandTree(fillBrand(locale === DEFAULT_LOCALE ? english : mergeMessages(english, PACKS[locale] as Record<string, never>), brandName))
+        merged.set(key, messages)
     }
     return messages
 }

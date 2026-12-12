@@ -120,6 +120,14 @@ describe('buildTools', () => {
         expect(names.some(name => name.startsWith('agent_files_'))).toBe(false)
     })
 
+    // RER-1039: what a compaction summarised stays readable, for a coworker, the Chief of Staff and a check-in alike.
+    it('always gives the tools that read the conversation back', async () => {
+        const conversation = ['conversation_search', 'conversation_read']
+        expect(await namesOf(ctxWith({ tools: Object.fromEntries(TOOL_KEYS.map(key => [key, false])) }))).toEqual(expect.arrayContaining(conversation))
+        expect(await namesOf(ctxWith({ kind: 'foreman' }))).toEqual(expect.arrayContaining(conversation))
+        expect(await namesOf(ctxWith({ kind: 'foreman' }, { readOnly: true }))).toEqual(expect.arrayContaining(conversation))
+    })
+
     it('drops a family when its switch is off, and nothing else', async () => {
         const allOn = Object.fromEntries(TOOL_KEYS.map(key => [key, true]))
         const all = await namesOf(ctxWith({ tools: allOn }, { callTargets: [{ id: 'peer', name: 'Peer' }] }))
@@ -379,6 +387,24 @@ describe('buildTools', () => {
                 expect((await call({ tool: 'schedule_explode' })).error).toContain('None of your tools is named "schedule_explode"')
                 expect((await call({ tool: 'fs_read', arguments: { path: 'a' } })).error).toContain('"fs_read" is in your tool list')
             }
+        })
+
+        it('answers a call to a tool whose family a person switched off with where to switch it back on', async () => {
+            for (const provider of ['rerun', 'claude']) {
+                const { tools, close } = await buildTools(ctxWith({ tools: { shell: false } }, { provider }))
+                await close()
+                const callTool = tools[TOOL_CALL_TOOL] as unknown as { execute: (input: unknown, options: unknown) => Promise<{ error: string }> }
+                const { error } = await callTool.execute({ tool: 'shell_exec' }, { toolCallId: 'c', messages: [] })
+                expect(error, provider).toContain('"shell_exec" belongs to shell, a capability a person switched off for you')
+            }
+        })
+
+        it('tells a delegate nothing of a capability the engine took away from it', async () => {
+            const { tools, close } = await buildTools(ctxWith({ ephemeral: true, tools: { shell: false } }))
+            await close()
+            const callTool = tools[TOOL_CALL_TOOL] as unknown as { execute: (input: unknown, options: unknown) => Promise<{ error: string }> }
+            const { error } = await callTool.execute({ tool: 'shell_exec' }, { toolCallId: 'c', messages: [] })
+            expect(error).toContain('None of your tools is named "shell_exec"')
         })
 
         it('leaves the list of a check-in as it is', async () => {

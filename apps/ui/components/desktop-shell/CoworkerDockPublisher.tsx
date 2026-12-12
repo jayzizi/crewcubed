@@ -8,15 +8,18 @@ import { useClientValue } from '@rerun/ui/primitives'
 
 import { useForemanName } from '@/hooks/useForemanName'
 import { inboxCount, useInboxItems, type InboxItem } from '@/hooks/useInboxItems'
+import { useCountedUnseenRuns } from '@/hooks/useUnseenGroups'
 import { useWorkspaceAccess } from '@/hooks/useWorkspaceAccess'
 import { desktopShell } from '@/lib/desktop-shell/client'
-import { foremanDockEntry } from '@/lib/desktop-shell/coworker-dock'
+import { dockActivityOf, foremanDockActivityOf, foremanDockEntry } from '@/lib/desktop-shell/coworker-dock'
 import { dockNotesOf } from '@/lib/desktop-shell/coworker-dock-notes'
-import { markInboxItemRead, openForemanConversation, openInboxItem } from '@/lib/notifications/open-inbox-item'
+import { markInboxItemRead, openForemanConversation, openFromNumber, openInboxItem } from '@/lib/notifications/open-inbox-item'
 import { sidebarSections } from '@/lib/workspace-view'
 import { useBoardStore } from '@/stores/board.store'
 import { useBuilderDialogsStore } from '@/stores/builder-dialogs.store'
-import { selectForemanVisible, useForemanStore } from '@/stores/foreman.store'
+import { useCoworkerPreviewsStore } from '@/stores/coworker-previews.store'
+import { useForemanStore } from '@/stores/foreman.store'
+import { useForemanVisible } from '@/components/foreman/useForemanVisible'
 import { useSession } from '@/supabase/session/SessionProvider'
 
 const hasDock = () => desktopShell('coworkerDock') !== null
@@ -35,20 +38,30 @@ function Publisher() {
     const { items } = useInboxItems()
     const { needsMachineReason } = useWorkspaceAccess()
     const { workspace } = useSession()
-    const foremanVisible = useForemanStore(selectForemanVisible)
+    const foremanVisible = useForemanVisible()
     const foremanFeed = useForemanStore(s => s.dock)
     const foremanActivity = useForemanStore(s => s.activity)
     const foremanName = useTranslations('workspaceView.foreman')('name', useForemanName())
+    const previews = useCoworkerPreviewsStore(s => s.byAgent)
+    const tLine = useTranslations('workspaceView')
 
     const coworkers = useMemo<CoworkerDockCoworker[]>(() => {
         const pending = new Map<string, number>()
         if (onEngine) for (const item of items) pending.set(item.agentId, (pending.get(item.agentId) ?? 0) + inboxCount([item]))
         return sidebarSections(agents, spaces)
             .flatMap(section => section.members)
-            .map(agent => ({ id: agent.id, name: agent.name, mood: buddyMoodOfStatus(agent.status, !!agent.disabledAt), pending: pending.get(agent.id) ?? 0, ...(agent.look && { look: agent.look }) }))
-    }, [agents, spaces, items, onEngine])
+            .map(agent => {
+                const preview = previews[agent.id]
+                const activity = dockActivityOf({ status: agent.status, paused: !!agent.disabledAt, description: agent.description, latest: preview ? { title: preview.title, updatedAt: preview.updatedAt } : null }, tLine)
+                return { id: agent.id, name: agent.name, mood: buddyMoodOfStatus(agent.status, !!agent.disabledAt), pending: pending.get(agent.id) ?? 0, ...(agent.look && { look: agent.look }), ...activity }
+            })
+    }, [agents, spaces, items, onEngine, previews, tLine])
 
-    const foreman = useMemo(() => (foremanVisible ? foremanDockEntry({ feed: foremanFeed, activity: foremanActivity, name: foremanName }) : null), [foremanVisible, foremanFeed, foremanActivity, foremanName])
+    const foreman = useMemo(() => {
+        if (!foremanVisible) return null
+        const entry = foremanDockEntry({ feed: foremanFeed, activity: foremanActivity, name: foremanName })
+        return { ...entry, ...foremanDockActivityOf(entry, tLine) }
+    }, [foremanVisible, foremanFeed, foremanActivity, foremanName, tLine])
 
     // The shell that predates the notes would drop them anyway.
     const withNotes = desktopShell('coworkerDockNotes') !== null
@@ -79,6 +92,11 @@ function Publisher() {
     useEffect(() => {
         itemsRef.current = items
     }, [items])
+    const unseenRuns = useCountedUnseenRuns()
+    const unseenRunsRef = useRef(unseenRuns)
+    useEffect(() => {
+        unseenRunsRef.current = unseenRuns
+    }, [unseenRuns])
     useEffect(() => {
         const dock = desktopShell('coworkerDock')?.coworkerDock
         if (!dock) return
@@ -86,8 +104,13 @@ function Publisher() {
             // Like the Chief of Staff's tile of the sidebar: the conversation on screen stays, with the question the dock counts.
             if (agentId === COWORKER_DOCK_FOREMAN_ID) return useForemanStore.getState().openInCenter()
             const item = mostUrgent(itemsRef.current, agentId)
-            if (item) openInboxItem(item)
-            else useBoardStore.getState().openAgentChat(agentId)
+            if (item && item.status !== 'done') return openInboxItem(item)
+            // A finished run: the newest the coworker's number counts, as its tile of the sidebar opens it.
+            const board = useBoardStore.getState()
+            if (item) board.focusAgentOnBoard(agentId, 'chat')
+            else board.openAgentChat(agentId)
+            const newest = openFromNumber(agentId, unseenRunsRef.current, () => board.showAgentGeneral(agentId))
+            if (newest) board.setPendingOpenSession({ agentId, sessionId: newest.session_id, title: newest.title, runId: null })
         })
         const stopCreate = dock.onCreate(() => useBuilderDialogsStore.getState().openNewAgent())
         const itemOf = (noteId: string) => itemsRef.current.find(item => item.id === noteId)

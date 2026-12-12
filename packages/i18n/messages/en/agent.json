@@ -13,6 +13,7 @@
         "agentChatsList.filters.needs": "Filter chip: threads waiting on the user's answer.",
         "agentChatsList.moreFor": "Accessible name of the three-dot button opening the actions of one conversation; {title} is its title.",
         "openChatsTabs.closeTabMenu": "Right-click menu item on the tab of an open conversation.",
+        "openChatsTabs.closeOtherTabs": "Right-click menu item on the tab of an open conversation: closes every other open conversation tab, keeping this one.",
         "sessionRename.rename": "Menu item: give this conversation another title.",
         "sessionRename.label": "Accessible name of the field where the title of a conversation is typed.",
         "agentComputerThumbnail.computer": "Label above the preview of the coworker's virtual computer screen.",
@@ -25,6 +26,7 @@
         "agentPanelMemories.dormant": "Badge on a memory the coworker no longer recalls by itself.",
         "agentPanelMemories.form.kindPlaceholder": "Free-text category of a memory; keep the lowercase look.",
         "agentPanelMemories.form.tagsPlaceholder": "Tags field: comma-separated values.",
+        "agentPanelMemories.form.tooLong": "Under the text of a new memory once it is over the limit. {count} is its length, {max} the most a memory holds, both in characters.",
         "agentPanelMemories.recalled": "{query} is what the user searched for.",
         "agentPanelMonitoring.ranges.24h.short": "Short label of a time-range button (24 hours).",
         "agentPanelScheduled.editor.testRun": "Button: run the scheduled task once now, to test it.",
@@ -43,7 +45,6 @@
         "coworkerLook.stickerPicker.dropHint": "Under the area where a picture is dropped; {size} is a number of pixels, like 64.",
         "coworkerLook.stickerPicker.counts": "Footer of the sticker picker: how many icons and emoji it offers.",
         "coworkerLook.stickerPicker.remove": "Button that takes the sticker off the coworker's character.",
-        "agentPanelSetup.intro": "Shown to the author of a coworker template, above the install instructions.",
         "agentPanelSkills.appBadge": "Badge on a skill provided by a connected app.",
         "agentPanelSkills.newSkill": "Button that creates a new skill.",
         "agentPanelSkills.upload": "Button opening a menu to import skills from files.",
@@ -57,7 +58,6 @@
         "agentTabs.memories.label": "Tab of what the coworker has learned and remembers.",
         "agentTabs.scheduled.label": "Tab of recurring tasks the coworker runs on a schedule.",
         "agentTabs.services.label": "Tab of the third-party apps (Gmail, Slack...) connected to the coworker.",
-        "agentTabs.setup.label": "Tab where a template author writes what happens when someone installs the coworker.",
         "agentTabs.tools.label": "Tab of built-in abilities the user can switch on or off (web search, browser...).",
         "agentView.tabs.scheduled": "Tab listing the scheduled tasks (routines) of the coworker.",
         "agentView.tabs.settings": "Tab of the coworker settings screen holding the general settings (name, model...).",
@@ -141,21 +141,24 @@
         "title": "Threads",
         "newThread": "New thread",
         "close": "Close",
-        "filters": {
-            "all": "All",
+        "places": {
+            "needsYou": "Needs you",
             "chats": "Chats",
-            "automations": "Automations",
-            "needs": "Needs you"
+            "fromCoworkers": "From coworkers",
+            "automations": "Automations"
         },
+        "search": "Search threads",
+        "noMatch": "No thread matches.",
         "markAllRead": {
             "title": "Mark everything as read?",
             "description": "{count, plural, one {# thread} other {# threads}} will leave this list. Requests still waiting on an answer are cleared too, without being answered.",
             "confirm": "Mark all as read"
         },
         "emptyNeeds": "Nothing waits on you.",
+        "emptyChats": "No chat yet.",
         "emptyThreads": "No thread yet.",
-        "emptyAutomations": "No automated run yet.",
         "running": "Running",
+        "notOpened": "Not opened yet",
         "startedBy": "Started by {name}",
         "moreFor": "More for {title}",
         "loadOlderFailed": "Couldn't load older threads. Try again",
@@ -210,13 +213,13 @@
             "monitoring": "Monitoring",
             "logs": "Logs",
             "settings": "General",
-            "tools": "Capabilities",
-            "setup": "Install"
+            "tools": "Capabilities"
         }
     },
     "openChatsTabs": {
         "closeTab": "Close {title}",
         "closeTabMenu": "Close tab",
+        "closeOtherTabs": "Close other tabs",
         "newThread": "New thread",
         "general": "General"
     },
@@ -740,6 +743,9 @@
         "loading": "Loading",
         "empty": "No models available",
         "workspaceDefault": "Workspace default",
+        "smartRouting": "Smart routing",
+        "smartRoutingLead": "Sends each chat to the right model",
+        "smartRoutingNoRoute": "Add a route in AI providers first",
         "pinned": "Pinned",
         "pin": "Pin {model}",
         "unpin": "Unpin {model}",
@@ -801,12 +807,27 @@
         "connected": "Connected",
         "manage": "Manage connections"
     },
+    "coworkerRoutes": {
+        "title": "Routes",
+        "workspaceRoutes": "Workspace routes",
+        "ownRoutes": "Own routes",
+        "followsReason": "Customize to change the routes of this coworker",
+        "customize": "Customize",
+        "reset": "Use the workspace routes",
+        "editWorkspace": "Edit workspace routes",
+        "full": "Up to {max} routes"
+    },
     "runModelField": {
         "label": "Model",
         "placeholder": "Select a model",
         "coworkerDefault": "Coworker default",
         "coworkerDefaultWithModel": "Coworker default · {model}",
-        "current": "Current"
+        "current": "Current",
+        "smartRouting": "Smart routing",
+        "smartRoutingHint": "Picks a route when you save",
+        "smartRoutingRoute": "Smart routing → {route} ({model})",
+        "smartRoutingOther": "Smart routing → Anything else ({model})",
+        "smartRoutingNoRoute": "Add a route in AI providers first"
     },
     "planLimitHint": {
         "windows": {
@@ -1042,10 +1063,6 @@
             "label": "Logs",
             "description": "Activity and run logs"
         },
-        "setup": {
-            "label": "Install",
-            "description": "What this coworker does the first time someone installs it"
-        },
         "settings": {
             "label": "Settings",
             "description": "Configure this coworker"
@@ -1070,10 +1087,6 @@
             "updatePaymentToResume": "Update your payment and {name} picks up exactly where it stopped.",
             "updatePayment": "Update payment",
             "subscribe": "Subscribe to restore"
-        },
-        "sandboxArchived": {
-            "title": "{name} is archived with your sandbox",
-            "requestReactivation": "Request a reactivation from the board and {name} picks up exactly where it stopped."
         },
         "restoring": {
             "title": "{name} is on its way back",
@@ -1159,14 +1172,6 @@
     "agentPanelChat": {
         "notSetUp": "This coworker has not been set up yet",
         "setUp": "Set it up"
-    },
-    "agentPanelSetup": {
-        "unreachable": "Could not reach the engine for this coworker.",
-        "saveFailed": "Failed to save",
-        "intro": "A copy of this agent arrives on someone else's account with no credentials and nothing connected. These instructions are what it runs, on its own, the first time they open it.",
-        "saved": "Saved",
-        "saving": "Saving...",
-        "save": "Save"
     },
     "agentPanelSettings": {
         "unreachable": "Could not reach the engine for this coworker.",
@@ -1318,12 +1323,21 @@
         "uploaded": "Your image"
     },
     "agentPanelLogs": {
+        "routeOtherwise": "Anything else",
+        "routeWhy": "Smart routing, {confidence}% sure, on {boundary}",
+        "routeBoundary": {
+            "first-message": "the first message",
+            "compaction": "the first message after a summary",
+            "idle": "the first message after a pause"
+        },
+        "routeUnsure": "Smart routing found no clear match: the fallback model",
+        "routeUnavailable": "Smart routing did not answer: the fallback model",
         "empty": {
             "title": "No runs yet",
             "description": "Every run of your coworker is recorded here, so you can inspect step by step what it did and why."
         },
         "tokens": "{total} tokens",
-        "tokensShort": "{total} tok",
+        "cacheWrite": "{total} written to cache",
         "stepCount": "{count, plural, one {# step} other {# steps}}",
         "step": "Step {number}",
         "noSteps": "No steps recorded for this run.",
@@ -1350,7 +1364,8 @@
             "contentPlaceholder": "The user prefers concise answers.",
             "kindPlaceholder": "kind (e.g. preference)",
             "tagsPlaceholder": "tags, comma,sep",
-            "save": "Save memory"
+            "save": "Save memory",
+            "tooLong": "{count, number} / {max, number} characters. Split this text into several memories."
         },
         "empty": {
             "noMatches": "No matches",
