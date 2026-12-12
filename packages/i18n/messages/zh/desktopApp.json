@@ -76,15 +76,15 @@
     },
     "server": {
         "title": "连接到您的服务器",
-        "description": "输入您使用的 {brand} 服务器地址。",
+        "description": "输入您使用的 Rerun 服务器地址。",
         "label": "服务器地址",
         "connect": "连接",
-        "invalid": "请输入类似 app.crewcubed.com 的地址。",
+        "invalid": "请输入类似 rerun.example.com 的地址。",
         "unreachable": "此地址没有响应。",
-        "notRerun": "此地址不是 {brand} 服务器。",
+        "notRerun": "此地址不是 Rerun 服务器。",
         "tooOld": "此服务器需要 {version} 或更高版本的应用。",
         "insecure": "此地址未加密。除非服务器运行在这台电脑上，否则请使用 https://。",
-        "useRerunCloud": "使用 {brand}",
+        "useRerunCloud": "使用 Rerun Cloud",
         "cancel": "取消"
     },
     "updates": {

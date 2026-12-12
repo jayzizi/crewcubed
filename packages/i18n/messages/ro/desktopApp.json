@@ -76,15 +76,15 @@
     },
     "server": {
         "title": "Conectați-vă la server",
-        "description": "Introduceți adresa serverului {brand} pe care îl folosiți.",
+        "description": "Introduceți adresa serverului Rerun pe care îl folosiți.",
         "label": "Adresa serverului",
         "connect": "Conectați",
-        "invalid": "Introduceți o adresă de tipul app.crewcubed.com.",
+        "invalid": "Introduceți o adresă de tipul rerun.example.com.",
         "unreachable": "Nu a răspuns nimic la această adresă.",
-        "notRerun": "Această adresă nu este un server {brand}.",
+        "notRerun": "Această adresă nu este un server Rerun.",
         "tooOld": "Acest server necesită versiunea {version} a aplicației sau una mai nouă.",
         "insecure": "Această adresă nu este criptată. Folosiți https://, cu excepția cazului în care serverul rulează pe acest computer.",
-        "useRerunCloud": "Folosiți {brand}",
+        "useRerunCloud": "Folosiți Rerun Cloud",
         "cancel": "Anulați"
     },
     "updates": {

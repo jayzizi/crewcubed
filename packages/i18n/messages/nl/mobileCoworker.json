@@ -216,8 +216,6 @@
             "green": "Groen",
             "teal": "Blauwgroen",
             "graphite": "Grafiet"
-        },
-        "cubeHint": "Elke collega draagt een van onze kubusagenten. Om een andere te geven, open je Crew Cubed op het web en daarna het Uiterlijk van deze collega.",
-        "openWeb": "Openen op het web"
+        }
     }
 }

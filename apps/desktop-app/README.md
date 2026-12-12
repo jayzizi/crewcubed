@@ -1,12 +1,10 @@
-# Crew Cubed desktop app
+# Rerun desktop app
 
-An Electron shell around the Crew Cubed web app: the window loads `https://app.crewcubed.com`
-(or another server the person connects) and everything a person sees inside it is drawn by `apps/ui`.
-A web deploy reaches the app without a desktop release. The shell only adds what a browser tab cannot:
-a native window and menus, sign-in through the system browser, links and downloads that behave like a
-desktop app, and updates of its own from GitHub Releases of `jayzizi/crewcubed`.
-
-AGPL-3.0. Based on Rerun. The Rerun name and logo are not used for this app (`TRADEMARK.md`).
+An Electron shell around the Rerun web app: the window loads the server (`https://app.rerun.build`,
+or a self-hosted one) and everything a person sees is drawn by `apps/ui`. A web deploy reaches the
+app without a desktop release. The shell only adds what a browser tab cannot: a native window and
+menus, sign-in through the system browser, links and downloads that behave like a desktop app,
+updates of its own.
 
 ```
 src/main/       the main process: window, navigation rules, permissions, IPC, deep links, updater
@@ -22,16 +20,13 @@ The contract with the web app is `packages/contracts/src/desktop-shell.ts`: `win
 `apiVersion` and its `capabilities`. The web reads it in one place, `apps/ui/lib/desktop-shell`, and
 checks a capability before using it: an app stays installed for months while the web ships every day.
 The server recognizes the app by the `RerunDesktop/<version> (<platform>; <channel>)` token of its
-User-Agent and renders the desktop chrome from the first paint (`<html data-desktop-shell>`). That
-token is the hub's protocol, not the product name: `https://app.crewcubed.com` matches it. The OS
-protocol the app advertises is `crew-cubed://`. It also registers `rerun-desktop://`, which is the
-scheme the hub still writes into sign-in and open-in-app links.
+User-Agent and renders the desktop chrome from the first paint (`<html data-desktop-shell>`).
 
 ## Run it
 
 ```bash
-pnpm dev:desktop                 # the development app ("Crew Cubed Dev") on this workspace's hub
-RERUN_DESKTOP_URL=https://app.crewcubed.com pnpm dev:desktop
+pnpm dev:desktop                 # the development app ("Rerun Dev") on this workspace's hub
+RERUN_DESKTOP_URL=https://staging.rerun.build pnpm dev:desktop
 ```
 
 `RERUN_DESKTOP_URL` points a development or staging build at any server; a packaged stable build
@@ -41,14 +36,13 @@ ignores it. `RERUN_DESKTOP_USER_DATA` gives a run a data folder of its own.
 
 | Channel | App | Id | URL scheme | Server |
 |---|---|---|---|---|
-| `stable` | Crew Cubed | `com.crewcubed.desktop` | `crew-cubed://` | `https://app.crewcubed.com`, unless `RERUN_DESKTOP_DEFAULT_URL` is set |
-| `staging` | Crew Cubed Staging | `com.crewcubed.desktop.staging` | `crew-cubed-staging://` | the same default |
-| `dev` | Crew Cubed Dev | `com.crewcubed.desktop.dev` | `crew-cubed-dev://` | the local hub |
+| `stable` | Rerun | `build.rerun.desktop` | `rerun-desktop://` | `RERUN_DESKTOP_DEFAULT_URL` (app.rerun.build in the official build) |
+| `staging` | Rerun Staging | `build.rerun.desktop.staging` | `rerun-desktop-staging://` | staging.rerun.build |
+| `dev` | Rerun Dev | `build.rerun.desktop.dev` | `rerun-desktop-dev://` | the local hub |
 
-Each channel also accepts the hub's existing `rerun-desktop` scheme (`rerun-desktop-staging`,
-`rerun-desktop-dev`) so a callback from `https://app.crewcubed.com` still opens the app. Each has its
-own data folder and icon (`pnpm icons` draws them from `resources/brand/mark.png`). `pnpm dev:desktop`
-opens the local hub; a packaged stable build opens Crew Cubed.
+Each has its own data folder, icon (`pnpm icons` draws them from the iOS icon) and update feed. A
+build from the sources without `RERUN_DESKTOP_DEFAULT_URL` opens on "Connect to your server". The
+name and the icon are build parameters: a fork ships under its own (see `TRADEMARK.md`).
 
 A build under another name (an organization's own app, a fork) sets who the app is at packaging,
 each left to the channel's when unset (`build-config.ts`):
@@ -91,9 +85,10 @@ chain: a ticket, the browser, a claim back through the scheme.
 
 ## Self-hosted
 
-Crew Cubed stays on `https://app.crewcubed.com`: the menus have no Change Server… item and the shell
-does not advertise the `server` capability, so the web app shows no "Connect to your server" link.
-The server picker page still opens if the configured server is not a Crew Cubed hub.
+"Connect to your server" (the menu's Change Server…, or the link under the sign-in methods) asks
+`/api/desktop/config` whether the address is a Rerun hub that serves this version, warns about plain
+http on another machine, and moves the app there: each server keeps its own session. The IPC guard
+follows the server the window shows, not only the configured one.
 
 ## Native
 
@@ -150,25 +145,19 @@ The server picker page still opens if the configured server is not a Crew Cubed 
 ## Release
 
 ```bash
-RERUN_DESKTOP_CHANNEL=stable pnpm --filter rerun-desktop package
+RERUN_DESKTOP_CHANNEL=staging RERUN_DESKTOP_DEFAULT_URL=https://staging.rerun.build pnpm --filter rerun-desktop package
 ```
 
 It makes one installer per architecture (a DMG for Apple Silicon and one for Intel, an NSIS installer for
 x64 and one for Arm): a universal build carries Chromium twice. The updater takes the file of its own
 architecture from the feed.
 
-Unsigned (ad hoc on macOS, unsigned on Windows) unless signing credentials are in the environment: see
-`electron-builder.config.ts`. The release workflow (`.github/workflows/crew-cubed-desktop-release.yml`)
-builds macOS (arm64 and x64), Windows (NSIS) and Linux (AppImage and deb) on a `desktop-v*` tag, or
-when started by hand, and uploads the installers to GitHub Releases of `jayzizi/crewcubed`. That release
-is the update feed. `RERUN_DESKTOP_UPDATE_URL` can point a build at another feed. A feed on
-`downloads.rerun.build` is not the default, and a packaged app that still has one refuses to update.
-A bad release is pulled by publishing a higher version; `DESKTOP_MIN_SHELL_VERSION` on the server
-makes older apps update before they load anything.
-
-Signed macOS builds need these GitHub Actions secrets: `CSC_LINK` (base64 of the Developer ID
-Application `.p12`), `CSC_KEY_PASSWORD`, `APPLE_API_KEY` (the App Store Connect `.p8`, PEM or base64),
-`APPLE_API_KEY_ID` and `APPLE_API_ISSUER`. With any of them unset, that platform builds unsigned.
+Unsigned (ad hoc on macOS) unless signing credentials are in the environment: see
+`electron-builder.config.ts`. The signed, notarized release and its upload to the update feed
+(`downloads.rerun.build/desktop/<channel>/`) run in `.github/workflows/desktop-release.yml`, started on
+`master` for the stable channel and on `staging` for staging. A bad release is
+pulled by publishing a higher version; `DESKTOP_MIN_SHELL_VERSION` on the server makes older apps
+update before they load anything.
 
 ## Tests
 

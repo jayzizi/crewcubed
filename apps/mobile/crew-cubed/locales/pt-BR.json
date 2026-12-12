@@ -1,0 +1,7 @@
+{
+    "ios": {
+        "NSPhotoLibraryUsageDescription": "O Crew Cubed usa sua biblioteca de fotos para anexar fotos a uma mensagem.",
+        "NSCameraUsageDescription": "O Crew Cubed usa a câmera para anexar uma foto a uma mensagem.",
+        "NSMicrophoneUsageDescription": "O Crew Cubed usa o microfone para gravar mensagens de voz."
+    }
+}

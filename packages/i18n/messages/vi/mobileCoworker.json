@@ -216,8 +216,6 @@
             "green": "Xanh lá",
             "teal": "Xanh mòng két",
             "graphite": "Xám than chì"
-        },
-        "cubeHint": "Mỗi đồng nghiệp mang một trong các tác tử khối lập phương của chúng tôi. Để đổi sang khối khác, hãy mở Crew Cubed trên web, rồi vào Giao diện của đồng nghiệp này.",
-        "openWeb": "Mở trên web"
+        }
     }
 }

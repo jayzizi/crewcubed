@@ -113,7 +113,8 @@ const APP_LANGUAGES = ['en', 'fr', 'es', 'pt-BR', 'de', 'tr', 'ar', 'zh-Hans', '
 function withLanguages(config: ConfigContext['config']): ConfigContext['config'] {
     return {
         ...config,
-        locales: Object.fromEntries(APP_LANGUAGES.map(language => [language, `./locales/${language}.json`])),
+        // [CREW-CUBED] The permission prompts name Crew Cubed: ours, beside Rerun's untouched ./locales.
+        locales: Object.fromEntries(APP_LANGUAGES.map(language => [language, `./crew-cubed/locales/${language}.json`])),
         ios: { ...config.ios, infoPlist: { ...config.ios?.infoPlist, CFBundleLocalizations: [...APP_LANGUAGES] } },
         plugins: [...(config.plugins ?? []), ['expo-localization', { supportedLocales: { android: [...APP_LANGUAGES] }, allowDynamicLocaleChangesAndroid: true }]],
     }

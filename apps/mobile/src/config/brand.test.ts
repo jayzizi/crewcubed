@@ -49,8 +49,8 @@ describe('Crew Cubed defaults', () => {
 
     it('names Crew Cubed in every iPhone permission prompt', () => {
         const { readdirSync } = require('node:fs') as { readdirSync(path: string): string[] }
-        for (const file of readdirSync(join(root, 'locales'))) {
-            expect([file, readFileSync(join(root, 'locales', file), 'utf8')]).toEqual([file, expect.not.stringContaining('Rerun')])
+        for (const file of readdirSync(join(root, 'crew-cubed', 'locales'))) {
+            expect([file, readFileSync(join(root, 'crew-cubed', 'locales', file), 'utf8')]).toEqual([file, expect.not.stringContaining('Rerun')])
         }
     })
 })
@@ -73,4 +73,3 @@ describe('Crew Cubed text in the app', () => {
         expect(messagesFor('en').mobileCoworker.create.pausedMessage).toContain('crewcubed.com')
     })
 })
-

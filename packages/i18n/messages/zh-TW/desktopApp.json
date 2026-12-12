@@ -76,15 +76,15 @@
     },
     "server": {
         "title": "連線到您的伺服器",
-        "description": "輸入您使用的 {brand} 伺服器位址。",
+        "description": "輸入您使用的 Rerun 伺服器位址。",
         "label": "伺服器位址",
         "connect": "連線",
-        "invalid": "請輸入類似 app.crewcubed.com 的位址。",
+        "invalid": "請輸入類似 rerun.example.com 的位址。",
         "unreachable": "這個位址沒有回應。",
-        "notRerun": "這個位址不是 {brand} 伺服器。",
+        "notRerun": "這個位址不是 Rerun 伺服器。",
         "tooOld": "這個伺服器需要 {version} 或更新版本的 App。",
         "insecure": "這個位址未加密。除非伺服器在這台電腦上執行，否則請使用 https://。",
-        "useRerunCloud": "使用 {brand}",
+        "useRerunCloud": "使用 Rerun Cloud",
         "cancel": "取消"
     },
     "updates": {

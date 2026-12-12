@@ -76,15 +76,15 @@
     },
     "server": {
         "title": "התחברות לשרת שלך",
-        "description": "יש להזין את הכתובת של שרת {brand} שבו אתה משתמש.",
+        "description": "יש להזין את הכתובת של שרת Rerun שבו אתה משתמש.",
         "label": "כתובת השרת",
         "connect": "להתחבר",
-        "invalid": "יש להזין כתובת כמו app.crewcubed.com.",
+        "invalid": "יש להזין כתובת כמו rerun.example.com.",
         "unreachable": "אף אחד לא ענה בכתובת הזו.",
-        "notRerun": "הכתובת הזו אינה שרת {brand}.",
+        "notRerun": "הכתובת הזו אינה שרת Rerun.",
         "tooOld": "השרת הזה דורש את גרסה {version} של האפליקציה או גרסה חדשה יותר.",
         "insecure": "הכתובת הזו אינה מוצפנת. כדאי להשתמש ב-https:// אלא אם השרת פועל במחשב הזה.",
-        "useRerunCloud": "להשתמש ב-{brand}",
+        "useRerunCloud": "להשתמש ב-Rerun Cloud",
         "cancel": "ביטול"
     },
     "updates": {

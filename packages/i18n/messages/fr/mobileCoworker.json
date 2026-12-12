@@ -216,8 +216,6 @@
             "green": "Vert",
             "teal": "Bleu canard",
             "graphite": "Graphite"
-        },
-        "cubeHint": "Chaque collègue porte l'un de nos agents cubes. Pour lui en donner un autre, ouvrez Crew Cubed sur le web, puis l'Apparence de ce collègue.",
-        "openWeb": "Ouvrir sur le web"
+        }
     }
 }

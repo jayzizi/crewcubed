@@ -76,15 +76,15 @@
     },
     "server": {
         "title": "Sunucunuza bağlanın",
-        "description": "Kullandığınız {brand} sunucusunun adresini girin.",
+        "description": "Kullandığınız Rerun sunucusunun adresini girin.",
         "label": "Sunucu adresi",
         "connect": "Bağlan",
-        "invalid": "app.crewcubed.com gibi bir adres girin.",
+        "invalid": "rerun.example.com gibi bir adres girin.",
         "unreachable": "Bu adreste yanıt veren bir şey yok.",
-        "notRerun": "Bu adres bir {brand} sunucusu değil.",
+        "notRerun": "Bu adres bir Rerun sunucusu değil.",
         "tooOld": "Bu sunucu uygulamanın {version} veya daha yeni bir sürümünü gerektiriyor.",
         "insecure": "Bu adres şifrelenmemiş. Sunucu bu bilgisayarda çalışmıyorsa https:// kullanın.",
-        "useRerunCloud": "{brand}'u kullan",
+        "useRerunCloud": "Rerun Cloud'u kullan",
         "cancel": "İptal"
     },
     "updates": {

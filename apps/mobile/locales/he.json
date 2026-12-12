@@ -1,7 +1,7 @@
 {
     "ios": {
-        "NSPhotoLibraryUsageDescription": "Crew Cubed משתמש בספריית התמונות כדי לצרף תמונות להודעה.",
-        "NSCameraUsageDescription": "Crew Cubed משתמש במצלמה כדי לצרף תמונה להודעה.",
-        "NSMicrophoneUsageDescription": "Crew Cubed משתמש במיקרופון כדי להקליט הודעות קוליות."
+        "NSPhotoLibraryUsageDescription": "Rerun משתמש בספריית התמונות כדי לצרף תמונות להודעה.",
+        "NSCameraUsageDescription": "Rerun משתמש במצלמה כדי לצרף תמונה להודעה.",
+        "NSMicrophoneUsageDescription": "Rerun משתמש במיקרופון כדי להקליט הודעות קוליות."
     }
 }
