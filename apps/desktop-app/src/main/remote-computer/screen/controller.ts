@@ -1,10 +1,10 @@
 import { randomBytes } from 'node:crypto'
 import { errorMessage, normalizeScreenCombo, screenAppName, screenKeysLeavingTheWindow, screenKeysRefusal, type RemoteErrorCode, type RemoteOs, type RemoteScreenAction, type RemoteScreenEndReason, type RemoteScreenWindow } from '@rerun/contracts'
-import { CHANNEL_IDENTITIES } from '../../../shared/channels'
 import type { ScreenOverlayPhase, ScreenOverlayView } from '../../../shared/ipc-channels'
 import type { HelperState, HelperWindow } from './helper'
 
-const PRODUCT_NAME = CHANNEL_IDENTITIES[__RERUN_CHANNEL__].productName
+// The name the app was built under (build-config.ts): Crew Cubed's, or an organization's.
+const PRODUCT_NAME = __RERUN_PRODUCT_NAME__
 
 // A coworker's session on one window of this computer: the window the person said yes to in the chat,
 // seen and clicked only there, until the coworker gives it back, the person moves the mouse or types,

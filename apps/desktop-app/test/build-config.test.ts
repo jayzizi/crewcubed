@@ -3,9 +3,9 @@ import { buildDefines, buildSettings, desktopIdentity, updateFeedOf } from '../b
 import { CHANNEL_IDENTITIES } from '../src/shared/channels'
 
 describe('who a build is', () => {
-    it('is one of Crew Cubed’s three apps, by its channel, when nothing names another', () => {
+    it('is one of Rerun’s three apps, by its channel, when nothing names another', () => {
         expect(desktopIdentity('stable', {})).toEqual(CHANNEL_IDENTITIES.stable)
-        expect(desktopIdentity('staging', {})).toEqual({ appId: 'com.crewcubed.desktop.staging', productName: 'Crew Cubed Staging', executableName: 'crew-cubed-staging', iconDir: 'resources/icons/staging' })
+        expect(desktopIdentity('staging', {})).toEqual({ appId: 'build.rerun.desktop.staging', productName: 'Rerun Staging', executableName: 'rerun-staging', iconDir: 'resources/icons/staging' })
     })
 
     it('is an organization’s own app when its build names it, piece by piece', () => {
@@ -15,7 +15,7 @@ describe('who a build is', () => {
     })
 
     it('keeps the channel’s for a name left blank', () => {
-        expect(desktopIdentity('stable', { RERUN_DESKTOP_PRODUCT_NAME: '  ' }).productName).toBe('Crew Cubed')
+        expect(desktopIdentity('stable', { RERUN_DESKTOP_PRODUCT_NAME: '  ' }).productName).toBe('Rerun')
     })
 
     it('bakes the name into the app', () => {
@@ -32,9 +32,9 @@ describe('who a build is', () => {
         }
     })
 
-    it('updates from Crew Cubed’s GitHub releases only when it is Crew Cubed’s app, or from the one its build names', () => {
+    it('updates from Rerun’s feed only when it is Rerun’s app, or from the one its build names', () => {
         const nordlys = desktopIdentity('stable', { RERUN_DESKTOP_PRODUCT_NAME: 'Nordlys', RERUN_DESKTOP_APP_ID: 'no.nordlys.desktop' })
-        expect(updateFeedOf('stable', CHANNEL_IDENTITIES.stable, {})).toBe('https://github.com/jayzizi/crewcubed/releases/latest/download')
+        expect(updateFeedOf('stable', CHANNEL_IDENTITIES.stable, {})).toBe('https://downloads.rerun.build/desktop/stable')
         expect(updateFeedOf('stable', nordlys, {})).toBeNull()
         expect(updateFeedOf('stable', nordlys, { RERUN_DESKTOP_UPDATE_URL: 'https://downloads.nordlys.example/desktop' })).toBe('https://downloads.nordlys.example/desktop')
     })

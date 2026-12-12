@@ -2,7 +2,6 @@ import { mkdir, stat } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import { isAbsolute, join, resolve } from 'node:path'
 import { asksForSudo, REMOTE_METHOD_CAPABILITY, REMOTE_METHODS, type RemoteCapability, type RemoteFacts, type RemoteMethod, type RemoteRequestFrame, type RemoteScreenEndReason } from '@rerun/contracts'
-import { CHANNEL_IDENTITIES } from '../shared/channels'
 import type { ActivityEntry, WorkerLink, WorkerLinkState, WorkerLocalSettings, WorkerToMain } from '../shared/remote-worker'
 import { ActivityLog } from './activity'
 import { RemoteFailure } from './failure'
@@ -19,7 +18,8 @@ import { runCommand, shellFor, type ShellSpec } from './shell'
 // of what the computer offers, and refused if the engine asks anyway.
 const WORKER_CAPABILITIES: readonly RemoteCapability[] = ['shell', 'files', 'jobs', 'screen', 'mcp', 'admin']
 
-const PRODUCT_NAME = CHANNEL_IDENTITIES[__RERUN_CHANNEL__].productName
+// The name the app was built under (build-config.ts): Crew Cubed's, or an organization's.
+const PRODUCT_NAME = __RERUN_PRODUCT_NAME__
 
 export type ComputerWorkerOptions = {
     dataDir: string
