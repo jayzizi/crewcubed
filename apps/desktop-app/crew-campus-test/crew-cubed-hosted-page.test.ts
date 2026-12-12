@@ -24,7 +24,7 @@ describe('Rerun named in the hosted desktop texts', () => {
     const named = (text: string) => patterns.some((pattern) => pattern.test(text))
 
     it('knows the texts seen in Preferences', () => {
-        for (const text of ['Rerun starts with your Mac, in the menu bar.', 'In Rerun', 'Rerun 0.11.0', 'Open in Rerun']) expect(named(text)).toBe(true)
+        for (const text of ['In Rerun', 'Rerun 0.13.0 is ready', 'Open in Rerun']) expect(named(text)).toBe(true)
     })
 
     it('leaves any other text alone', () => {

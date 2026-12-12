@@ -18,7 +18,7 @@ describe('the model a coworker runs', () => {
         const pinned = { connectionId: 'rerun', model: 'rerun-max' }
         const routed = (available: boolean) => modelChip(modelsOf({ pinned, resolved: pinned, smartRouting: { on: true, available } }), label => `Default · ${label}`, 'Smart routing')
         expect(routed(true)?.label).toBe('Smart routing')
-        expect(routed(false)?.label).toBe('Rerun Max')
+        expect(routed(false)?.label).toBe('Crew Cubed Max')
     })
 
     it('names a pinned custom endpoint under the server mark', () => {

@@ -66,7 +66,7 @@ export async function contactSupport(user: Me['user'] | undefined) {
 // Where the people of the open workspace ask for help: under an organization's brand, its own address
 // (nowhere when it set none); elsewhere Rerun's chat, which a server of one's own does not have.
 export function supportAction(me: Me | null | undefined): (() => void) | null {
-    const brand = me?.workspace.brand
+    const brand = me?.workspace?.brand
     if (brand) return brand.supportEmail ? () => void Linking.openURL(`mailto:${brand.supportEmail}`) : null
     if (onCustomServer) return null
     return () => void contactSupport(me?.user)

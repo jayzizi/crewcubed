@@ -3,9 +3,9 @@ import { buildDefines, buildSettings, desktopIdentity, updateFeedOf } from '../b
 import { CHANNEL_IDENTITIES } from '../src/shared/channels'
 
 describe('who a build is', () => {
-    it('is one of Rerun’s three apps, by its channel, when nothing names another', () => {
+    it('is one of Crew Cubed’s three apps, by its channel, when nothing names another', () => {
         expect(desktopIdentity('stable', {})).toEqual(CHANNEL_IDENTITIES.stable)
-        expect(desktopIdentity('staging', {})).toEqual({ appId: 'build.rerun.desktop.staging', productName: 'Rerun Staging', executableName: 'rerun-staging', iconDir: 'resources/icons/staging' })
+        expect(desktopIdentity('staging', {})).toEqual({ appId: 'com.crewcubed.desktop.staging', productName: 'Crew Cubed Staging', executableName: 'crew-cubed-staging', iconDir: 'resources/icons/staging' })
     })
 
     it('is an organization’s own app when its build names it, piece by piece', () => {
@@ -15,7 +15,7 @@ describe('who a build is', () => {
     })
 
     it('keeps the channel’s for a name left blank', () => {
-        expect(desktopIdentity('stable', { RERUN_DESKTOP_PRODUCT_NAME: '  ' }).productName).toBe('Rerun')
+        expect(desktopIdentity('stable', { RERUN_DESKTOP_PRODUCT_NAME: '  ' }).productName).toBe('Crew Cubed')
     })
 
     it('bakes the name into the app', () => {
